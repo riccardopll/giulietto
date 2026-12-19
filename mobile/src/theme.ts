@@ -1,13 +1,20 @@
+export const ink = "#120833";
+export const font = "LilitaOne_400Regular";
+
 export const colors = {
-  background: "#fbf8fa",
-  foreground: "#302a30",
-  card: "#fff",
-  primary: "#9b285a",
-  secondaryForeground: "#674653",
-  mutedForeground: "#786c73",
-  accent: "#f3e2ea",
-  border: "#e4dce0",
-  ring: "#b74375",
-  gold: "#dfb64d",
-  felt: "#b16b80",
+  ink,
+  night: "#150a3d",
+  dusk: "#2a1378",
+  violet: "#3d20ab",
+  floor: "#34199a",
+  floorLight: "#5230d6",
+  glow: "#8a5cff",
+  lilac: "#b9a6ff",
+  white: "#ffffff",
+  paper: "#fffdf6",
+  heart: "#ff3f7c",
+  warn: "#ff3355",
+  socket: "#24115f",
 };
+
+export const seatColors = ["#ffe23a", "#ff6b5e", "#3bd9ff", "#3df0a6", "#ff9a2e", "#ff7de6"];

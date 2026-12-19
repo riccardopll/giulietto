@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  BID_MS,
   createSceneQueue,
-  GATHER_MS,
+  dealMs,
   LAND_MS,
   PLAY_MS,
+  RESULT_MS,
   SWEEP_MS,
   WON_MS,
 } from "../../mobile/src/match/scene";
-import { bid, play, tick, TRICK_PAUSE_MS, view } from "../../src/shared/game";
+import { bid, play, ROUND_PAUSE_MS, tick, TRICK_PAUSE_MS, view } from "../../src/shared/game";
 import { gameFixture } from "./helpers";
 
 beforeEach(() => {
@@ -17,21 +19,31 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("plays a burst of snapshots in order and lets each animation finish", () => {
-  const game = gameFixture([
-    [1, 2],
-    [11, 12],
-  ]);
-  for (const id of game.order) bid(game, id, 0, 100);
+function record() {
+  const game = gameFixture([[1], [11]]);
   const shown: string[] = [];
-  const queue = createSceneQueue((scene) =>
-    shown.push(`${scene.game.trick.length}:${scene.stage}:${scene.live ? "live" : "stale"}`),
-  );
+  const at: number[] = [];
+  const queue = createSceneQueue((scene) => {
+    at.push(Date.now());
+    shown.push(
+      `${scene.game.phase}:${scene.game.trick.length}:${scene.stage}:${scene.live ? "live" : "stale"}`,
+    );
+  });
   const send = () => {
     game.revision++;
     queue.push(view(structuredClone(game), "p0"));
   };
+  return { game, shown, at, send };
+}
 
+test("plays a burst of snapshots in order and lets each animation finish", () => {
+  const { game, shown, at, send } = record();
+
+  send();
+  const deal = dealMs(view(game, "p0"));
+  bid(game, "p0", 0, 100);
+  send();
+  bid(game, "p1", 0, 100);
   send();
   play(game, "p0", 1, undefined, 100);
   send();
@@ -40,19 +52,52 @@ test("plays a burst of snapshots in order and lets each animation finish", () =>
   tick(game, game.deadline);
   send();
 
-  expect(shown).toEqual(["0:table:live"]);
-  vi.advanceTimersByTime(0);
-  expect(shown.slice(1)).toEqual(["1:table:stale"]);
-  vi.advanceTimersByTime(PLAY_MS - 1);
-  expect(shown).toHaveLength(2);
-  vi.advanceTimersByTime(1);
-  expect(shown.slice(2)).toEqual(["2:table:stale"]);
-  vi.advanceTimersByTime(LAND_MS + WON_MS + GATHER_MS + SWEEP_MS - 1);
-  expect(shown.slice(3)).toEqual(["2:won:stale", "2:gather:stale", "2:sweep:stale"]);
-  vi.advanceTimersByTime(1);
-  expect(shown.slice(6)).toEqual(["0:table:live"]);
+  expect(shown).toEqual(["bidding:0:deal:stale"]);
+  vi.runAllTimers();
+  expect(shown).toEqual([
+    "bidding:0:deal:stale",
+    "bidding:0:table:stale",
+    "bidding:0:table:stale",
+    "playing:0:table:stale",
+    "playing:1:table:stale",
+    "trick:2:table:stale",
+    "trick:2:won:stale",
+    "trick:2:sweep:stale",
+    "results:2:result:live",
+  ]);
+  expect(at.slice(1).map((time, index) => time - at[index])).toEqual([
+    deal,
+    0,
+    BID_MS,
+    BID_MS,
+    PLAY_MS,
+    LAND_MS,
+    WON_MS,
+    SWEEP_MS,
+  ]);
 });
 
-test("fits the choreography after a trick within the server pause", () => {
-  expect(LAND_MS + WON_MS + GATHER_MS + SWEEP_MS).toBeLessThanOrEqual(TRICK_PAUSE_MS);
+test("shows the result before the winner when the match ends", () => {
+  const { game, shown, send } = record();
+  game.players[0].lives = 1;
+
+  send();
+  bid(game, "p0", 1, 100);
+  send();
+  bid(game, "p1", 1, 100);
+  send();
+  play(game, "p0", 1, undefined, 100);
+  send();
+  play(game, "p1", 11, undefined, 100);
+  send();
+  tick(game, game.deadline);
+  send();
+  vi.runAllTimers();
+
+  expect(shown.slice(-2)).toEqual(["finished:2:result:stale", "finished:2:finale:live"]);
+});
+
+test("fits the choreography within the server pauses", () => {
+  expect(LAND_MS + WON_MS + SWEEP_MS).toBeLessThanOrEqual(TRICK_PAUSE_MS);
+  expect(RESULT_MS).toBeLessThanOrEqual(ROUND_PAUSE_MS);
 });

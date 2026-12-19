@@ -1,0 +1,161 @@
+import {
+  ClipOp,
+  PaintStyle,
+  Skia,
+  StrokeCap,
+  StrokeJoin,
+  type SkCanvas,
+  type SkPath,
+} from "@shopify/react-native-skia";
+import { colors, ink, seatColors } from "../theme";
+
+const HEART =
+  "M50 90 C22 68 6 50 6 31 C6 15 18 6 30 6 C40 6 47 12 50 21 C53 12 60 6 70 6 C82 6 94 15 94 31 C94 50 78 68 50 90 Z";
+const SPARK =
+  "M50 2 C54 32 68 46 98 50 C68 54 54 68 50 98 C46 68 32 54 2 50 C32 46 46 32 50 2 Z";
+const CROWN = "M10 84 L4 26 L28 48 L50 8 L72 48 L96 26 L90 84 Z";
+const ARROW = "M50 6 L94 52 L68 52 L68 94 L32 94 L32 52 L6 52 Z";
+const CHECK = "M22 54 L43 75 L80 28";
+const CROSS = "M26 26 L74 74 M74 26 L26 74";
+
+function fill(color: string) {
+  const paint = Skia.Paint();
+  paint.setAntiAlias(true);
+  paint.setColor(Skia.Color(color));
+  return paint;
+}
+
+function line(color: string, width: number) {
+  const paint = fill(color);
+  paint.setStyle(PaintStyle.Stroke);
+  paint.setStrokeWidth(width);
+  paint.setStrokeJoin(StrokeJoin.Round);
+  paint.setStrokeCap(StrokeCap.Round);
+  return paint;
+}
+
+function path(svg: string) {
+  return Skia.Path.MakeFromSVGString(svg)!;
+}
+
+function sprite(width: number, height: number, draw: (canvas: SkCanvas) => void) {
+  const surface = Skia.Surface.Make(width, height)!;
+  draw(surface.getCanvas());
+  surface.flush();
+  return `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`;
+}
+
+function chunky(canvas: SkCanvas, shape: SkPath, color: string, outline = 13, drop = 7) {
+  canvas.save();
+  canvas.translate(0, drop);
+  canvas.drawPath(shape, line(ink, outline));
+  canvas.drawPath(shape, fill(ink));
+  canvas.restore();
+  canvas.drawPath(shape, line(ink, outline));
+  canvas.drawPath(shape, fill(color));
+}
+
+function icon(draw: (canvas: SkCanvas) => void) {
+  return sprite(360, 360, (canvas) => {
+    canvas.scale(3, 3);
+    canvas.translate(10, 8);
+    draw(canvas);
+  });
+}
+
+function heart(color: string, glint: boolean) {
+  return icon((canvas) => {
+    chunky(canvas, path(HEART), color);
+    if (!glint) return;
+    canvas.save();
+    canvas.rotate(-32, 28, 28);
+    canvas.drawOval(Skia.XYWHRect(18, 20, 22, 12), fill("rgba(255,255,255,0.85)"));
+    canvas.restore();
+  });
+}
+
+function arrow(color: string, down: boolean) {
+  return icon((canvas) => {
+    if (down) canvas.rotate(180, 50, 50);
+    chunky(canvas, path(ARROW), color, 13, down ? -7 : 7);
+  });
+}
+
+function stroked(svg: string, color: string) {
+  return icon((canvas) => {
+    const shape = path(svg);
+    canvas.save();
+    canvas.translate(0, 7);
+    canvas.drawPath(shape, line(ink, 32));
+    canvas.restore();
+    canvas.drawPath(shape, line(ink, 32));
+    canvas.drawPath(shape, line(color, 17));
+  });
+}
+
+function back() {
+  return sprite(450, 720, (canvas) => {
+    canvas.scale(1.5, 1.5);
+    const frame = Skia.RRectXY(Skia.XYWHRect(0, 0, 300, 480), 26, 26);
+    canvas.drawRRect(frame, fill(colors.violet));
+    canvas.save();
+    canvas.clipRRect(frame, ClipOp.Intersect, true);
+    const band = line("#4b2bd0", 30);
+    for (let offset = -480; offset < 400; offset += 76)
+      canvas.drawLine(offset, 480, offset + 480, 0, band);
+    canvas.restore();
+    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(22, 22, 256, 436), 16, 16), line(ink, 7));
+    canvas.drawCircle(150, 247, 92, fill(ink));
+    canvas.drawCircle(150, 240, 92, fill(ink));
+    canvas.drawCircle(150, 240, 80, fill(seatColors[1]));
+    canvas.drawCircle(150, 240, 62, fill(ink));
+    canvas.save();
+    canvas.translate(150 - 62, 240 - 62);
+    canvas.scale(1.24, 1.24);
+    canvas.drawPath(path(SPARK), fill(seatColors[0]));
+    canvas.restore();
+    const corners = [
+      [58, 62, seatColors[2]],
+      [242, 62, seatColors[3]],
+      [58, 418, seatColors[3]],
+      [242, 418, seatColors[2]],
+    ] as const;
+    for (const [x, y, color] of corners) {
+      canvas.save();
+      canvas.translate(x - 19, y - 19);
+      canvas.scale(0.38, 0.38);
+      canvas.drawPath(path(SPARK), line(ink, 22));
+      canvas.drawPath(path(SPARK), fill(color));
+      canvas.restore();
+    }
+  });
+}
+
+function crown() {
+  return icon((canvas) => {
+    chunky(canvas, path(CROWN), seatColors[0]);
+    for (const [x, y] of [
+      [4, 26],
+      [50, 8],
+      [96, 26],
+    ]) {
+      canvas.drawCircle(x, y, 9, fill(ink));
+      canvas.drawCircle(x, y, 5, fill(colors.white));
+    }
+    canvas.drawCircle(50, 62, 8, fill(colors.heart));
+    canvas.drawCircle(28, 66, 5, fill(seatColors[2]));
+    canvas.drawCircle(72, 66, 5, fill(seatColors[2]));
+  });
+}
+
+export const sprites = {
+  back: back(),
+  heart: heart(colors.heart, true),
+  socket: heart(colors.socket, false),
+  spark: icon((canvas) => chunky(canvas, path(SPARK), seatColors[0])),
+  crown: crown(),
+  high: arrow(seatColors[0], false),
+  low: arrow(seatColors[2], true),
+  check: stroked(CHECK, colors.white),
+  cross: stroked(CROSS, colors.warn),
+};

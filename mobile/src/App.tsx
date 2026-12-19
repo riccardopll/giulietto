@@ -1,41 +1,28 @@
+import { LilitaOne_400Regular, useFonts } from "@expo-google-fonts/lilita-one";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
-import Animated, { ReducedMotionConfig, ReduceMotion, ZoomIn } from "react-native-reanimated";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { createDemo } from "./demo";
+import { Linking, StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { createDemo, type DemoOptions } from "./demo";
 import { createSceneQueue, type Scene } from "./match/scene";
 import { Table } from "./match/table";
 import { colors } from "./theme";
 
-function Replay({ ended, onPress }: { ended: boolean; onPress: () => void }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <>
-      <Pressable
-        style={[styles.replay, { top: insets.top + 2 }]}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel="Replay hand"
-      >
-        <Text style={styles.replayIcon}>↻</Text>
-      </Pressable>
-      {ended && (
-        <Animated.View style={styles.again} entering={ZoomIn.springify().delay(300)}>
-          <Pressable style={styles.againButton} onPress={onPress} accessibilityRole="button">
-            <Text style={styles.againText}>Play again</Text>
-          </Pressable>
-        </Animated.View>
-      )}
-    </>
-  );
+function parse(url?: string | null): DemoOptions {
+  const pick = (name: string) => {
+    const found = url?.match(new RegExp(`[?&]${name}=(\\d+)`));
+    return found ? Number(found[1]) : undefined;
+  };
+  return { round: pick("round"), lives: pick("lives") };
 }
 
-export function App() {
+function Match({ options }: { options: DemoOptions }) {
   const [scene, setScene] = useState<Scene | null>(null);
   const [{ queue, demo }] = useState(() => {
     const queue = createSceneQueue(setScene);
-    return { queue, demo: createDemo(queue.push) };
+    return { queue, demo: createDemo(queue.push, options) };
   });
 
   useEffect(() => {
@@ -46,41 +33,45 @@ export function App() {
     };
   }, [demo, queue]);
 
-  const phase = scene?.game.phase;
+  if (!scene) return null;
   return (
-    <SafeAreaProvider>
-      <ReducedMotionConfig mode={ReduceMotion.Never} />
-      <StatusBar style="dark" />
-      {scene && <Table scene={scene} onPlay={demo.play} />}
-      <Replay
-        ended={phase === "results" || phase === "finished"}
-        onPress={() => {
-          queue.reset();
-          demo.start();
-        }}
-      />
-    </SafeAreaProvider>
+    <Table
+      scene={scene}
+      onBid={demo.bid}
+      onPlay={demo.play}
+      onAgain={() => {
+        queue.reset();
+        demo.start();
+      }}
+    />
+  );
+}
+
+export function App() {
+  const [fonts] = useFonts({ LilitaOne_400Regular });
+  const [options, setOptions] = useState<DemoOptions | null>(null);
+
+  useEffect(() => {
+    Linking.getInitialURL()
+      .catch(() => null)
+      .then((url) => setOptions(parse(url)));
+    const listener = Linking.addEventListener("url", ({ url }) => setOptions(parse(url)));
+    return () => listener.remove();
+  }, []);
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <ReducedMotionConfig mode={ReduceMotion.Never} />
+        <StatusBar style="light" />
+        <View style={styles.root}>
+          {fonts && options && <Match key={JSON.stringify(options)} options={options} />}
+        </View>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  replay: {
-    position: "absolute",
-    right: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.accent,
-  },
-  replayIcon: { fontSize: 22, fontWeight: "700", color: colors.primary, marginTop: -2 },
-  again: { position: "absolute", left: 0, right: 0, top: "46%", alignItems: "center" },
-  againButton: {
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 999,
-    backgroundColor: colors.primary,
-  },
-  againText: { fontSize: 17, fontWeight: "700", color: colors.card },
+  root: { flex: 1, backgroundColor: colors.night },
 });

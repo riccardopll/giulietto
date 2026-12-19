@@ -2,14 +2,16 @@
   "expo": {
     "name": "Giulietto",
     "slug": "giulietto",
+    "scheme": "giulietto",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "../public/apple-touch-icon.png",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#fbf8fa",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#170b40",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "online.giulietto.app"
-    }
+    },
+    "plugins": ["expo-font"]
   }
 }

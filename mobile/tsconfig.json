@@ -1,11 +1,16 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "lib": ["DOM", "ESNext"],
+    "lib": [
+      "DOM",
+      "ESNext"
+    ],
     "module": "preserve",
     "moduleDetection": "force",
     "moduleResolution": "bundler",
-    "customConditions": ["react-native"],
+    "customConditions": [
+      "react-native"
+    ],
     "jsx": "react-jsx",
     "esModuleInterop": true,
     "resolveJsonModule": true,
@@ -15,5 +20,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["index.ts", "src"]
+  "include": [
+    "index.ts",
+    "src"
+  ],
+  "extends": "expo/tsconfig.base"
 }
