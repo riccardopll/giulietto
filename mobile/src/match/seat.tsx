@@ -9,173 +9,165 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import type { GameView } from "../../../src/shared/game";
-import { avatarImages, cardBack } from "../assets";
-import { colors } from "../theme";
-import { FAN_DROP } from "./layout";
+import type { AvatarId } from "../../../src/shared/avatars";
+import { avatarImages } from "../assets";
+import { fonts, palette } from "../theme";
+import { jolt, lightAt } from "./light";
+import type { Geometry, Seat as Place } from "./layout";
+import type { Sprites } from "./sprites";
 
-const BOUNCE = { duration: 320, dampingRatio: 0.55 };
-const BOX = 96;
+const ARRIVE = { mass: 0.8, stiffness: 150, damping: 17 };
+const BOUNCE = { mass: 0.5, stiffness: 300, damping: 9 };
 
 type Props = {
-  player: GameView["players"][number];
-  x: number;
-  y: number;
-  self: boolean;
-  turn: boolean;
+  place: Place;
+  g: Geometry;
+  sprites: Sprites;
+  name: string;
+  avatar: AvatarId;
+  index: number;
+  shown: boolean;
+  active: boolean;
   won: boolean;
-  collecting: boolean;
-  taken: number;
+  hurt: boolean;
+  out: boolean;
 };
 
-export function Seat({ player, x, y, self, turn, won, collecting, taken }: Props) {
-  const size = self ? 40 : 56;
-  const grow = useSharedValue(1);
+export function Seat({ place, g, sprites, name, avatar, index, shown, active, won, hurt, out }: Props) {
+  const { portrait, plate, entry } = place;
+  const arrive = useSharedValue(0);
   const pulse = useSharedValue(0);
-  const gold = useSharedValue(0);
-  const pop = useSharedValue(1);
+  const grow = useSharedValue(1);
+  const gone = useSharedValue(0);
+  const shake = useSharedValue(0);
+  const light = lightAt(portrait.x, portrait.y, g.centre.x, g.centre.y, g.width);
+  const dark = Math.min(0.6, Math.max(0, 0.9 - light * 1.25) * 0.8);
+  const from = { x: (entry.x - portrait.x) * 0.9, y: (entry.y - portrait.y) * 0.9 };
 
   useEffect(() => {
-    grow.set(
-      collecting
-        ? withDelay(240, withSequence(withTiming(1.24, { duration: 110 }), withSpring(1, BOUNCE)))
-        : withSpring(turn ? 1.14 : 1, BOUNCE),
-    );
-    pulse.set(
-      turn
-        ? withRepeat(
-            withSequence(withTiming(1, { duration: 650 }), withTiming(0.35, { duration: 650 })),
-            -1,
-          )
-        : withTiming(0, { duration: 200 }),
-    );
-    gold.set(withTiming(won ? 1 : 0, { duration: 200 }));
-  }, [grow, pulse, gold, turn, won, collecting]);
+    arrive.value = shown ? withDelay(index * 110, withSpring(1, ARRIVE)) : 0;
+  }, [arrive, shown, index]);
 
   useEffect(() => {
-    pop.set(withSequence(withTiming(1.4, { duration: 90 }), withSpring(1, BOUNCE)));
-  }, [pop, taken]);
+    pulse.value = active
+      ? withRepeat(
+          withSequence(withTiming(1, { duration: 620 }), withTiming(0.45, { duration: 620 })),
+          -1,
+        )
+      : withTiming(0, { duration: 260 });
+    grow.value = won
+      ? withSequence(withTiming(1.24, { duration: 120 }), withSpring(1, BOUNCE))
+      : withSpring(active ? 1.07 : 1, BOUNCE);
+    gone.value = withDelay(out ? 900 : 0, withTiming(out ? 1 : 0, { duration: 500 }));
+  }, [pulse, grow, gone, active, won, out]);
 
-  const avatar = useAnimatedStyle(() => ({ transform: [{ scale: grow.value }] }));
-  const turnRing = useAnimatedStyle(() => ({ opacity: pulse.value }));
-  const goldRing = useAnimatedStyle(() => ({ opacity: gold.value }));
-  const chip = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
-  const mid = (player.hand.length - 1) / 2;
+  useEffect(() => {
+    if (!hurt) return;
+    shake.value = withDelay(
+      120,
+      withSequence(
+        withTiming(-7, { duration: 55 }),
+        withTiming(6, { duration: 70 }),
+        withTiming(-4, { duration: 70 }),
+        withTiming(3, { duration: 70 }),
+        withSpring(0, BOUNCE),
+      ),
+    );
+  }, [shake, hurt]);
+
+  const outer = useAnimatedStyle(() => {
+    const bump = jolt(portrait.x, portrait.y);
+    return {
+      transform: [
+        { translateX: from.x * (1 - arrive.value) + bump.x + shake.value },
+        { translateY: from.y * (1 - arrive.value) + bump.y },
+      ],
+    };
+  });
+  const medal = useAnimatedStyle(() => ({
+    transform: [{ scale: grow.value * (1 - 0.08 * gone.value) }],
+  }));
+  const glow = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  const veil = useAnimatedStyle(() => ({ opacity: Math.max(dark, gone.value * 0.78) }));
+  const size = portrait.size;
+  const inner = size * 0.76;
 
   return (
-    <View
-      style={[
-        styles.seat,
-        self
-          ? { left: x - 110, top: y - size / 2 - 3, width: 220, flexDirection: "row" }
-          : { left: x - BOX / 2, top: y - size / 2 - 3, width: BOX },
-      ]}
-    >
-      <Animated.View style={[{ width: size + 6, height: size + 6 }, avatar]}>
-        <View style={styles.ring} />
-        <Animated.View style={[styles.ring, styles.turnRing, turnRing]} />
-        <Animated.View style={[styles.ring, styles.goldRing, goldRing]} />
-        <Image source={avatarImages[player.avatar]} style={styles.avatar} />
+    <Animated.View style={[styles.seat, outer]} pointerEvents="none">
+      <Animated.Image
+        source={sprites.aura}
+        style={[
+          styles.abs,
+          { left: portrait.x - size * 0.84, top: portrait.y - size * 0.84, width: size * 1.68, height: size * 1.68 },
+          glow,
+        ]}
+      />
+      <Animated.View
+        style={[styles.abs, { left: portrait.x - size / 2, top: portrait.y - size / 2, width: size, height: size }, medal]}
+      >
+        <View style={[styles.caster, { left: size * 0.06, top: size * 0.08, width: size * 0.88, height: size * 0.88 }]} />
+        <Image
+          source={avatarImages[avatar]}
+          style={[
+            styles.abs,
+            { left: (size - inner) / 2, top: (size - inner) / 2, width: inner, height: inner, borderRadius: inner },
+          ]}
+        />
+        <Image source={sprites.frame} style={[styles.abs, { width: size, height: size }]} />
+        <Animated.Image
+          source={sprites.shade}
+          style={[styles.abs, { left: size * 0.04, top: size * 0.04, width: size * 0.92, height: size * 0.92 }, veil]}
+        />
       </Animated.View>
-      <Text style={[styles.name, self && styles.selfName]} numberOfLines={1}>
-        {player.name}
-      </Text>
-      <Animated.View style={[styles.chip, self ? styles.selfChip : styles.badge, chip]}>
-        <Text style={styles.chipText}>
-          {taken}/{player.bid ?? "–"}
-        </Text>
-      </Animated.View>
-      {!self && (
-        <View style={[styles.fan, { top: size / 2 + 3 + FAN_DROP - 14 }]}>
-          {player.hand.map((_, index) => (
-            <Image
-              key={index}
-              source={cardBack}
-              style={[
-                styles.mini,
-                {
-                  left: BOX / 2 - 8 + (index - mid) * 8,
-                  top: 2 + (index - mid) * (index - mid) * 0.7,
-                  transform: [{ rotate: `${(index - mid) * 8}deg` }],
-                },
-              ]}
-            />
-          ))}
+      {plate && (
+        <View style={[styles.abs, styles.plate, { left: plate.x - 42 * g.u, top: plate.y - 11.5 * g.u, width: 84 * g.u, height: 23 * g.u }]}>
+          <View style={[styles.slab, { left: 2 * g.u, top: 3 * g.u, width: 80 * g.u, height: 18 * g.u }]} />
+          <Image source={sprites.plate} style={[styles.abs, { width: 84 * g.u, height: 23 * g.u }]} />
+          <Text
+            style={[styles.name, { fontSize: 10.5 * g.u, width: 62 * g.u, marginTop: -2.5 * g.u }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+          >
+            {name.toUpperCase()}
+          </Text>
+          <Animated.View style={[styles.abs, styles.veil, { width: 84 * g.u, height: 21 * g.u }, veil]} />
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  seat: { position: "absolute", alignItems: "center", justifyContent: "center" },
-  ring: {
+  seat: { position: "absolute", left: 0, top: 0, zIndex: 20 },
+  abs: { position: "absolute", left: 0, top: 0 },
+  caster: {
     position: "absolute",
-    left: 0,
-    top: 0,
-    right: 0,
-    bottom: 0,
     borderRadius: 999,
-    backgroundColor: colors.accent,
+    backgroundColor: "#2a1a08",
+    shadowColor: "#000",
+    shadowOpacity: 0.75,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 3 },
   },
-  avatar: {
+  plate: { alignItems: "center", justifyContent: "center" },
+  slab: {
     position: "absolute",
-    left: 3,
-    top: 3,
-    right: 3,
-    bottom: 3,
-    width: undefined,
-    height: undefined,
-    borderRadius: 999,
-  },
-  turnRing: {
-    backgroundColor: colors.card,
-    shadowColor: colors.card,
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  goldRing: {
-    backgroundColor: colors.gold,
-    shadowColor: colors.gold,
-    shadowOpacity: 1,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
+    borderRadius: 3,
+    backgroundColor: "#2a1a08",
+    shadowColor: "#000",
+    shadowOpacity: 0.75,
+    shadowRadius: 2.5,
+    shadowOffset: { width: 0, height: 2 },
   },
   name: {
-    maxWidth: BOX,
-    marginTop: 3,
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.card,
-    textShadowColor: colors.secondaryForeground,
-    textShadowRadius: 3,
-    textShadowOffset: { width: 0, height: 1 },
+    fontFamily: fonts.plate,
+    color: palette.engraved,
+    textAlign: "center",
+    letterSpacing: 0.8,
+    textShadowColor: "rgba(255, 244, 196, 0.75)",
+    textShadowOffset: { width: 0, height: 0.8 },
+    textShadowRadius: 0.5,
   },
-  selfName: { marginTop: 0, marginLeft: 8, fontSize: 15 },
-  badge: { position: "absolute", top: -2, left: BOX / 2 + 12 },
-  selfChip: { marginLeft: 8 },
-  chip: {
-    minWidth: 30,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
-    alignItems: "center",
-    backgroundColor: colors.foreground,
-  },
-  chipText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: colors.card,
-    fontVariant: ["tabular-nums"],
-  },
-  fan: { position: "absolute", left: 0, width: BOX, height: 30 },
-  mini: {
-    position: "absolute",
-    width: 16,
-    height: 25.6,
-    borderRadius: 2.5,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.foreground,
-  },
+  veil: { backgroundColor: "#090402", borderRadius: 3 },
 });
