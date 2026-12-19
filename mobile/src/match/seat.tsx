@@ -194,7 +194,7 @@ export function Seat({
   const me = spot.kind === "me";
   const side = spot.kind === "side";
   const badge = (me ? 62 : 66) * u;
-  const heart = (me ? 30 : side ? 21 : 23) * u;
+  const heart = (me ? 30 : side ? Math.min(21, 68 / maxLives) : 23) * u;
   const pip = (me ? 21 : 16) * u;
   const half = badge / 2;
 

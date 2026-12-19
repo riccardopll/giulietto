@@ -349,6 +349,17 @@ export function Table({
         )}
         <Sparks fx={fx} />
       </Animated.View>
+      {playable && (
+        <View
+          accessible
+          accessibilityLabel="Your turn"
+          pointerEvents="none"
+          style={[
+            styles.abs,
+            { left: 0, top: g.buttonY - 20 * g.u, width: g.width, height: 40 * g.u },
+          ]}
+        />
+      )}
       {mine && stage === "result" && <Verdict g={g} lost={mine.lost} />}
       {bidding && (
         <Prediction
