@@ -8,7 +8,7 @@ import {
 } from "react-native-reanimated";
 
 const SEATS = 6;
-const SHARDS = 5;
+const SHARDS = 8;
 
 export type Fx = ReturnType<typeof createFx>;
 
@@ -45,62 +45,70 @@ export function createFx() {
     ...values,
     land(seat: number, x: number, y: number) {
       const slot = values.burst[seat];
-      slot.x.value = x;
-      slot.y.value = y;
-      slot.p.value = 0;
-      slot.p.value = withTiming(1, { duration: 460, easing: Easing.out(Easing.cubic) });
-      values.thump.value = withSequence(
-        withTiming(1, { duration: 60 }),
-        withSpring(0, { duration: 420, dampingRatio: 0.45 }),
+      slot.x.set(x);
+      slot.y.set(y);
+      slot.p.set(0);
+      slot.p.set(withTiming(1, { duration: 460, easing: Easing.out(Easing.cubic) }));
+      values.thump.set(
+        withSequence(
+          withTiming(1, { duration: 60 }),
+          withSpring(0, { duration: 420, dampingRatio: 0.45 }),
+        ),
       );
     },
     streak(seat: number, fromX: number, fromY: number, toX: number, toY: number, ms: number) {
       const slot = values.trail[seat];
       const fly = { duration: ms, easing: Easing.bezier(0.3, 0, 0.2, 1) };
-      slot.hx.value = fromX;
-      slot.hy.value = fromY;
-      slot.tx.value = fromX;
-      slot.ty.value = fromY;
-      slot.a.value = 1;
-      slot.hx.value = withTiming(toX, fly);
-      slot.hy.value = withTiming(toY, fly);
-      slot.tx.value = withDelay(120, withTiming(toX, fly));
-      slot.ty.value = withDelay(120, withTiming(toY, fly));
-      slot.a.value = withDelay(ms + 100, withTiming(0, { duration: 60 }));
+      slot.hx.set(fromX);
+      slot.hy.set(fromY);
+      slot.tx.set(fromX);
+      slot.ty.set(fromY);
+      slot.a.set(1);
+      slot.hx.set(withTiming(toX, fly));
+      slot.hy.set(withTiming(toY, fly));
+      slot.tx.set(withDelay(120, withTiming(toX, fly)));
+      slot.ty.set(withDelay(120, withTiming(toY, fly)));
+      slot.a.set(withDelay(ms + 100, withTiming(0, { duration: 60 })));
     },
     poke(seat: number) {
-      values.bump[seat].value = withSequence(
-        withTiming(1, { duration: 70 }),
-        withSpring(0, { duration: 380, dampingRatio: 0.4 }),
+      values.bump[seat].set(
+        withSequence(
+          withTiming(1, { duration: 70 }),
+          withSpring(0, { duration: 380, dampingRatio: 0.4 }),
+        ),
       );
     },
     crown(seat: number) {
-      values.win[seat].value = 0;
-      values.win[seat].value = withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) });
+      values.win[seat].set(0);
+      values.win[seat].set(withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }));
     },
     shatter(x: number, y: number, size = 1) {
       const slot = values.shards[shard++ % SHARDS];
-      slot.x.value = x;
-      slot.y.value = y;
-      slot.size.value = size;
-      slot.p.value = 0;
-      slot.p.value = withTiming(1, { duration: 720, easing: Easing.linear });
+      slot.x.set(x);
+      slot.y.set(y);
+      slot.size.set(size);
+      slot.p.set(0);
+      slot.p.set(withTiming(1, { duration: 720, easing: Easing.linear }));
     },
     shake(power = 1) {
       const step = { duration: 42 };
-      values.shakeX.value = withSequence(
-        withTiming(7 * power, step),
-        withTiming(-6 * power, step),
-        withTiming(4 * power, step),
-        withTiming(-2 * power, step),
-        withTiming(0, step),
+      values.shakeX.set(
+        withSequence(
+          withTiming(7 * power, step),
+          withTiming(-6 * power, step),
+          withTiming(4 * power, step),
+          withTiming(-2 * power, step),
+          withTiming(0, step),
+        ),
       );
-      values.shakeY.value = withSequence(
-        withTiming(-5 * power, step),
-        withTiming(5 * power, step),
-        withTiming(-3 * power, step),
-        withTiming(2 * power, step),
-        withTiming(0, step),
+      values.shakeY.set(
+        withSequence(
+          withTiming(-5 * power, step),
+          withTiming(5 * power, step),
+          withTiming(-3 * power, step),
+          withTiming(2 * power, step),
+          withTiming(0, step),
+        ),
       );
     },
   };

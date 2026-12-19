@@ -1,13 +1,14 @@
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withSequence,
   withSpring,
   withTiming,
-  ZoomIn,
   ZoomOut,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,20 +18,25 @@ import { colors, font, ink, seatColors } from "../theme";
 import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
 import { Finale } from "./finale";
-import { createFx } from "./fx";
-import { canBid, canPlay, cardSize, geometry, placeCards, type Geometry, type Touch } from "./layout";
+import { createFx, type Fx } from "./fx";
+import {
+  canBid,
+  canPlay,
+  cardSize,
+  geometry,
+  placeCards,
+  type Geometry,
+  type Touch,
+} from "./layout";
 import { Prediction } from "./prediction";
 import type { Scene } from "./scene";
 import { Seat } from "./seat";
+import { popIn } from "./pop";
 import { sprites } from "./sprites";
+import { useStable } from "./stable";
 
+const WOBBLE = { duration: 460, dampingRatio: 0.38 };
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
-
-function useStable<A extends unknown[]>(handler: (...args: A) => void) {
-  const latest = useRef(handler);
-  latest.current = handler;
-  return useRef((...args: A) => latest.current(...args)).current;
-}
 
 function Chunk({
   x,
@@ -55,7 +61,7 @@ function Chunk({
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * 6 }] }));
   return (
     <Animated.View
-      entering={ZoomIn.delay(delay).springify().damping(9)}
+      entering={popIn(delay)}
       exiting={ZoomOut.duration(140)}
       style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
@@ -66,10 +72,10 @@ function Chunk({
         <Pressable
           style={styles.press}
           onPressIn={() => {
-            pressed.value = withTiming(1, { duration: 50 });
+            pressed.set(withTiming(1, { duration: 50 }));
           }}
           onPressOut={() => {
-            pressed.value = withSpring(0, { duration: 260, dampingRatio: 0.5 });
+            pressed.set(withSpring(0, { duration: 260, dampingRatio: 0.5 }));
           }}
           onPress={onPress}
           accessibilityRole="button"
@@ -86,7 +92,7 @@ function Verdict({ g, lost }: { g: Geometry; lost: number }) {
   const size = 150 * g.u;
   return (
     <Animated.View
-      entering={ZoomIn.delay(380).springify().damping(8)}
+      entering={popIn(380)}
       exiting={ZoomOut.duration(200)}
       style={[
         styles.abs,
@@ -105,6 +111,79 @@ function Verdict({ g, lost }: { g: Geometry; lost: number }) {
   );
 }
 
+function Life({
+  x,
+  y,
+  size,
+  order,
+  breakAt,
+  fx,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  order: number;
+  breakAt: number | null;
+  fx: Fx;
+}) {
+  const [alive, setAlive] = useState(true);
+  const pop = useSharedValue(1);
+
+  useEffect(() => {
+    if (breakAt === null) {
+      pop.set(
+        withDelay(
+          1100 + order * 120,
+          withSequence(withTiming(1.28, { duration: 120 }), withSpring(1, WOBBLE)),
+        ),
+      );
+      return;
+    }
+    const timer = setTimeout(() => {
+      fx.shatter(x, y, size / 24);
+      setAlive(false);
+      pop.set(withSequence(withTiming(1.5, { duration: 110 }), withSpring(1, WOBBLE)));
+    }, breakAt);
+    return () => clearTimeout(timer);
+  }, [x, y, size, order, breakAt, fx, pop]);
+
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const box = size * 1.2;
+  return (
+    <Animated.View
+      entering={popIn(300 + order * 70)}
+      exiting={ZoomOut.duration(200)}
+      style={[styles.abs, { left: x - box / 2, top: y - box / 2, width: box, height: box }]}
+      pointerEvents="none"
+    >
+      <Animated.Image
+        source={{ uri: alive ? sprites.heart : sprites.socket }}
+        style={[styles.fill, grow]}
+      />
+    </Animated.View>
+  );
+}
+
+function Lives({ g, fx, lives, lost }: { g: Geometry; fx: Fx; lives: number; lost: number }) {
+  const total = lives + lost;
+  const size = Math.min(66 * g.u, (g.width - 48 * g.u) / (total * 1.16));
+  return (
+    <>
+      {Array.from({ length: total }, (_, index) => (
+        <Life
+          key={index}
+          x={g.cx + (index - (total - 1) / 2) * size * 1.16}
+          y={g.handTop + 84 * g.u}
+          size={size}
+          order={index}
+          breakAt={index < lives ? null : 1000 + (total - 1 - index) * 430}
+          fx={fx}
+        />
+      ))}
+    </>
+  );
+}
+
 export function Table({
   scene,
   onBid,
@@ -119,12 +198,14 @@ export function Table({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { game, stage } = scene;
+  const { top, bottom } = insets;
+  const players = tableOrder(game).seats.length;
+  const g = useMemo(
+    () => geometry(width, height, top, bottom, players),
+    [width, height, top, bottom, players],
+  );
   const order = tableOrder(game);
   const seats = order.seats;
-  const g = useMemo(
-    () => geometry(width, height, insets.top, insets.bottom, seats.length),
-    [width, height, insets.top, insets.bottom, seats.length],
-  );
   const [fx] = useState(createFx);
   const round = `${game.matchId}:${game.round}`;
   const at = `${round}:${game.revision}`;
@@ -141,11 +222,11 @@ export function Table({
   const size = cardSize(g, game.count);
 
   useEffect(() => {
-    seats.forEach((_, seat) => {
-      fx.turn[seat].value = withTiming(seat === turnSeat ? 1 : 0, { duration: 220 });
+    fx.turn.forEach((lamp, seat) => {
+      lamp.set(withTiming(seat === turnSeat ? 1 : 0, { duration: 220 }));
     });
     if (turnSeat === 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [turnSeat, seats.length]);
+  }, [turnSeat, fx]);
 
   useEffect(() => {
     if (stage === "won" && winnerSeat >= 0) {
@@ -159,10 +240,10 @@ export function Table({
       return () => clearTimeout(timer);
     }
     if (stage === "result" && game.phase === "results") {
-      fx.timer.value = 1;
-      fx.timer.value = withTiming(0, { duration: ROUND_PAUSE_MS, easing: Easing.linear });
-    } else fx.timer.value = 0;
-  }, [stage, round, game.revision]);
+      fx.timer.set(1);
+      fx.timer.set(withTiming(0, { duration: ROUND_PAUSE_MS, easing: Easing.linear }));
+    } else fx.timer.set(0);
+  }, [stage, round, game.revision, game.phase, winnerSeat, fx]);
 
   const play = (card: number | null) => {
     if (!playable) return;
@@ -263,6 +344,9 @@ export function Table({
             }
           />
         ))}
+        {mine && me && stage === "result" && (
+          <Lives key={round} g={g} fx={fx} lives={me.lives} lost={mine.lost} />
+        )}
         <Sparks fx={fx} />
       </Animated.View>
       {mine && stage === "result" && <Verdict g={g} lost={mine.lost} />}
@@ -285,9 +369,9 @@ export function Table({
             accessibilityLabel="Cancel"
           />
           <Chunk
-            x={g.cx - 128 * g.u}
-            y={g.cy + 8 * g.u}
-            size={92 * g.u}
+            x={g.cx - 58 * g.u}
+            y={g.cy + 108 * g.u}
+            size={86 * g.u}
             color={colors.white}
             label="Ace low"
             delay={60}
@@ -296,9 +380,9 @@ export function Table({
             <Image source={{ uri: sprites.low }} style={styles.arrow} />
           </Chunk>
           <Chunk
-            x={g.cx + 128 * g.u}
-            y={g.cy + 8 * g.u}
-            size={92 * g.u}
+            x={g.cx + 58 * g.u}
+            y={g.cy + 108 * g.u}
+            size={86 * g.u}
             color={colors.white}
             label="Ace high"
             delay={130}

@@ -9,7 +9,7 @@ import {
   type SkFont,
 } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -29,8 +29,9 @@ import Animated, {
 import { colors, ink } from "../theme";
 import type { Geometry } from "./layout";
 import { sprites } from "./sprites";
+import { useStable } from "./stable";
 
-const SIZE = 236;
+const SIZE = 224;
 const STEP = 100;
 const HEIGHT = 330;
 const SNAP = { damping: 17, stiffness: 190, mass: 0.8 };
@@ -50,6 +51,7 @@ function Numeral({
   color,
   blocked,
   centre,
+  zoom,
   target,
   shared,
 }: {
@@ -58,6 +60,7 @@ function Numeral({
   color: string;
   blocked: boolean;
   centre: { x: number; y: number };
+  zoom: number;
   target: { x: number; y: number };
   shared: Shared;
 }) {
@@ -76,10 +79,13 @@ function Numeral({
     const others = picked.value >= 0 && picked.value !== value ? launch.value : 0;
     const x =
       centre.x +
-      Math.sign(offset) * interpolate(far, [0, 1, 2, 3, 6], [0, STEP, STEP + 62, STEP + 108, STEP + 200]);
+      Math.sign(offset) *
+        zoom *
+        interpolate(far, [0, 1, 2, 3, 6], [0, STEP, STEP + 62, STEP + 108, STEP + 200]);
     const y = centre.y + far * far * 5;
     const scale =
       interpolate(far, [0, 1, 2, 3], [1, 0.34, 0.24, 0.2], "clamp") *
+      zoom *
       appear.value *
       (1 - others) *
       (1 - 0.86 * chosen);
@@ -164,7 +170,9 @@ function Chip({
   const transform = useDerivedValue(() => [
     { translateX: x },
     { translateY: y - near.value * 4 },
-    { scale: (1 + 0.28 * near.value) * shared.appear.value * (1 - Math.max(0, shared.launch.value)) },
+    {
+      scale: (1 + 0.28 * near.value) * shared.appear.value * (1 - Math.max(0, shared.launch.value)),
+    },
   ]);
   return (
     <Group transform={transform}>
@@ -217,7 +225,7 @@ export function Prediction({
     21 * g.u,
   );
   const [selected, setSelected] = useState(initial);
-  const done = useRef(false);
+  const [done, setDone] = useState(false);
   const pos = useSharedValue(Math.min(count, initial + 3));
   const appear = useSharedValue(0);
   const jolt = useSharedValue(0);
@@ -232,28 +240,31 @@ export function Prediction({
     () => ({ pos, appear, jolt, pull, launch, picked }),
     [pos, appear, jolt, pull, launch, picked],
   );
-  const centre = { x: g.cx, y: HEIGHT / 2 };
+  const zoom = count === 1 ? 0.66 : 1;
+  const centre = { x: g.cx, y: HEIGHT / 2 + (count === 1 ? 20 : -16) * g.u };
   const top = g.cy - HEIGHT / 2;
   const me = g.seats[0];
   const target = { x: me.x + 90 * g.u, y: me.y - top };
   const step = STEP * g.u;
-  const stripY = HEIGHT / 2 + 128 * g.u;
+  const stripY = HEIGHT / 2 + 106 * g.u;
   const gap = 39 * g.u;
   const open = legal.includes(selected);
 
   useEffect(() => {
-    appear.value = withSpring(1, { duration: 520, dampingRatio: 0.55 });
-    pos.value = withDelay(80, withSpring(initial, { damping: 13, stiffness: 120, mass: 0.9 }));
-    hint.value = withDelay(
-      900,
-      withSequence(
-        withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) }),
-        withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) }),
+    appear.set(withSpring(1, { duration: 520, dampingRatio: 0.55 }));
+    pos.set(withDelay(80, withSpring(initial, { damping: 13, stiffness: 120, mass: 0.9 })));
+    hint.set(
+      withDelay(
+        900,
+        withSequence(
+          withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) }),
+          withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) }),
+        ),
       ),
     );
-  }, []);
+  }, [appear, pos, hint, initial]);
 
   const tick = (value: number) => {
     setSelected(value);
@@ -266,78 +277,83 @@ export function Prediction({
     },
   );
 
-  const confirm = (value: number) => {
-    if (done.current) return;
+  const confirm = useStable((value: number) => {
+    if (done) return;
     if (!legal.includes(value)) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      jolt.value = withSequence(
-        withTiming(1, { duration: 50 }),
-        withTiming(-1, { duration: 80 }),
-        withTiming(0.7, { duration: 70 }),
-        withTiming(-0.4, { duration: 60 }),
-        withTiming(0, { duration: 50 }),
+      jolt.set(
+        withSequence(
+          withTiming(1, { duration: 50 }),
+          withTiming(-1, { duration: 80 }),
+          withTiming(0.7, { duration: 70 }),
+          withTiming(-0.4, { duration: 60 }),
+          withTiming(0, { duration: 50 }),
+        ),
       );
-      pull.value = withSpring(0, SNAP);
+      pull.set(withSpring(0, SNAP));
       return;
     }
-    done.current = true;
+    setDone(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    picked.value = value;
-    pos.value = withSpring(value, SNAP);
-    pull.value = withSpring(0, SNAP);
-    launch.value = withSequence(
-      withTiming(-0.12, { duration: 110, easing: Easing.out(Easing.quad) }),
-      withTiming(1, { duration: 330, easing: Easing.in(Easing.quad) }),
+    picked.set(value);
+    pos.set(withSpring(value, SNAP));
+    pull.set(withSpring(0, SNAP));
+    launch.set(
+      withSequence(
+        withTiming(-0.12, { duration: 110, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 330, easing: Easing.in(Easing.quad) }),
+      ),
     );
     setTimeout(() => onConfirm(value), 430);
-  };
+  });
 
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
       .minDistance(6)
       .onStart(() => {
-        start.value = pos.value;
-        axis.value = 0;
+        start.set(pos.get());
+        axis.set(0);
       })
       .onUpdate((event) => {
-        if (axis.value === 0)
-          axis.value =
+        if (axis.get() === 0)
+          axis.set(
             event.translationY < 0 && -event.translationY > Math.abs(event.translationX) * 1.3
               ? 2
-              : 1;
-        if (axis.value === 1) {
-          const raw = start.value - event.translationX / step;
-          pos.value = raw < 0 ? raw * 0.35 : raw > count ? count + (raw - count) * 0.35 : raw;
-        } else pull.value = Math.min(0, event.translationY * 0.7);
+              : 1,
+          );
+        if (axis.get() === 1) {
+          const raw = start.get() - event.translationX / step;
+          pos.set(raw < 0 ? raw * 0.35 : raw > count ? count + (raw - count) * 0.35 : raw);
+        } else pull.set(Math.min(0, event.translationY * 0.7));
       })
       .onEnd((event) => {
-        if (axis.value === 2) {
+        if (axis.get() === 2) {
           if (event.translationY < -46 || event.velocityY < -700)
-            runOnJS(confirm)(Math.max(0, Math.min(count, Math.round(pos.value))));
-          else pull.value = withSpring(0, SNAP);
+            runOnJS(confirm)(Math.max(0, Math.min(count, Math.round(pos.get()))));
+          else pull.set(withSpring(0, SNAP));
           return;
         }
-        const thrown = pos.value - (event.velocityX * 0.16) / step;
+        const thrown = pos.get() - (event.velocityX * 0.16) / step;
         const to = Math.max(0, Math.min(count, Math.round(thrown)));
-        pos.value = withSpring(to, { ...SNAP, velocity: -event.velocityX / step });
+        pos.set(withSpring(to, { ...SNAP, velocity: -event.velocityX / step }));
       });
     const tap = Gesture.Tap().onEnd((event) => {
       if (event.y > stripY - gap / 2) {
         const index = Math.round((event.x - g.cx) / gap + count / 2);
-        if (index >= 0 && index <= count) pos.value = withSpring(index, SNAP);
+        if (index >= 0 && index <= count) pos.set(withSpring(index, SNAP));
         return;
       }
       const side = Math.round((event.x - g.cx) / step);
       if (side === 0) return;
-      const to = Math.max(0, Math.min(count, Math.round(pos.value) + Math.sign(side)));
-      pos.value = withSpring(to, SNAP);
+      const to = Math.max(0, Math.min(count, Math.round(pos.get()) + Math.sign(side)));
+      pos.set(withSpring(to, SNAP));
     });
     return Gesture.Race(pan, tap);
-  }, [count, step, g.cx, stripY, gap]);
+  }, [count, step, g.cx, stripY, gap, pos, start, axis, pull, confirm]);
 
   const chevron = useDerivedValue(() => [
     { translateX: g.cx },
-    { translateY: HEIGHT / 2 - 118 * g.u - hint.value * 12 + pull.value * 0.3 },
+    { translateY: centre.y - 115 * zoom * g.u - hint.value * 10 + pull.value * 0.3 },
     { scale: appear.value * (1 - launch.value) },
   ]);
   const button = useAnimatedStyle(() => ({
@@ -391,6 +407,7 @@ export function Prediction({
                 color={color}
                 blocked={!legal.includes(value)}
                 centre={centre}
+                zoom={zoom}
                 target={target}
                 shared={shared}
               />
@@ -429,10 +446,10 @@ export function Prediction({
         <Pressable
           style={styles.press}
           onPressIn={() => {
-            pressed.value = withTiming(1, { duration: 50 });
+            pressed.set(withTiming(1, { duration: 50 }));
           }}
           onPressOut={() => {
-            pressed.value = withSpring(0, { duration: 260, dampingRatio: 0.5 });
+            pressed.set(withSpring(0, { duration: 260, dampingRatio: 0.5 }));
           }}
           onPress={() => confirm(selected)}
           accessibilityRole="button"

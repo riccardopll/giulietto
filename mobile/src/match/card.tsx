@@ -11,13 +11,13 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
-  ZoomIn,
 } from "react-native-reanimated";
 import { cardFaces } from "../assets";
 import { colors, font, ink } from "../theme";
 import type { Fx } from "./fx";
 import type { Pose, Spawn } from "./layout";
 import { DEAL_FLY_MS } from "./scene";
+import { popIn } from "./pop";
 import { sprites } from "./sprites";
 
 export const FLY_MS = 430;
@@ -103,6 +103,7 @@ export function Card({
   const first = useRef(true);
   const { kind, delay, gone, face } = pose;
   const [toX, toY, toRot, toScale] = [pose.x, pose.y, pose.rot, pose.scale];
+  const [toLift, toGlow, toDim] = [pose.lift, pose.glow, pose.dim];
   const hand = !!touch;
   const ready = !!touch?.enabled;
 
@@ -111,60 +112,82 @@ export function Card({
     first.current = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
     if (kind === "deal" && fresh) {
-      born.value = withSpring(1, POP);
-      x.value = withDelay(delay, withTiming(toX, DEAL));
-      y.value = withDelay(delay, withTiming(toY, DEAL));
-      rot.value = withDelay(delay, withTiming(toRot, DEAL));
-      scale.value = withDelay(delay, withTiming(toScale, DEAL));
-      arc.value = withDelay(delay, hop(210, 250));
-      sq.value = withDelay(delay, squash(DEAL_FLY_MS));
-      flip.value = withDelay(delay + 170, withTiming(face ? 1 : 0, { duration: 230 }));
+      born.set(withSpring(1, POP));
+      x.set(withDelay(delay, withTiming(toX, DEAL)));
+      y.set(withDelay(delay, withTiming(toY, DEAL)));
+      rot.set(withDelay(delay, withTiming(toRot, DEAL)));
+      scale.set(withDelay(delay, withTiming(toScale, DEAL)));
+      arc.set(withDelay(delay, hop(210, 250)));
+      sq.set(withDelay(delay, squash(DEAL_FLY_MS)));
+      flip.set(withDelay(delay + 170, withTiming(face ? 1 : 0, { duration: 230 })));
       if (gone) {
-        fade.value = withDelay(delay + DEAL_FLY_MS - 70, withTiming(0, { duration: 70 }));
+        fade.set(withDelay(delay + DEAL_FLY_MS - 70, withTiming(0, { duration: 70 })));
         timers.push(setTimeout(() => fx.poke(seat), delay + DEAL_FLY_MS - 60));
       }
     } else if (kind === "play") {
-      fx.streak(seat, x.value, y.value, toX, toY, FLY_MS);
-      x.value = withTiming(toX, FLY);
-      y.value = withTiming(toY, FLY);
-      rot.value = withTiming(toRot, { duration: FLY_MS, easing: Easing.out(Easing.cubic) });
-      scale.value = withTiming(toScale, FLY);
-      arc.value = hop(190, 240);
-      sq.value = squash(FLY_MS);
-      flip.value = withDelay(50, withTiming(1, { duration: 210 }));
+      fx.streak(seat, x.get(), y.get(), toX, toY, FLY_MS);
+      x.set(withTiming(toX, FLY));
+      y.set(withTiming(toY, FLY));
+      rot.set(withTiming(toRot, { duration: FLY_MS, easing: Easing.out(Easing.cubic) }));
+      scale.set(withTiming(toScale, FLY));
+      arc.set(hop(190, 240));
+      sq.set(squash(FLY_MS));
+      flip.set(withDelay(50, withTiming(1, { duration: 210 })));
       timers.push(setTimeout(() => fx.land(seat, toX, toY), FLY_MS - 40));
     } else if (kind === "sweep") {
-      x.value = withDelay(delay, withTiming(toX, SWEEP));
-      y.value = withDelay(delay, withTiming(toY, SWEEP));
-      rot.value = withDelay(delay, withTiming(toRot, SWEEP_SOFT));
-      scale.value = withDelay(delay, withTiming(toScale, SWEEP_SOFT));
-      fade.value = withDelay(delay + 300, withTiming(0, { duration: 60 }));
+      x.set(withDelay(delay, withTiming(toX, SWEEP)));
+      y.set(withDelay(delay, withTiming(toY, SWEEP)));
+      rot.set(withDelay(delay, withTiming(toRot, SWEEP_SOFT)));
+      scale.set(withDelay(delay, withTiming(toScale, SWEEP_SOFT)));
+      fade.set(withDelay(delay + 300, withTiming(0, { duration: 60 })));
     } else {
       const spring = kind === "won" ? POP : HAND;
-      x.value = withSpring(toX, spring);
-      y.value = withSpring(toY, spring);
-      rot.value = withSpring(toRot, spring);
-      scale.value = withSpring(toScale, spring);
-      flip.value = withTiming(face ? 1 : 0, { duration: 230 });
-      if (kind === "won" && pose.glow) sq.value = withSequence(withTiming(1, POP), withSpring(0));
+      x.set(withSpring(toX, spring));
+      y.set(withSpring(toY, spring));
+      rot.set(withSpring(toRot, spring));
+      scale.set(withSpring(toScale, spring));
+      flip.set(withTiming(face ? 1 : 0, { duration: 230 }));
+      if (kind === "won" && toGlow) sq.set(withSequence(withTiming(1, POP), withSpring(0)));
     }
     return () => timers.forEach(clearTimeout);
-  }, [toX, toY, toRot, toScale, kind, delay, gone, face]);
+  }, [
+    toX,
+    toY,
+    toRot,
+    toScale,
+    toGlow,
+    kind,
+    delay,
+    gone,
+    face,
+    seat,
+    fx,
+    x,
+    y,
+    rot,
+    scale,
+    flip,
+    born,
+    arc,
+    sq,
+    fade,
+  ]);
 
-  const [toLift, toGlow, toDim] = [pose.lift, pose.glow, pose.dim];
   useEffect(() => {
-    lift.value = withTiming(toLift, { duration: 200 });
-    glow.value = withTiming(toGlow ? 1 : 0, { duration: 140 });
-    dim.value = withTiming(toDim ? 1 : 0, { duration: 200 });
-  }, [toLift, toGlow, toDim]);
+    lift.set(withTiming(toLift, { duration: 200 }));
+    glow.set(withTiming(toGlow ? 1 : 0, { duration: 140 }));
+    dim.set(withTiming(toDim ? 1 : 0, { duration: 200 }));
+  }, [toLift, toGlow, toDim, lift, glow, dim]);
 
   useEffect(() => {
     if (!hand) return;
-    bob.value = withDelay(
-      index * 170,
-      withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }), -1, true),
+    bob.set(
+      withDelay(
+        index * 170,
+        withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }), -1, true),
+      ),
     );
-  }, [hand, index]);
+  }, [hand, index, bob]);
 
   const line = touch?.line ?? 0;
   const hot = fx.hot;
@@ -174,56 +197,58 @@ export function Card({
       .enabled(ready)
       .minDistance(8)
       .onStart(() => {
-        drag.value = withTiming(1, { duration: 120 });
+        drag.set(withTiming(1, { duration: 120 }));
         if (onHold) runOnJS(onHold)(card);
       })
       .onUpdate((event) => {
-        dx.value = event.translationX;
-        dy.value = event.translationY;
+        dx.set(event.translationX);
+        dy.set(event.translationY);
         const lean = Math.max(-18, Math.min(18, event.velocityX * 0.014));
-        tilt.value += (lean - tilt.value) * 0.3;
-        const over = y.value + event.translationY < line ? 1 : 0;
-        if (over !== hot.value) {
-          hot.value = over;
+        tilt.set(tilt.get() + (lean - tilt.get()) * 0.3);
+        const over = y.get() + event.translationY < line ? 1 : 0;
+        if (over !== hot.get()) {
+          hot.set(over);
           if (onOut) runOnJS(onOut)(over === 1);
         }
       })
       .onEnd(() => {
-        drag.value = withTiming(0, { duration: 160 });
-        tilt.value = withSpring(0, WOBBLE);
-        if (hot.value === 1) {
-          x.value += dx.value;
-          y.value += dy.value;
-          dx.value = 0;
-          dy.value = 0;
-          hot.value = 0;
+        drag.set(withTiming(0, { duration: 160 }));
+        tilt.set(withSpring(0, WOBBLE));
+        if (hot.get() === 1) {
+          x.set(x.get() + dx.get());
+          y.set(y.get() + dy.get());
+          dx.set(0);
+          dy.set(0);
+          hot.set(0);
           if (onDrop) runOnJS(onDrop)(card);
         } else {
-          dx.value = withSpring(0, HAND);
-          dy.value = withSpring(0, HAND);
+          dx.set(withSpring(0, HAND));
+          dy.set(withSpring(0, HAND));
           if (onHold) runOnJS(onHold)(null);
         }
       });
     const tap = Gesture.Tap()
       .maxDuration(600)
       .onBegin(() => {
-        press.value = withTiming(1, { duration: 70 });
+        press.set(withTiming(1, { duration: 70 }));
       })
       .onEnd(() => {
         if (ready && onTap) runOnJS(onTap)(card);
         else
-          nope.value = withSequence(
-            withTiming(1, { duration: 50 }),
-            withTiming(-1, { duration: 80 }),
-            withTiming(0.6, { duration: 70 }),
-            withTiming(0, { duration: 60 }),
+          nope.set(
+            withSequence(
+              withTiming(1, { duration: 50 }),
+              withTiming(-1, { duration: 80 }),
+              withTiming(0.6, { duration: 70 }),
+              withTiming(0, { duration: 60 }),
+            ),
           );
       })
       .onFinalize(() => {
-        press.value = withTiming(0, { duration: 180 });
+        press.set(withTiming(0, { duration: 180 }));
       });
     return Gesture.Race(pan, tap);
-  }, [ready, card, line, hot, onTap, onDrop, onHold, onOut]);
+  }, [ready, card, line, hot, onTap, onDrop, onHold, onOut, x, y, dx, dy, tilt, drag, press, nope]);
 
   const outer = useAnimatedStyle(() => {
     const raise = Math.max(lift.value, arc.value, drag.value, press.value * 0.7);
@@ -279,7 +304,7 @@ export function Card({
         pointerEvents={hand ? "auto" : "none"}
         accessible={hand}
         accessibilityRole="button"
-        accessibilityLabel={card === null ? "Hidden card" : `Card ${card}`}
+        accessibilityLabel={`${ready ? "Play" : "Card"} ${card ?? "hidden"}`}
       >
         <Animated.View style={[styles.shadow, frame, { borderRadius: radius }, shadow]} />
         <Animated.View style={[styles.card, turn]}>
@@ -316,7 +341,7 @@ export function Card({
             )}
             {mode && (
               <Animated.Image
-                entering={ZoomIn.springify().damping(9)}
+                entering={popIn()}
                 source={{ uri: mode === "high" ? sprites.high : sprites.low }}
                 style={[styles.mode, { width: width * 0.62, height: width * 0.62 }]}
               />

@@ -27,7 +27,13 @@ export type Placed = {
   pose: Pose;
   spawn: Spawn;
 };
-export type SeatSpot = { x: number; y: number; dx: number; dy: number; kind: "me" | "top" | "side" };
+export type SeatSpot = {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  kind: "me" | "top" | "side";
+};
 export type Geometry = ReturnType<typeof geometry>;
 export type Touch = {
   pending: { card: number; mode?: "high" | "low" } | null;
@@ -147,7 +153,8 @@ export function placeCards(scene: Scene, g: Geometry, touch: Touch): Placed[] {
   });
 
   const hand = findPlayer(game, game.you)?.hand ?? [];
-  const handY = g.floor - size.height / 2;
+  const grown = cardSize(g, dealing ? game.count : hand.length).width / size.width;
+  const handY = g.floor - (size.height * grown) / 2;
   const ready = canPlay(scene) && !touch.pending && !touch.ace;
   const away = (card: number | null) =>
     card !== null && (touch.pending?.card === card || (touch.ace && card === 31));
@@ -155,8 +162,8 @@ export function placeCards(scene: Scene, g: Geometry, touch: Touch): Placed[] {
   const fan = (position: number, total: number) => {
     const offset = position - (total - 1) / 2;
     const spread = Math.min(
-      size.width * 0.62,
-      (g.width - 56 * g.u - size.width) / Math.max(1, total - 1),
+      size.width * grown * (total < 3 ? 0.92 : total === 3 ? 0.76 : 0.62),
+      (g.width - 56 * g.u - size.width * grown) / Math.max(1, total - 1),
     );
     return {
       x: g.cx + offset * spread,
@@ -172,7 +179,7 @@ export function placeCards(scene: Scene, g: Geometry, touch: Touch): Placed[] {
         ? { ...slot(0, card, game.trick.length), kind: "play" }
         : {
             x: g.cx,
-            y: g.cy + 8 * g.u,
+            y: g.cy - 20 * g.u,
             rot: -4,
             scale: trickScale * 1.22,
             face: true,
@@ -197,7 +204,7 @@ export function placeCards(scene: Scene, g: Geometry, touch: Touch): Placed[] {
       mine: true,
       pose: {
         ...spot,
-        scale: 1,
+        scale: grown,
         face: card !== null,
         z: held ? 500 : 10 + index,
         lift: 0,
@@ -225,7 +232,7 @@ export function placeCards(scene: Scene, g: Geometry, touch: Touch): Placed[] {
         mine: false,
         pose: {
           x: open ? spot.x - spot.dx * 76 * g.u : spot.x,
-          y: open ? spot.y - spot.dy * 76 * g.u : spot.y,
+          y: open ? spot.y - spot.dy * 76 * g.u - (spot.kind === "side" ? 62 * g.u : 0) : spot.y,
           rot: open ? SLOT_ROT[seat] : 160 + ((index * 53) % 60),
           scale: open ? trickScale * 0.62 : 0.26,
           face: open,

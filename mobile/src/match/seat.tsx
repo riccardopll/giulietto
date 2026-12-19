@@ -9,7 +9,6 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
-  ZoomIn,
   ZoomOut,
 } from "react-native-reanimated";
 import type { AvatarId } from "../../../src/shared/avatars";
@@ -17,6 +16,7 @@ import { avatarImages } from "../assets";
 import { colors, font, ink } from "../theme";
 import type { Fx } from "./fx";
 import type { SeatSpot } from "./layout";
+import { popIn } from "./pop";
 import { sprites } from "./sprites";
 
 const WOBBLE = { duration: 460, dampingRatio: 0.38 };
@@ -41,6 +41,12 @@ type Props = {
   onHurt: (seat: number) => void;
 };
 
+function heartAt(index: number, side: boolean, lives: number, heart: number, half: number) {
+  return side
+    ? { x: (index - (lives - 1) / 2) * heart * 1.08, y: -half - heart * 0.62 }
+    : { x: -half - heart * 0.72 - index * heart * 1.08, y: 0 };
+}
+
 function Heart({ alive, size, x, y }: { alive: boolean; size: number; x: number; y: number }) {
   const pop = useSharedValue(1);
   const full = useSharedValue(alive ? 1 : 0);
@@ -49,9 +55,9 @@ function Heart({ alive, size, x, y }: { alive: boolean; size: number; x: number;
   useEffect(() => {
     if (was.current === alive) return;
     was.current = alive;
-    pop.value = withSequence(withTiming(1.55, { duration: 110 }), withSpring(1, WOBBLE));
-    full.value = alive ? 1 : withDelay(110, withTiming(0, { duration: 1 }));
-  }, [alive]);
+    pop.set(withSequence(withTiming(1.55, { duration: 110 }), withSpring(1, WOBBLE)));
+    full.set(alive ? 1 : withDelay(110, withTiming(0, { duration: 1 })));
+  }, [alive, pop, full]);
 
   const box = size * 1.2;
   const grow = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
@@ -89,8 +95,8 @@ function Pip({
   useEffect(() => {
     if (was.current === state) return;
     was.current = state;
-    pop.value = withSequence(withTiming(1.9, { duration: 110 }), withSpring(1, WOBBLE));
-  }, [state]);
+    pop.set(withSequence(withTiming(1.9, { duration: 110 }), withSpring(1, WOBBLE)));
+  }, [state, pop]);
 
   const grow = useAnimatedStyle(() => ({
     transform: [{ scale: pop.value }, { rotate: state === "over" ? "45deg" : "0deg" }],
@@ -99,9 +105,7 @@ function Pip({
   const rim = Math.max(2.5, size * 0.17);
   return (
     <Animated.View
-      entering={ZoomIn.delay(order * 70)
-        .springify()
-        .damping(9)}
+      entering={popIn(order * 70)}
       exiting={ZoomOut.duration(160)}
       style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
@@ -129,7 +133,7 @@ function Pip({
 function Dots({ x, y, color, size }: { x: number; y: number; color: string; size: number }) {
   return (
     <Animated.View
-      entering={ZoomIn.springify()}
+      entering={popIn()}
       exiting={ZoomOut.duration(120)}
       style={[styles.abs, styles.dots, { left: x, top: y - size / 2 }]}
     >
@@ -143,18 +147,20 @@ function Dots({ x, y, color, size }: { x: number; y: number; color: string; size
 function Dot({ index, color, size }: { index: number; color: string; size: number }) {
   const hop = useSharedValue(0);
   useEffect(() => {
-    hop.value = withDelay(
-      index * 140,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) }),
-          withDelay(300, withTiming(0, { duration: 1 })),
+    hop.set(
+      withDelay(
+        index * 140,
+        withRepeat(
+          withSequence(
+            withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) }),
+            withDelay(300, withTiming(0, { duration: 1 })),
+          ),
+          -1,
         ),
-        -1,
       ),
     );
-  }, [index]);
+  }, [index, hop]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -hop.value * size * 0.8 }] }));
   return (
     <Animated.View
@@ -205,51 +211,49 @@ export function Seat({
   const fall = useSharedValue(0);
   const bump = fx.bump[seat];
 
-  const heartSpot = (index: number) =>
-    side
-      ? { x: (index - (maxLives - 1) / 2) * heart * 1.08, y: -half - heart * 0.62 }
-      : { x: -half - heart * 0.72 - index * heart * 1.08, y: 0 };
+  const heartSpot = (index: number) => heartAt(index, side, maxLives, heart, half);
+  if (lives > shown) setShown(lives);
+  if (lost === null && stamp) setStamp(false);
 
   useEffect(() => {
     if (lives >= shown) {
       dropping.current = false;
-      if (lives !== shown) setShown(lives);
       return;
     }
     const wait = dropping.current ? 430 : lost === null ? 0 : 1000;
     dropping.current = true;
     const timer = setTimeout(() => {
-      const at = heartSpot(shown - 1);
+      const at = heartAt(shown - 1, side, maxLives, heart, half);
       fx.shatter(spot.x + at.x, spot.y + at.y, heart / 22);
-      shake.value = withSequence(
-        withTiming(1, { duration: 40 }),
-        withTiming(-1, { duration: 70 }),
-        withTiming(0.7, { duration: 60 }),
-        withTiming(-0.4, { duration: 50 }),
-        withTiming(0, { duration: 40 }),
+      shake.set(
+        withSequence(
+          withTiming(1, { duration: 40 }),
+          withTiming(-1, { duration: 70 }),
+          withTiming(0.7, { duration: 60 }),
+          withTiming(-0.4, { duration: 50 }),
+          withTiming(0, { duration: 40 }),
+        ),
       );
       onHurt(seat);
       setShown(shown - 1);
     }, wait);
     return () => clearTimeout(timer);
-  }, [lives, shown]);
+  }, [lives, shown, lost, side, maxLives, heart, half, spot.x, spot.y, seat, fx, onHurt, shake]);
 
   useEffect(() => {
-    active.value = withSpring(turn ? 1 : 0, { duration: 380, dampingRatio: 0.5 });
-  }, [turn]);
+    active.set(withSpring(turn ? 1 : 0, { duration: 380, dampingRatio: 0.5 }));
+  }, [turn, active]);
 
   useEffect(() => {
-    bob.value = withRepeat(
-      withTiming(1, { duration: 520, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true,
+    bob.set(
+      withRepeat(withTiming(1, { duration: 520, easing: Easing.inOut(Easing.sin) }), -1, true),
     );
-  }, []);
+  }, [bob]);
 
   useEffect(() => {
     if (!won) return;
-    punch.value = withSequence(withTiming(1, { duration: 110 }), withSpring(0, WOBBLE));
-  }, [won]);
+    punch.set(withSequence(withTiming(1, { duration: 110 }), withSpring(0, WOBBLE)));
+  }, [won, punch]);
 
   useEffect(() => {
     const before = lastBid.current;
@@ -258,27 +262,24 @@ export function Seat({
     setBidPop(bid);
     const timer = setTimeout(() => setBidPop(null), 900);
     return () => clearTimeout(timer);
-  }, [bid]);
+  }, [bid, me]);
 
   useEffect(() => {
-    if (lost === null) {
-      setStamp(false);
-      return;
-    }
+    if (lost === null) return;
     const timer = setTimeout(() => {
       setStamp(true);
       if (lost === 0) {
         fx.land(seat, spot.x, spot.y);
-        punch.value = withSequence(withTiming(1, { duration: 110 }), withSpring(0, WOBBLE));
+        punch.set(withSequence(withTiming(1, { duration: 110 }), withSpring(0, WOBBLE)));
       }
     }, 380);
     return () => clearTimeout(timer);
-  }, [lost]);
+  }, [lost, seat, spot.x, spot.y, fx, punch]);
 
   const out = lives === 0 && shown === 0;
   useEffect(() => {
-    fall.value = withSpring(out ? 1 : 0, { duration: 500, dampingRatio: 0.55 });
-  }, [out]);
+    fall.set(withSpring(out ? 1 : 0, { duration: 500, dampingRatio: 0.55 }));
+  }, [out, fall]);
 
   const root = useAnimatedStyle(() => ({
     transform: [
@@ -310,9 +311,7 @@ export function Seat({
       y: half + pip * 1.5 + row * pip * 1.2,
     };
   };
-  const dots = side
-    ? { x: -pip * 1.3, y: half + pip * 1.5 }
-    : { x: half + pip * 0.5, y: 0 };
+  const dots = side ? { x: -pip * 1.3, y: half + pip * 1.5 } : { x: half + pip * 0.5, y: 0 };
 
   return (
     <Animated.View style={[styles.abs, { left: spot.x, top: spot.y }, root]} pointerEvents="none">
@@ -337,15 +336,17 @@ export function Seat({
           style={[styles.avatar, { borderRadius: badge * 0.2, opacity: out ? 0.35 : 1 }]}
         />
         {out && (
-          <Animated.Image
-            entering={ZoomIn.springify().damping(8)}
-            source={{ uri: sprites.cross }}
-            style={styles.cross}
-          />
+          <Animated.Image entering={popIn()} source={{ uri: sprites.cross }} style={styles.cross} />
         )}
       </View>
       {!me && (
-        <View style={[styles.abs, styles.plateBox, { left: -badge * 0.75, top: half - 9 * u, width: badge * 1.5 }]}>
+        <View
+          style={[
+            styles.abs,
+            styles.plateBox,
+            { left: -badge * 0.75, top: half - 9 * u, width: badge * 1.5 },
+          ]}
+        >
           <View style={[styles.plate, { borderColor: color }]}>
             <Text
               style={[styles.name, { fontSize: 12.5 * u }]}
@@ -374,7 +375,7 @@ export function Seat({
       {thinking && bid === null && <Dots {...dots} color={color} size={pip * 0.62} />}
       {bidPop !== null && (
         <Animated.View
-          entering={ZoomIn.springify().damping(8)}
+          entering={popIn()}
           exiting={ZoomOut.duration(180)}
           style={[
             styles.abs,
@@ -396,7 +397,7 @@ export function Seat({
       )}
       {stamp && lost === 0 && (
         <Animated.Image
-          entering={ZoomIn.springify().damping(7)}
+          entering={popIn()}
           exiting={ZoomOut.duration(160)}
           source={{ uri: sprites.spark }}
           style={[
@@ -407,7 +408,7 @@ export function Seat({
       )}
       {stamp && lost !== null && lost > 0 && (
         <Animated.View
-          entering={ZoomIn.springify().damping(7)}
+          entering={popIn()}
           exiting={ZoomOut.duration(160)}
           style={[
             styles.abs,

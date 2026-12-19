@@ -1,4 +1,4 @@
-import { Canvas, Group, Path } from "@shopify/react-native-skia";
+import { Canvas, Group, Path, RadialGradient, Rect, vec } from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -8,13 +8,13 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
-  ZoomIn,
 } from "react-native-reanimated";
 import type { AvatarId } from "../../../src/shared/avatars";
 import { avatarImages } from "../assets";
-import { font, ink, seatColors } from "../theme";
+import { colors, font, ink, seatColors } from "../theme";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
+import { popIn } from "./pop";
 import { sprites } from "./sprites";
 
 const FLAKES = Array.from({ length: 44 }, (_, index) => ({
@@ -79,10 +79,31 @@ export function Finale({
   }, [g.height]);
   const badge = 150 * g.u;
   const middle = g.cy + 6 * g.u;
+  const star = useMemo(() => {
+    let path = "";
+    for (let index = 0; index < 28; index++) {
+      const angle = (index * Math.PI) / 14;
+      const reach = (index % 2 ? 112 : 142) * g.u;
+      path += `${index ? "L" : "M"}${Math.cos(angle) * reach} ${Math.sin(angle) * reach}`;
+    }
+    return `${path}Z`;
+  }, [g.u]);
   const spin = useDerivedValue(() => [
     { translateX: g.cx },
     { translateY: middle },
     { rotate: clock.value * 0.25 },
+  ]);
+  const turn = useDerivedValue(() => [
+    { translateX: g.cx },
+    { translateY: middle },
+    { rotate: -clock.value * 0.5 },
+    { scale: 1 + 0.04 * Math.sin(clock.value * 5) },
+  ]);
+  const drop = useDerivedValue(() => [
+    { translateX: g.cx },
+    { translateY: middle + 9 * g.u },
+    { rotate: -clock.value * 0.5 },
+    { scale: 1 + 0.04 * Math.sin(clock.value * 5) },
   ]);
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * 7 }] }));
   const wide = 252 * g.u;
@@ -90,17 +111,32 @@ export function Finale({
 
   return (
     <Animated.View entering={FadeIn.duration(260)} style={styles.fill}>
-      <View style={[styles.fill, styles.veil]} />
       <Canvas style={styles.fill} pointerEvents="none">
+        <Rect x={0} y={0} width={g.width} height={g.height}>
+          <RadialGradient
+            c={vec(g.cx, middle)}
+            r={g.height * 0.62}
+            colors={[colors.floorLight, colors.violet, colors.dusk, colors.night]}
+            positions={[0, 0.3, 0.62, 1]}
+          />
+        </Rect>
         <Group transform={spin}>
-          <Path path={rays} color={color} opacity={0.3} />
+          <Path path={rays} color={colors.white} opacity={0.07} />
+        </Group>
+        <Group transform={drop}>
+          <Path path={star} color={ink} />
+          <Path path={star} style="stroke" strokeWidth={9 * g.u} strokeJoin="round" color={ink} />
+        </Group>
+        <Group transform={turn}>
+          <Path path={star} color={color} />
+          <Path path={star} style="stroke" strokeWidth={7 * g.u} strokeJoin="round" color={ink} />
         </Group>
         {[0, 1, 2, 3].map((tint) => (
           <Confetti key={tint} g={g} fx={fx} tint={tint} />
         ))}
       </Canvas>
       <Animated.View
-        entering={ZoomIn.delay(120).springify().damping(8)}
+        entering={popIn(120)}
         style={[styles.abs, { left: g.cx - badge / 2, top: middle - badge / 2 }]}
       >
         <View
@@ -112,7 +148,12 @@ export function Finale({
         <View
           style={[
             styles.badge,
-            { width: badge, height: badge, borderRadius: badge * 0.3, backgroundColor: color },
+            {
+              width: badge,
+              height: badge,
+              borderRadius: badge * 0.3,
+              backgroundColor: colors.white,
+            },
           ]}
         >
           <Image
@@ -122,7 +163,7 @@ export function Finale({
         </View>
       </Animated.View>
       <Animated.Image
-        entering={ZoomIn.delay(420).springify().damping(7)}
+        entering={popIn(420)}
         source={{ uri: sprites.crown }}
         style={[
           styles.abs,
@@ -136,8 +177,8 @@ export function Finale({
         ]}
       />
       <Animated.View
-        entering={ZoomIn.delay(560).springify().damping(9)}
-        style={[styles.abs, styles.title, { top: middle + badge / 2 + 18 * g.u }]}
+        entering={popIn(560)}
+        style={[styles.abs, styles.title, { top: middle + 150 * g.u }]}
       >
         <Text
           style={[styles.titleText, { fontSize: 50 * g.u, color }]}
@@ -149,21 +190,23 @@ export function Finale({
         </Text>
       </Animated.View>
       <Animated.View
-        entering={ZoomIn.delay(900).springify().damping(9)}
+        entering={popIn(900)}
         style={[
           styles.abs,
           { left: g.cx - wide / 2, top: g.buttonY + 40 * g.u, width: wide, height: tall },
         ]}
       >
-        <View style={[styles.shade, { top: 9, width: wide, height: tall, borderRadius: tall * 0.36 }]} />
+        <View
+          style={[styles.shade, { top: 9, width: wide, height: tall, borderRadius: tall * 0.36 }]}
+        />
         <Animated.View style={[styles.button, { borderRadius: tall * 0.36 }, face]}>
           <Pressable
             style={styles.press}
             onPressIn={() => {
-              pressed.value = withTiming(1, { duration: 50 });
+              pressed.set(withTiming(1, { duration: 50 }));
             }}
             onPressOut={() => {
-              pressed.value = withSpring(0, { duration: 260, dampingRatio: 0.5 });
+              pressed.set(withSpring(0, { duration: 260, dampingRatio: 0.5 }));
             }}
             onPress={onAgain}
             accessibilityRole="button"
@@ -182,7 +225,6 @@ export function Finale({
 const styles = StyleSheet.create({
   abs: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
-  veil: { backgroundColor: "rgba(18,8,51,0.78)" },
   shade: { position: "absolute", backgroundColor: ink },
   badge: { borderWidth: 7, borderColor: ink, padding: 6 },
   avatar: { flex: 1, width: "100%" },

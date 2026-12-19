@@ -1,7 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import type { AvatarId } from "../../src/shared/avatars";
 
-
 export const cardFaces: Record<number, ImageSourcePropType> = {
   1: require("../../public/cards/neapolitan/1.webp"),
   2: require("../../public/cards/neapolitan/2.webp"),
