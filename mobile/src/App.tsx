@@ -1,86 +1,85 @@
+import { Cinzel_700Bold } from "@expo-google-fonts/cinzel/700Bold";
+import { PlayfairDisplay_700Bold_Italic } from "@expo-google-fonts/playfair-display/700Bold_Italic";
+import { PlayfairDisplay_900Black } from "@expo-google-fonts/playfair-display/900Black";
+import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
-import Animated, { ReducedMotionConfig, ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { createDemo } from "./demo";
+import { geometry } from "./match/geometry";
 import { createSceneQueue, type Scene } from "./match/scene";
+import { useSprites } from "./match/sprites";
 import { Table } from "./match/table";
 import { colors } from "./theme";
 
-function Replay({ ended, onPress }: { ended: boolean; onPress: () => void }) {
+function Match() {
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  return (
-    <>
-      <Pressable
-        style={[styles.replay, { top: insets.top + 2 }]}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel="Replay hand"
-      >
-        <Text style={styles.replayIcon}>↻</Text>
-      </Pressable>
-      {ended && (
-        <Animated.View style={styles.again} entering={ZoomIn.springify().delay(300)}>
-          <Pressable style={styles.againButton} onPress={onPress} accessibilityRole="button">
-            <Text style={styles.againText}>Play again</Text>
-          </Pressable>
-        </Animated.View>
-      )}
-    </>
+  const g = useMemo(
+    () => geometry(width, height, insets.top, insets.bottom),
+    [width, height, insets.top, insets.bottom],
   );
-}
-
-export function App() {
+  const sprites = useSprites({
+    cardW: g.cardW,
+    cardH: g.cardH,
+    frameW: g.frameW,
+    frameH: g.frameH,
+    boardW: width - 28 * g.u,
+  });
+  const [fonts] = useFonts({
+    PlayfairDisplay_900Black,
+    PlayfairDisplay_700Bold_Italic,
+    Cinzel_700Bold,
+  });
   const [scene, setScene] = useState<Scene | null>(null);
   const [{ queue, demo }] = useState(() => {
     const queue = createSceneQueue(setScene);
     return { queue, demo: createDemo(queue.push) };
   });
+  const ready = !!sprites && fonts;
 
   useEffect(() => {
+    if (!ready) return;
     demo.start();
     return () => {
       demo.stop();
       queue.reset();
     };
-  }, [demo, queue]);
+  }, [ready, demo, queue]);
 
-  const phase = scene?.game.phase;
+  const again = useCallback(() => {
+    queue.reset();
+    demo.start();
+  }, [queue, demo]);
+
+  if (!sprites || !scene) return <View style={styles.screen} />;
   return (
-    <SafeAreaProvider>
-      <ReducedMotionConfig mode={ReduceMotion.Never} />
-      <StatusBar style="dark" />
-      {scene && <Table scene={scene} onPlay={demo.play} />}
-      <Replay
-        ended={phase === "results" || phase === "finished"}
-        onPress={() => {
-          queue.reset();
-          demo.start();
-        }}
-      />
-    </SafeAreaProvider>
+    <Table
+      scene={scene}
+      g={g}
+      sprites={sprites}
+      onBid={demo.bid}
+      onPlay={demo.play}
+      onAgain={again}
+    />
+  );
+}
+
+export function App() {
+  return (
+    <GestureHandlerRootView style={styles.screen}>
+      <SafeAreaProvider>
+        <ReducedMotionConfig mode={ReduceMotion.Never} />
+        <StatusBar style="light" />
+        <Match />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  replay: {
-    position: "absolute",
-    right: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.accent,
-  },
-  replayIcon: { fontSize: 22, fontWeight: "700", color: colors.primary, marginTop: -2 },
-  again: { position: "absolute", left: 0, right: 0, top: "46%", alignItems: "center" },
-  againButton: {
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 999,
-    backgroundColor: colors.primary,
-  },
-  againText: { fontSize: 17, fontWeight: "700", color: colors.card },
+  screen: { flex: 1, backgroundColor: colors.night },
 });
