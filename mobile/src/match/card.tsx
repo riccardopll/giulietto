@@ -341,7 +341,7 @@ export function Card({
           outer,
         ]}
         accessible={draggable}
-        accessibilityLabel={`Card ${card ?? "hidden"}`}
+        accessibilityLabel={`${playable ? "Play card" : "Card"} ${card ?? "hidden"}`}
       >
         <Animated.Image
           source={sprites.glow}
