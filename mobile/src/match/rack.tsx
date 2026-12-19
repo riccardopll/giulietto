@@ -320,12 +320,16 @@ export function Slam({
   y,
   size,
   label,
+  tint,
+  delay = 0,
   onHit,
 }: {
   x: number;
   y: number;
   size: number;
-  label: number;
+  label: number | "tick";
+  tint?: string;
+  delay?: number;
   onHit: () => void;
 }) {
   const drop = useSharedValue(0);
@@ -334,31 +338,40 @@ export function Slam({
   const [done, setDone] = useState(false);
   useEffect(() => {
     shown.set(
-      withSequence(
-        withTiming(1, { duration: 90 }),
-        withDelay(
-          260,
-          withTiming(0, { duration: 220 }, (finished) => {
-            if (finished) runOnJS(setDone)(true);
-          }),
+      withDelay(
+        delay,
+        withSequence(
+          withTiming(1, { duration: 90 }),
+          withDelay(
+            260,
+            withTiming(0, { duration: 220 }, (finished) => {
+              if (finished) runOnJS(setDone)(true);
+            }),
+          ),
         ),
       ),
     );
     drop.set(
-      withSequence(
-        withTiming(1, { duration: 190, easing: Easing.in(Easing.cubic) }, (finished) => {
-          if (finished) runOnJS(onHit)();
-        }),
-        withDelay(90, withTiming(2, { duration: 280, easing: Easing.out(Easing.quad) })),
+      withDelay(
+        delay,
+        withSequence(
+          withTiming(1, { duration: 190, easing: Easing.in(Easing.cubic) }, (finished) => {
+            if (finished) runOnJS(onHit)();
+          }),
+          withDelay(90, withTiming(2, { duration: 280, easing: Easing.out(Easing.quad) })),
+        ),
       ),
     );
     lift.set(
-      withSequence(
-        withTiming(0, { duration: 190, easing: Easing.in(Easing.cubic) }),
-        withDelay(90, withTiming(1, { duration: 280 })),
+      withDelay(
+        delay,
+        withSequence(
+          withTiming(0, { duration: 190, easing: Easing.in(Easing.cubic) }),
+          withDelay(90, withTiming(1, { duration: 280 })),
+        ),
       ),
     );
-  }, [drop, shown, lift, onHit]);
+  }, [drop, shown, lift, delay, onHit]);
   const style = useAnimatedStyle(() => {
     const away = Math.abs(1 - drop.value);
     return {
@@ -377,7 +390,7 @@ export function Slam({
       pointerEvents="none"
       style={[styles.stamp, { left: -size / 2, top: -size / 2, width: size, height: size }, style]}
     >
-      <StampTool size={size} label={label} lift={lift} />
+      <StampTool size={size} label={label} tint={tint} lift={lift} />
     </Animated.View>
   );
 }

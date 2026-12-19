@@ -207,8 +207,12 @@ export const Card = memo(function Card({
   }, [thud, pile]);
 
   useEffect(() => {
-    sway.set(withTiming(fidget ? 2.6 : mine && zone === "hand" ? 1 : 0, { duration: 500 }));
-  }, [sway, fidget, mine, zone]);
+    sway.set(
+      withTiming(fidget ? 2.6 : mine && zone === "hand" ? (playable ? 1.9 : 1) : 0, {
+        duration: 500,
+      }),
+    );
+  }, [sway, fidget, mine, zone, playable]);
 
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
@@ -294,7 +298,7 @@ export const Card = memo(function Card({
             dragY.value -
             arc.value * air.value -
             9 * touch.value * (1 - grab.value) +
-            Math.cos(wave) * 1.3 * Math.min(1, sway.value),
+            Math.cos(wave) * 1.3 * Math.min(2, sway.value),
         },
         {
           rotate: `${

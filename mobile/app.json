@@ -7,6 +7,7 @@
     "icon": "../public/apple-touch-icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#e6d7b6",
+    "splash": { "backgroundColor": "#e6d7b6" },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "online.giulietto.app"

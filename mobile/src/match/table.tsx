@@ -180,6 +180,11 @@ export function Table({ scene, back, onBid, onPlay, onAgain }: Props) {
   const cards = placeCards(scene, g, local);
   const pile = cards.filter((entry) => entry.pose.zone === "trick").length;
   const portraits = order.seats.map((id) => findPlayer(game, id)!);
+  const mine = seats[0].verdict;
+  const outcome =
+    mine && !(game.phase === "finished" && stage === "table")
+      ? { lost: mine.lost, delay: mine.delay + 440 }
+      : null;
 
   return (
     <Animated.View style={[styles.screen, shake]}>
@@ -190,6 +195,7 @@ export function Table({ scene, back, onBid, onPlay, onAgain }: Props) {
         angle={acting || game.phase === "trick" ? turnAngle(game, g) : null}
         round={round}
         match={game.matchId ?? ""}
+        outcome={outcome}
         fading={stage === "clear"}
         idle={idle}
       />
@@ -237,6 +243,18 @@ export function Table({ scene, back, onBid, onPlay, onAgain }: Props) {
           />
         ) : null;
       })}
+      {mine && (
+        <Slam
+          key={`${round}:verdict`}
+          x={g.cx}
+          y={g.cy}
+          size={g.radius * 0.86}
+          label={mine.lost || "tick"}
+          tint={mine.lost ? ink.vermilion : ink.green}
+          delay={mine.delay + 250}
+          onHit={thump}
+        />
+      )}
       {rack && (
         <Rack
           key={round}

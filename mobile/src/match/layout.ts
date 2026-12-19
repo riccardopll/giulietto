@@ -136,7 +136,7 @@ function handPose(g: Geometry, index: number, count: number, total: number, read
   const spread = Math.min(w * 0.64, (g.width - 30 - w) / Math.max(1, count - 1));
   return {
     x: g.cx + offset * spread,
-    y: g.handBase - g.card.h * scale * 0.4 + offset * offset * 3.4 - (ready ? 14 : 0),
+    y: g.handBase - g.card.h * scale * 0.4 + offset * offset * 3.4 - (ready ? 20 : 0),
     rot: offset * (count > 4 ? 4.2 : 5),
     scale,
     face: true,

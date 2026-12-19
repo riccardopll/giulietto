@@ -63,6 +63,11 @@ export function arrow(x: number, y: number, s: number, up: boolean) {
   return `M${p(0, 1)}L${p(0.82, 0.02)}L${p(0.33, 0.02)}L${p(0.33, -1)}L${p(-0.33, -1)}L${p(-0.33, 0.02)}L${p(-0.82, 0.02)}Z`;
 }
 
+export function tick(x: number, y: number, s: number) {
+  const p = (dx: number, dy: number) => `${(x + dx * s).toFixed(2)} ${(y + dy * s).toFixed(2)}`;
+  return `M${p(-0.88, 0.02)}L${p(-0.56, -0.3)}L${p(-0.24, 0.08)}L${p(0.56, -0.82)}L${p(0.9, -0.52)}L${p(-0.24, 0.78)}Z`;
+}
+
 function Worn({
   x,
   y,
@@ -154,6 +159,86 @@ function Imprint({
             color={ink.ultramarine}
           />
           <Text text={text} font={font} x={at.x} y={at.y} color={ink.ultramarine} />
+        </Worn>
+      </Group>
+    </Group>
+  );
+}
+
+function Outcome({
+  g,
+  lost,
+  delay,
+  faces,
+}: {
+  g: Geometry;
+  lost: number;
+  delay: number;
+  faces: Faces;
+}) {
+  const x = g.cx;
+  const y = g.cy;
+  const size = g.radius * 0.96;
+  const color = lost ? ink.vermilion : ink.green;
+  const shown = useSharedValue(0);
+  const burst = useSharedValue(0);
+  useEffect(() => {
+    shown.set(withDelay(delay, withTiming(1, { duration: 30 })));
+    burst.set(withDelay(delay, withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) })));
+  }, [shown, burst, delay]);
+  const font = useMemo(() => Skia.Font(faces.slab, size * 0.5), [faces, size]);
+  const art = useMemo(
+    () => ({
+      dots: splatter(x, y, size * 0.52, 40 + lost, 18),
+      glyph: path(
+        lost
+          ? `M${x - size * 0.31} ${y - size * 0.04}h${size * 0.2}v${size * 0.085}h${-size * 0.2}Z`
+          : tick(x, y + size * 0.02, size * 0.25),
+      ),
+      beads: path(
+        Array.from({ length: 28 }, (_, i) => {
+          const a = (i / 28) * Math.PI * 2;
+          return circle(
+            x + Math.cos(a) * size * 0.385,
+            y + Math.sin(a) * size * 0.385,
+            size * 0.011,
+          );
+        }).join(""),
+      ),
+    }),
+    [x, y, size, lost],
+  );
+  const at = centred(font, String(lost), x + size * 0.11, y);
+  const spread = useDerivedValue(() => [{ scale: 0.5 + 0.5 * burst.value }]);
+  return (
+    <Group opacity={shown}>
+      <Group transform={spread} origin={vec(x, y)}>
+        {art.dots.map((dot, index) => (
+          <Circle key={index} cx={dot.x} cy={dot.y} r={dot.r} color={color} opacity={0.85} />
+        ))}
+      </Group>
+      <Group transform={[{ rotate: lost ? -0.19 : 0.14 }]} origin={vec(x, y)}>
+        <Worn x={x} y={y} r={size * 0.56} strength={0.7}>
+          <Circle cx={x} cy={y} r={size * 0.47} color="rgba(246, 238, 216, 0.5)" />
+          <Circle
+            cx={x}
+            cy={y}
+            r={size * 0.45}
+            style="stroke"
+            strokeWidth={size * 0.055}
+            color={color}
+          />
+          <Circle
+            cx={x}
+            cy={y}
+            r={size * 0.335}
+            style="stroke"
+            strokeWidth={size * 0.016}
+            color={color}
+          />
+          <Path path={art.beads} color={color} />
+          <Path path={art.glyph} color={color} />
+          {lost > 0 && <Text text={String(lost)} font={font} x={at.x} y={at.y} color={color} />}
         </Worn>
       </Group>
     </Group>
@@ -540,11 +625,13 @@ function Pointer({
 function Round({
   g,
   seats,
+  outcome,
   fading,
   faces,
 }: {
   g: Geometry;
   seats: SeatInk[];
+  outcome: { lost: number; delay: number } | null;
   fading: boolean;
   faces: Faces;
 }) {
@@ -558,6 +645,7 @@ function Round({
   );
   return (
     <Group opacity={shown}>
+      {outcome && <Outcome g={g} lost={outcome.lost} delay={outcome.delay} faces={faces} />}
       {seats.map((seat, index) => {
         const spot = g.seats[index];
         return (
@@ -593,11 +681,13 @@ export const Ink = memo(function Ink({
   angle,
   round,
   match,
+  outcome,
   fading,
   idle,
 }: {
   g: Geometry;
   seats: SeatInk[];
+  outcome: { lost: number; delay: number } | null;
   angle: number | null;
   round: string;
   match: string;
@@ -608,7 +698,7 @@ export const Ink = memo(function Ink({
   return (
     <Canvas style={styles.fill} pointerEvents="none">
       <Pointer g={g} angle={angle} idle={idle} />
-      <Round key={round} g={g} seats={seats} fading={fading} faces={faces} />
+      <Round key={round} g={g} seats={seats} outcome={outcome} fading={fading} faces={faces} />
       {seats.map((seat, index) => (
         <Group key={`${match}:${seat.id}`}>
           {g.seats[index].frame && (
@@ -625,131 +715,141 @@ export const Ink = memo(function Ink({
 export function StampTool({
   size,
   label,
+  tint = label === "high" ? ink.vermilion : ink.ultramarine,
   lift,
 }: {
   size: number;
-  label: number | "high" | "low";
+  label: number | "high" | "low" | "tick";
+  tint?: string;
   lift: SharedValue<number>;
 }) {
   const faces = useFaces();
-  const pad = size * 0.42;
+  const pad = size * 0.5;
   const box = size + pad * 2;
   const c = box / 2;
   const r = size / 2;
-  const font = useMemo(() => Skia.Font(faces.slab, size * 0.43), [faces, size]);
+  const by = c + r * 0.2;
+  const br = r * 0.9;
+  const kx = c;
+  const ky = c - r * 0.24;
+  const kr = r * 0.72;
+  const font = useMemo(() => Skia.Font(faces.slab, size * 0.47), [faces, size]);
   const text = typeof label === "number" ? String(label) : "";
-  const kx = c - r * 0.05;
-  const ky = c - r * 0.09;
   const at = centred(font, text, kx, ky);
   const glyph = useMemo(
-    () => (typeof label === "number" ? null : path(arrow(kx, ky, r * 0.36, label === "high"))),
+    () =>
+      typeof label === "number"
+        ? null
+        : path(
+            label === "tick" ? tick(kx, ky, r * 0.36) : arrow(kx, ky, r * 0.4, label === "high"),
+          ),
     [label, kx, ky, r],
   );
-  const rings = useMemo(
-    () => path([0.2, 0.34, 0.46, 0.56].map((k) => circle(kx, ky, r * k)).join("")),
-    [kx, ky, r],
+  const grain = useMemo(
+    () => path([0.3, 0.52, 0.72, 0.9].map((k) => circle(kx, ky, kr * k)).join("")),
+    [kx, ky, kr],
+  );
+  const neck = useMemo(
+    () =>
+      path(
+        `M${kx - kr * 0.74} ${ky}L${c - br * 0.56} ${by - br * 0.1}` +
+          `A${br * 0.56} ${br * 0.56} 0 0 0 ${c + br * 0.56} ${by - br * 0.1}L${kx + kr * 0.74} ${ky}Z`,
+      ),
+    [kx, ky, kr, c, by, br],
   );
   const cast = useDerivedValue(() => [
-    { translateX: r * 0.07 + lift.value * r * 0.34 },
-    { translateY: r * 0.12 + lift.value * r * 0.56 },
+    { translateX: r * 0.1 + lift.value * r * 0.4 },
+    { translateY: r * 0.16 + lift.value * r * 0.62 },
     { scale: 1 - lift.value * 0.06 },
   ]);
-  const soft = useDerivedValue(() => 0.5 - lift.value * 0.2);
-  const tint =
-    typeof label === "number"
-      ? ink.ultramarine
-      : label === "high"
-        ? ink.vermilion
-        : ink.ultramarine;
-  const mark = "rgba(42, 20, 6, 0.9)";
+  const soft = useDerivedValue(() => 0.55 - lift.value * 0.22);
   return (
     <Canvas style={{ width: box, height: box, margin: -pad }} pointerEvents="none">
-      <Group transform={cast} origin={vec(c, c)} opacity={soft}>
-        <Circle cx={c} cy={c} r={r * 1.02} color={ink.shadow}>
+      <Group transform={cast} origin={vec(c, by)} opacity={soft}>
+        <Circle cx={c} cy={by + r * 0.06} r={br * 1.04} color={ink.shadow}>
           <BlurMask blur={r * 0.2} style="normal" />
         </Circle>
       </Group>
-      <Circle cx={c} cy={c} r={r}>
-        <RadialGradient
-          c={vec(c - r * 0.4, c - r * 0.5)}
-          r={r * 1.7}
-          colors={["#4a3020", "#1d120a"]}
+      <Circle cx={c} cy={by + r * 0.13} r={br} color="#15100e" />
+      <Circle
+        cx={c}
+        cy={by + r * 0.13}
+        r={br * 0.95}
+        style="stroke"
+        strokeWidth={r * 0.09}
+        color={tint}
+      />
+      <Circle cx={c} cy={by} r={br}>
+        <SweepGradient
+          c={vec(c, by)}
+          colors={["#7d5a14", "#f4d98a", "#b08326", "#5f430e", "#e8c566", "#7d5a14"]}
         />
       </Circle>
       <Circle
         cx={c}
-        cy={c}
-        r={r * 0.955}
+        cy={by}
+        r={br}
         style="stroke"
-        strokeWidth={r * 0.07}
-        color={tint}
-        opacity={0.9}
+        strokeWidth={0.9}
+        color="rgba(46, 28, 6, 0.75)"
       />
-      <Circle cx={c - r * 0.02} cy={c - r * 0.04} r={r * 0.8}>
-        <SweepGradient
-          c={vec(c, c)}
-          colors={["#8a6418", "#f1d27a", "#a87a22", "#6d4c10", "#e3bd5c", "#8a6418"]}
-        />
-      </Circle>
       <Circle
-        cx={c - r * 0.02}
-        cy={c - r * 0.04}
-        r={r * 0.8}
+        cx={c}
+        cy={by}
+        r={br * 0.8}
         style="stroke"
         strokeWidth={0.8}
-        color="rgba(50, 30, 6, 0.7)"
+        color="rgba(60, 38, 8, 0.45)"
       />
-      <Circle cx={kx + r * 0.05} cy={ky + r * 0.09} r={r * 0.7} color="rgba(40, 20, 4, 0.5)">
-        <BlurMask blur={r * 0.07} style="normal" />
+      <Path path={neck}>
+        <RadialGradient c={vec(kx - kr * 0.4, ky)} r={kr * 1.9} colors={["#8a5529", "#3b2110"]} />
+      </Path>
+      <Circle cx={kx + r * 0.07} cy={ky + r * 0.14} r={kr * 1.02} color="rgba(30, 14, 2, 0.5)">
+        <BlurMask blur={r * 0.09} style="normal" />
       </Circle>
-      <Circle cx={kx} cy={ky} r={r * 0.68}>
+      <Circle cx={kx} cy={ky + r * 0.07} r={kr} color="#4f2c12" />
+      <Circle cx={kx} cy={ky} r={kr}>
         <RadialGradient
-          c={vec(kx - r * 0.3, ky - r * 0.36)}
-          r={r * 1.15}
-          colors={["#f3d3a2", "#cf9354", "#8d5527"]}
+          c={vec(kx - kr * 0.45, ky - kr * 0.55)}
+          r={kr * 1.8}
+          colors={["#f0cb96", "#c98a4b", "#84501f"]}
           positions={[0, 0.5, 1]}
         />
       </Circle>
-      <Path path={rings} style="stroke" strokeWidth={0.7} color="rgba(96, 52, 18, 0.28)" />
+      <Path path={grain} style="stroke" strokeWidth={0.7} color="rgba(96, 52, 18, 0.3)" />
       <Circle
         cx={kx}
         cy={ky}
-        r={r * 0.68}
+        r={kr}
         style="stroke"
         strokeWidth={1}
-        color="rgba(70, 36, 10, 0.6)"
+        color="rgba(66, 34, 10, 0.65)"
+      />
+      <Circle cx={kx} cy={ky} r={kr * 0.74} color="#f6eed8" />
+      <Circle cx={kx} cy={ky} r={kr * 0.74} style="stroke" strokeWidth={kr * 0.08} color={tint} />
+      <Circle
+        cx={kx}
+        cy={ky}
+        r={kr * 0.82}
+        style="stroke"
+        strokeWidth={0.8}
+        color="rgba(60, 30, 8, 0.5)"
       />
       {glyph ? (
-        <>
-          <Path
-            path={glyph}
-            color="rgba(255, 232, 196, 0.6)"
-            transform={[{ translateX: 0.7 }, { translateY: 0.9 }]}
-          />
-          <Path path={glyph} color={mark} />
-        </>
+        <Path path={glyph} color={tint} />
       ) : (
-        <>
-          <Text
-            text={text}
-            font={font}
-            x={at.x + 0.7}
-            y={at.y + 0.9}
-            color="rgba(255, 232, 196, 0.6)"
-          />
-          <Text text={text} font={font} x={at.x} y={at.y} color={mark} />
-        </>
+        <Text text={text} font={font} x={at.x} y={at.y} color={tint} />
       )}
       <Oval
-        x={kx - r * 0.52}
-        y={ky - r * 0.58}
-        width={r * 0.5}
-        height={r * 0.26}
-        color="rgba(255, 246, 228, 0.55)"
+        x={kx - kr * 0.8}
+        y={ky - kr * 0.86}
+        width={kr * 0.8}
+        height={kr * 0.36}
+        color="rgba(255, 250, 238, 0.5)"
         transform={[{ rotate: -0.65 }]}
-        origin={vec(kx - r * 0.27, ky - r * 0.45)}
+        origin={vec(kx - kr * 0.4, ky - kr * 0.68)}
       >
-        <BlurMask blur={r * 0.07} style="normal" />
+        <BlurMask blur={r * 0.08} style="normal" />
       </Oval>
     </Canvas>
   );
@@ -759,7 +859,7 @@ export function Socket({ size, label }: { size: number; label: number }) {
   const faces = useFaces();
   const c = size / 2;
   const r = size / 2;
-  const font = useMemo(() => Skia.Font(faces.slab, size * 0.4), [faces, size]);
+  const font = useMemo(() => Skia.Font(faces.slab, size * 0.47), [faces, size]);
   const at = centred(font, String(label), c, c);
   const cross = useMemo(
     () =>
@@ -771,21 +871,33 @@ export function Socket({ size, label }: { size: number; label: number }) {
   );
   return (
     <Canvas style={{ width: size, height: size }} pointerEvents="none">
-      <Circle cx={c} cy={c} r={r * 0.84} color="rgba(70, 48, 22, 0.1)" />
+      <Circle cx={c + r * 0.04} cy={c + r * 0.07} r={r * 0.8} color="rgba(43, 24, 6, 0.28)">
+        <BlurMask blur={r * 0.08} style="normal" />
+      </Circle>
+      <Circle cx={c} cy={c} r={r * 0.8} color="#eadfc3" />
       <Circle
         cx={c}
         cy={c}
-        r={r * 0.84}
+        r={r * 0.8}
         style="stroke"
-        strokeWidth={1.2}
+        strokeWidth={1.4}
         color={ink.sepia}
-        opacity={0.55}
+        opacity={0.8}
       />
-      <Text text={String(label)} font={font} x={at.x} y={at.y} color={ink.sepia} opacity={0.4} />
+      <Circle
+        cx={c}
+        cy={c}
+        r={r * 0.68}
+        style="stroke"
+        strokeWidth={0.8}
+        color={ink.sepia}
+        opacity={0.5}
+      />
+      <Text text={String(label)} font={font} x={at.x} y={at.y} color={ink.sepia} opacity={0.78} />
       <Path
         path={cross}
         style="stroke"
-        strokeWidth={r * 0.13}
+        strokeWidth={r * 0.1}
         strokeCap="round"
         color={ink.vermilion}
         opacity={0.88}

@@ -121,7 +121,7 @@ export function Finale({
     [g, R, px, py],
   );
   const big = useMemo(() => Skia.Font(faces.italic, 34), [faces]);
-  const small = useMemo(() => Skia.Font(faces.roman, 13.5), [faces]);
+  const small = useMemo(() => Skia.Font(faces.roman, 16), [faces]);
   const slab = useMemo(() => Skia.Font(faces.slab, 23), [faces]);
   useEffect(() => {
     wash.set(withTiming(1, { duration: 420 }));

@@ -23,7 +23,7 @@ globalThis.crypto ??= { getRandomValues, randomUUID } as Crypto;
 
 const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo"];
 const LATENCY_MS = 140;
-const SETUP = { round: 0, lives: 3, autopilot: false, ace: false };
+const SETUP = { round: 0, lives: 3, autopilot: false };
 
 const worth = (card: number) => (card === 31 ? 41 : card);
 
@@ -125,16 +125,6 @@ export function createDemo(emit: (game: GameView) => void) {
       game.round = SETUP.round;
       game.revision = revision;
       deal(game, Date.now());
-      if (SETUP.ace) {
-        const mine = findPlayer(game, you)!;
-        const holder = game.players.find((player) => player.hand.includes(31));
-        if (holder !== mine) {
-          const swap = mine.hand[0];
-          if (holder) holder.hand[holder.hand.indexOf(31)] = swap;
-          mine.hand[0] = 31;
-          mine.hand.sort((a, b) => a - b);
-        }
-      }
       send();
     },
     bid(prediction: number) {
