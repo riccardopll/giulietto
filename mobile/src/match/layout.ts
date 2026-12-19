@@ -1,7 +1,9 @@
 import { tableOrder } from "../../../src/client/table-order";
 import { findPlayer, type GameView } from "../../../src/shared/game";
-import type { Scene } from "./scene";
+import { DEAL_GAP_MS, type Scene } from "./scene";
 
+export type Zone = "hand" | "seat" | "trick" | "ask";
+export type Move = "flow" | "fly" | "pop" | "gather" | "sweep";
 export type Pose = {
   x: number;
   y: number;
@@ -10,115 +12,183 @@ export type Pose = {
   face: boolean;
   z: number;
   lift: number;
-  glow: boolean;
   dim: boolean;
   gone: boolean;
   delay: number;
-  zone: "hand" | "trick";
+  zone: Zone;
+  move: Move;
 };
-export type Spawn = Pick<Pose, "x" | "y" | "rot" | "scale" | "face">;
-export type Placed = { card: number; pose: Pose; spawn: Spawn };
+export type Spawn = { x: number; y: number; rot: number; scale: number; delay: number; z: number };
+export type Placed = {
+  key: string;
+  card: number | null;
+  mode?: "high" | "low";
+  mine: boolean;
+  fidget: boolean;
+  pose: Pose;
+  spawn: Spawn;
+};
+export type Local = {
+  pending: { card: number; mode?: "high" | "low" } | null;
+  held: number | null;
+  ask: boolean;
+};
 export type Geometry = ReturnType<typeof geometry>;
+export type SeatSpot = Geometry["seats"][number];
 
-const SLOT_ROT = [-3, -9, 4, 8];
-const SEAT_ROT = [0, -70, -30, 70];
-const HAND_STAGGER_MS = 40;
-const SWEEP_STAGGER_MS = 35;
+const SLOT_ROT = [-3, -8, 5, 9];
+const SWEEP_ROT = [-24, -70, -30, 70];
+const HAND_SCALE = [1, 1, 1, 1, 0.94, 0.87, 0.8];
 
 export function geometry(width: number, height: number, top: number, bottom: number) {
-  const cardW = Math.min(92, width * 0.235);
-  const cardH = cardW * 1.6;
-  const handY = height - Math.max(bottom, 12) - 14 - cardH / 2;
-  const table = { left: 12, top: top + 52, width: width - 24, height: 0 };
-  table.height = handY - cardH / 2 - 24 - table.top;
   const cx = width / 2;
-  const cy = table.top + (118 + table.height - 58) / 2;
-  const trickScale = 0.83;
-  const rx = cardW * 0.6;
-  const ry = cardH * 0.31;
-  const side = cy - 14;
+  const card = { w: 128, h: 205 };
+  const frame = { w: 72, h: 90 };
+  const radius = Math.min(152, width * 0.378);
+  const handBase = height - Math.max(bottom, 16);
+  const marksY = handBase - card.h * 0.86 - 44;
+  const seatTop = top + 4;
+  const cy = (seatTop + frame.h + 58 + marksY - 34) / 2 + 18;
+  const sideX = 16 + frame.w / 2 + 6;
+  const sideY = seatTop + 84 + frame.h / 2;
+  const opponent = (x: number, y: number, dir: number) => ({
+    x,
+    y,
+    dir,
+    frame: true,
+    stamp: { x: x + dir * (frame.w / 2 + 28), y: y - 20, size: 44 },
+    tally: { x: x + dir * (frame.w / 2 + 28), y: y + 25, size: 20 },
+    seals: { x, y: y + frame.h / 2 + 45, size: 17 },
+    name: { x, y: y + frame.h / 2 + 24 },
+    hand: { x, y: y + frame.h / 2 - 9 },
+    angle: (Math.atan2(y - cy, x - cx) * 180) / Math.PI,
+  });
   return {
     width,
-    cardW,
-    cardH,
-    handY,
-    table,
-    trickScale,
+    height,
+    cx,
+    cy,
+    radius,
+    card,
+    frame,
+    handBase,
+    trickScale: 0.68,
+    seatScale: 0.2,
     deck: { x: cx, y: cy },
+    drop: marksY + 40,
     seats: [
-      { x: cx, y: table.top + table.height - 30 },
-      { x: table.left + 50, y: side },
-      { x: cx, y: table.top + 44 },
-      { x: table.left + table.width - 50, y: side },
+      {
+        x: cx,
+        y: handBase,
+        dir: 1,
+        frame: false,
+        stamp: { x: 62, y: marksY, size: 66 },
+        tally: { x: 132, y: marksY + 2, size: 30 },
+        seals: { x: width - 76, y: marksY + 2, size: 31 },
+        name: { x: cx, y: marksY },
+        hand: { x: cx, y: handBase },
+        angle: 90,
+      },
+      opponent(sideX, sideY, 1),
+      opponent(cx, seatTop + frame.h / 2, 1),
+      opponent(width - sideX, sideY, -1),
     ],
     slots: [
-      { x: cx, y: cy + ry },
-      { x: cx - rx, y: cy },
-      { x: cx, y: cy - ry },
-      { x: cx + rx, y: cy },
+      { x: cx, y: cy + 41 },
+      { x: cx - 57, y: cy + 3 },
+      { x: cx, y: cy - 43 },
+      { x: cx + 57, y: cy - 3 },
     ],
   };
 }
-
-export const FAN_DROP = 64;
 
 export function canPlay(scene: Scene) {
   const { game } = scene;
   const hand = findPlayer(game, game.you)?.hand ?? [];
   return (
     scene.live &&
+    scene.stage === "table" &&
     game.phase === "playing" &&
     game.order[game.turn] === game.you &&
     (hand.length > 1 || game.canChooseAce)
   );
 }
 
-export function trickNumber(game: GameView) {
-  const done = game.players.reduce((sum, player) => sum + player.taken, 0);
-  return Math.min(game.count, done + (game.phase === "trick" ? 0 : 1));
+export function canBid(scene: Scene) {
+  const { game } = scene;
+  return (
+    scene.live &&
+    scene.stage === "table" &&
+    game.phase === "bidding" &&
+    game.order[game.turn] === game.you
+  );
 }
 
-export function placeCards(scene: Scene, g: Geometry, pending: number | null): Placed[] {
+export function handScale(count: number) {
+  return HAND_SCALE[Math.min(6, count)];
+}
+
+function handPose(g: Geometry, index: number, count: number, total: number, ready: boolean): Pose {
+  const scale = handScale(total);
+  const w = g.card.w * scale;
+  const mid = (count - 1) / 2;
+  const offset = index - mid;
+  const spread = Math.min(w * 0.64, (g.width - 30 - w) / Math.max(1, count - 1));
+  return {
+    x: g.cx + offset * spread,
+    y: g.handBase - g.card.h * scale * 0.4 + offset * offset * 3.4 - (ready ? 14 : 0),
+    rot: offset * (count > 4 ? 4.2 : 5),
+    scale,
+    face: true,
+    z: 20 + index,
+    lift: 0,
+    dim: false,
+    gone: false,
+    delay: 0,
+    zone: "hand",
+    move: "flow",
+  };
+}
+
+function seatPose(g: Geometry, seat: number, index: number, count: number, open: boolean): Pose {
+  const spot = g.seats[seat].hand;
+  const offset = index - (count - 1) / 2;
+  return {
+    x: spot.x + offset * 7,
+    y: spot.y + offset * offset * 0.6 - (open ? 6 : 0),
+    rot: open ? -4 : offset * 8,
+    scale: open ? 0.3 : g.seatScale,
+    face: open,
+    z: 5 + index,
+    lift: 0,
+    dim: false,
+    gone: false,
+    delay: 0,
+    zone: "seat",
+    move: "flow",
+  };
+}
+
+export function placeCards(scene: Scene, g: Geometry, local: Local): Placed[] {
   const { game, stage } = scene;
+  if (game.phase !== "bidding" && game.phase !== "playing" && game.phase !== "trick") return [];
+  if (stage === "clear") return [];
   const seats = tableOrder(game).seats;
-  const placed: Placed[] = [];
-  const hand = (findPlayer(game, game.you)?.hand ?? []).filter((card) => card !== null);
-  const mid = (hand.length - 1) / 2;
-  const spread = Math.min(g.cardW * 0.7, (g.width - 36 - g.cardW) / Math.max(1, hand.length - 1));
+  const blind = game.count === 1;
   const ready = canPlay(scene);
+  const current = game.phase === "playing" || game.phase === "bidding" ? game.order[game.turn] : "";
+  const placed: Placed[] = [];
+  const trick = game.trick.map((move) => ({ ...move }));
+  const pending =
+    local.pending && !trick.some((move) => move.player === game.you) ? local.pending : null;
+  const won = stage === "won" || stage === "gather" || stage === "sweep";
+  const winner = won ? trick.findIndex((move) => move.player === game.lastWinner) : -1;
+  const winnerSeat = Math.max(0, seats.indexOf(game.lastWinner ?? ""));
+  const dealIndex = (id: string, slot: number) =>
+    slot * game.order.length + Math.max(0, game.order.indexOf(id));
 
-  hand.forEach((card, index) => {
-    const offset = index - mid;
-    const lifted = card === pending;
-    placed.push({
-      card,
-      pose: {
-        x: g.width / 2 + offset * spread,
-        y: g.handY + offset * offset * 3 - (ready ? 12 : 0) - (lifted ? 30 : 0),
-        rot: offset * (lifted ? 2 : 5),
-        scale: 1,
-        face: true,
-        z: lifted ? 60 : 10 + index,
-        lift: lifted ? 1 : 0,
-        glow: false,
-        dim: false,
-        gone: false,
-        delay: lifted ? 0 : index * HAND_STAGGER_MS,
-        zone: "hand",
-      },
-      spawn: { ...g.deck, rot: -90, scale: 0.45, face: false },
-    });
-  });
-
-  if (game.phase !== "playing" && game.phase !== "trick") return placed;
-
-  const winner = stage === "table" ? -1 : game.trick.findIndex((p) => p.player === game.lastWinner);
-  const winnerSeat = seats.indexOf(game.lastWinner ?? "");
-  game.trick.forEach((move, index) => {
-    const seat = Math.max(0, seats.indexOf(move.player));
-    const jitter = ((move.card * 37) % 7) - 3;
-    const won = index === winner;
-    const after = (index - winner + game.trick.length) % game.trick.length;
+  const trickPose = (seat: number, index: number, card: number): Pose => {
+    const jitter = ((card * 37) % 7) - 3;
     const pose: Pose = {
       ...g.slots[seat],
       rot: SLOT_ROT[seat] + jitter,
@@ -126,49 +196,122 @@ export function placeCards(scene: Scene, g: Geometry, pending: number | null): P
       face: true,
       z: 100 + index,
       lift: 0,
-      glow: false,
       dim: false,
       gone: false,
       delay: 0,
       zone: "trick",
+      move: "fly",
     };
-    if (winner >= 0) {
-      const home = g.slots[Math.max(0, seats.indexOf(game.trick[winner].player))];
-      pose.z = won ? 200 : 100 + index;
-      pose.glow = won;
-      pose.dim = !won;
-      pose.lift = won ? 1 : 0;
-      pose.scale = g.trickScale * (won ? 1.14 : 0.96);
-      if (stage !== "won") {
-        pose.x = home.x;
-        pose.y = home.y;
-        pose.rot = SLOT_ROT[winnerSeat] + (won ? 0 : (after - 2) * 5);
-        pose.scale = g.trickScale * (won ? 1.08 : 0.98);
-      }
-      if (stage === "sweep") {
-        pose.x = g.seats[winnerSeat].x;
-        pose.y = g.seats[winnerSeat].y;
-        pose.rot = SEAT_ROT[winnerSeat];
-        pose.scale = 0.2;
-        pose.lift = 0;
-        pose.gone = true;
-        pose.delay = after * SWEEP_STAGGER_MS;
-      }
+    if (winner < 0) return pose;
+    const first = index === winner;
+    const after = (index - winner + trick.length) % trick.length;
+    const home = g.slots[Math.max(0, seats.indexOf(trick[winner].player))];
+    pose.move = "pop";
+    pose.z = first ? 200 : 100 + index;
+    pose.dim = !first;
+    pose.lift = first ? 1 : 0;
+    pose.scale = g.trickScale * (first ? 1.12 : 0.97);
+    if (stage !== "won") {
+      pose.move = "gather";
+      pose.x = home.x + (first ? 0 : (after - 2) * 3);
+      pose.y = home.y + (first ? 0 : 2);
+      pose.rot = SLOT_ROT[winnerSeat] + (first ? 0 : (after - 2) * 6);
+      pose.scale = g.trickScale * (first ? 1.06 : 0.98);
     }
-    placed.push({
-      card: move.card,
-      pose,
-      spawn:
-        seat === 0
-          ? { x: g.width / 2, y: g.handY, rot: 0, scale: 1, face: true }
-          : {
-              x: g.seats[seat].x,
-              y: g.seats[seat].y + FAN_DROP,
-              rot: SEAT_ROT[seat],
-              scale: 0.16,
-              face: false,
-            },
+    if (stage === "sweep") {
+      const to = g.seats[winnerSeat];
+      pose.move = "sweep";
+      pose.x = to.frame ? to.x : to.tally.x - 16;
+      pose.y = to.frame ? to.y + 10 : to.tally.y;
+      pose.rot = SWEEP_ROT[winnerSeat];
+      pose.scale = 0.2;
+      pose.lift = 0;
+      pose.gone = true;
+      pose.delay = after * 34;
+    }
+    return pose;
+  };
+
+  for (const player of game.players) {
+    const seat = seats.indexOf(player.id);
+    if (seat < 0) continue;
+    const mine = seat === 0;
+    const byCard = mine && !blind;
+    const plays = (game.played ?? []).filter((move) => move.player === player.id);
+    const spawnAt = (slot: number): Spawn => {
+      const nth = dealIndex(player.id, slot);
+      const under = game.order.length * game.count - 1 - nth;
+      return {
+        x: g.deck.x - under * 0.12,
+        y: g.deck.y - under * 0.42,
+        rot: -6 + ((nth * 5) % 4),
+        scale: g.trickScale * 0.92,
+        delay: 240 + nth * DEAL_GAP_MS,
+        z: 900 - nth,
+      };
+    };
+    const hand = player.hand.filter((card) => !pending || !mine || card !== pending.card);
+    const asked = (card: number | null) => local.ask && (card === 31 || card === null);
+    const shown = hand.filter((card) => !mine || (card !== local.held && !asked(card)));
+    hand.forEach((card, index) => {
+      const key = byCard ? `c${card}` : `${player.id}:${index}`;
+      let pose: Pose;
+      if (mine) {
+        const at = shown.includes(card) ? shown.indexOf(card) : index;
+        pose = handPose(g, Math.max(0, at), Math.max(1, shown.length), game.count, ready);
+        if (card === null) pose.face = false;
+        if (asked(card)) {
+          pose = {
+            ...pose,
+            x: g.cx,
+            y: g.cy + 8,
+            rot: 0,
+            scale: 0.84,
+            z: 300,
+            lift: 1,
+            zone: "ask",
+            move: "fly",
+          };
+        }
+        if (card !== null && card === local.held) pose.z = 400;
+      } else {
+        pose = seatPose(g, seat, index, hand.length, card !== null);
+      }
+      placed.push({
+        key,
+        card,
+        mine,
+        fidget: stage === "table" && player.id === current && !mine,
+        pose,
+        spawn: spawnAt(index),
+      });
     });
-  });
-  return placed.sort((a, b) => a.card - b.card);
+
+    const entries = trick
+      .map((move, index) => ({ move, index }))
+      .filter(({ move }) => move.player === player.id);
+    if (mine && pending)
+      entries.push({ move: { player: player.id, ...pending }, index: trick.length });
+    for (const { move, index } of entries) {
+      const nth = plays.findIndex((entry) => entry.card === move.card);
+      const slot = game.count - 1 - (nth < 0 ? plays.length : nth);
+      placed.push({
+        key: byCard ? `c${move.card}` : `${player.id}:${slot}`,
+        card: move.card,
+        mode: move.mode,
+        mine,
+        fidget: false,
+        pose: trickPose(seat, index, move.card),
+        spawn: spawnAt(slot),
+      });
+    }
+  }
+  return placed.sort((a, b) => (a.key < b.key ? -1 : 1));
+}
+
+export function turnAngle(game: GameView, g: Geometry) {
+  const order = tableOrder(game);
+  const id = order.current ?? (game.phase === "trick" ? game.lastWinner : null);
+  const seat = order.seats.indexOf(id ?? "");
+  return seat < 0 ? null : g.seats[seat].angle;
 }

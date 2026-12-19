@@ -6,10 +6,11 @@
     "orientation": "portrait",
     "icon": "../public/apple-touch-icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#fbf8fa",
+    "backgroundColor": "#e6d7b6",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "online.giulietto.app"
-    }
+    },
+    "plugins": ["expo-font"]
   }
 }
