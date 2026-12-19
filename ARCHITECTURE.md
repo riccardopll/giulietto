@@ -33,6 +33,21 @@ Deploy workers before applying remote migrations. Worker changes must run agains
 previous schema until migrations finish. This keeps old finalizers from restoring
 bot-match totals after the statistics rebuild.
 
+## Mobile
+
+`mobile/` is an Expo SDK 58 app with its own `package.json` and lockfile, outside
+the root dependency tree. It imports `src/shared`, the pure files in
+`src/client`, and `public` art by relative path; never copy them. Native folders
+come from `expo prebuild` and stay out of git.
+
+Every card is one element for its whole life, with position, rotation, and scale
+in Reanimated shared values. Layout derives a target per card from the current
+snapshot; animation moves cards to their targets.
+
+Snapshots pass through a queue that plays them in order. A later snapshot never
+cuts off a running animation, and the choreography after a trick fits within
+`TRICK_PAUSE_MS`.
+
 ## Emotes
 
 Keep thick outlines and readable silhouettes at the displayed size. Drawn

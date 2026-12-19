@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Giulietto",
+    "slug": "giulietto",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "../public/apple-touch-icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#fbf8fa",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "online.giulietto.app"
+    }
+  }
+}
