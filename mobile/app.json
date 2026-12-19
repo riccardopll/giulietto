@@ -11,6 +11,16 @@
       "supportsTablet": false,
       "bundleIdentifier": "online.giulietto.app"
     },
-    "plugins": ["expo-font"]
+    "plugins": [
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "../public/apple-touch-icon.png",
+          "imageWidth": 96,
+          "backgroundColor": "#070403"
+        }
+      ]
+    ]
   }
 }
