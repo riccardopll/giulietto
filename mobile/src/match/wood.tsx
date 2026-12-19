@@ -116,9 +116,9 @@ float hash(float2 p) {
 }
 half4 main(float2 xy) {
   float3 albedo = wood.eval(xy).rgb;
-  float2 d = (xy - lamp) / float2(res.x * 0.86, res.x * 0.98);
+  float2 d = (xy - lamp) / float2(res.x * 0.86, res.x * (xy.y > lamp.y ? 1.5 : 0.98));
   float r2 = dot(d, d);
-  float pool = exp(-r2 * 1.9) * 0.95 + 0.06;
+  float pool = exp(-r2 * 1.9) * 0.95 + 0.085;
   float2 sd = (xy - spot.xy) / 74.0;
   float beam = spot.z * exp(-dot(sd, sd));
   float3 warm = float3(1.0, 0.79, 0.54);
@@ -145,18 +145,15 @@ export function Wood({ width, height }: { width: number; height: number }) {
   const image = useMemo(() => render(width, height, PixelRatio.get()), [width, height]);
 
   useEffect(() => {
-    clock.value = 0;
-    clock.value = withRepeat(withTiming(1, { duration: 16000, easing: Easing.linear }), -1);
+    clock.set(0);
+    clock.set(withRepeat(withTiming(1, { duration: 16000, easing: Easing.linear }), -1));
   }, []);
 
   const uniforms = useDerivedValue(() => {
     const turn = clock.value * Math.PI * 2;
     return {
       res: [width, height],
-      lamp: [
-        room.lampX.value + Math.sin(turn) * 11,
-        room.lampY.value + Math.sin(turn * 2 + 1) * 7,
-      ],
+      lamp: [room.lampX.value + Math.sin(turn) * 11, room.lampY.value + Math.sin(turn * 2 + 1) * 7],
       spot: [spot.x.value, spot.y.value, spot.amount.value],
     };
   });

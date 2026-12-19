@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -71,8 +71,7 @@ export function Card({
   const homeX = useSharedValue(0);
   const homeY = useSharedValue(0);
   const homeRot = useSharedValue(0);
-  const holding = useRef(false);
-  const [raised, setRaised] = useState(false);
+  const top = useSharedValue(0);
   const last = useRef<Pose["move"] | null>(null);
   const { move, delay, face } = pose;
   const [toX, toY, toRot, toScale, toLift] = [pose.x, pose.y, pose.rot, pose.scale, pose.lift];
@@ -82,101 +81,113 @@ export function Card({
   useEffect(() => {
     const from = last.current;
     last.current = move;
-    homeX.value = toX;
-    homeY.value = toY;
-    homeRot.value = toRot;
-    lift.value = withTiming(toLift, { duration: 220 });
+    homeX.set(toX);
+    homeY.set(toY);
+    homeRot.set(toRot);
+    lift.set(withTiming(toLift, { duration: 220 }));
     if (move === "hold") {
-      x.value = toX;
-      y.value = toY;
-      rot.value = toRot;
-      scale.value = toScale;
-      flip.value = face ? 1 : 0;
+      x.set(toX);
+      y.set(toY);
+      rot.set(toRot);
+      scale.set(toScale);
+      flip.set(face ? 1 : 0);
       return;
     }
     if (move === "deal") {
       const drop = { duration: DECK_MS, easing: Easing.out(Easing.cubic) };
       const fly = { duration: DEAL_FLIGHT_MS, easing: Easing.out(Easing.cubic) };
       const land = DECK_MS + delay + DEAL_FLIGHT_MS;
-      x.value = withSequence(withTiming(deckX, drop), withDelay(delay, withTiming(toX, fly)));
-      y.value = withSequence(withTiming(deckY, drop), withDelay(delay, withTiming(toY, fly)));
-      rot.value = withSequence(withTiming(-7, drop), withDelay(delay, withTiming(toRot, fly)));
-      scale.value = withSequence(
-        withTiming(TABLE_SCALE, drop),
-        withDelay(delay, withTiming(toScale, fly)),
+      x.set(withSequence(withTiming(deckX, drop), withDelay(delay, withTiming(toX, fly))));
+      y.set(withSequence(withTiming(deckY, drop), withDelay(delay, withTiming(toY, fly))));
+      rot.set(withSequence(withTiming(-7, drop), withDelay(delay, withTiming(toRot, fly))));
+      scale.set(
+        withSequence(withTiming(TABLE_SCALE, drop), withDelay(delay, withTiming(toScale, fly))),
       );
-      air.value = withDelay(
-        DECK_MS + delay,
-        withSequence(
-          withTiming(1, { duration: DEAL_FLIGHT_MS * 0.35, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: DEAL_FLIGHT_MS * 0.65, easing: Easing.in(Easing.quad) }),
+      air.set(
+        withDelay(
+          DECK_MS + delay,
+          withSequence(
+            withTiming(1, { duration: DEAL_FLIGHT_MS * 0.35, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: DEAL_FLIGHT_MS * 0.65, easing: Easing.in(Easing.quad) }),
+          ),
         ),
       );
-      flip.value = face ? withDelay(land, withTiming(1, { duration: 280 })) : 0;
+      flip.set(face ? withDelay(land, withTiming(1, { duration: 280 })) : 0);
       if (order === 0) strike(g.centre.x, g.centre.y, 0.9, DECK_MS - 60);
       return;
     }
     if (move === "flow" || move === "raise") {
       const wait = from === "deal" ? delay : 0;
-      if (!holding.current) {
-        x.value = withDelay(wait, withSpring(toX, HAND));
-        y.value = withDelay(wait, withSpring(toY, HAND));
-        rot.value = withDelay(wait, withSpring(toRot, HAND));
+      if (!held.get()) {
+        x.set(withDelay(wait, withSpring(toX, HAND)));
+        y.set(withDelay(wait, withSpring(toY, HAND)));
+        rot.set(withDelay(wait, withSpring(toRot, HAND)));
       }
-      scale.value = withDelay(wait, withSpring(toScale, HAND));
-      flip.value = withDelay(
-        wait,
-        withTiming(face ? 1 : 0, { duration: 300, easing: Easing.inOut(Easing.quad) }),
+      scale.set(withDelay(wait, withSpring(toScale, HAND)));
+      flip.set(
+        withDelay(
+          wait,
+          withTiming(face ? 1 : 0, { duration: 300, easing: Easing.inOut(Easing.quad) }),
+        ),
       );
       return;
     }
     if (move === "toss") {
-      setRaised(true);
-      x.value = withTiming(toX, { duration: TOSS_MS, easing: Easing.out(Easing.poly(3.4)) });
-      y.value = withTiming(toY, { duration: TOSS_MS, easing: Easing.out(Easing.poly(3.4)) });
-      rot.value = withTiming(toRot, { duration: TOSS_MS, easing: Easing.out(Easing.poly(2.4)) });
-      scale.value = withTiming(toScale, {
-        duration: TOSS_MS * 0.55,
-        easing: Easing.out(Easing.quad),
-      });
-      air.value = withSequence(
-        withTiming(1, { duration: TOSS_MS * 0.26, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: TOSS_MS * 0.3, easing: Easing.in(Easing.quad) }),
+      top.set(
+        withSequence(
+          withTiming(1, { duration: 0 }),
+          withDelay(TOSS_MS, withTiming(0, { duration: 0 })),
+        ),
       );
-      flip.value = withTiming(1, { duration: TOSS_MS * 0.42 });
+      x.set(withTiming(toX, { duration: TOSS_MS, easing: Easing.out(Easing.poly(3.4)) }));
+      y.set(withTiming(toY, { duration: TOSS_MS, easing: Easing.out(Easing.poly(3.4)) }));
+      rot.set(withTiming(toRot, { duration: TOSS_MS, easing: Easing.out(Easing.poly(2.4)) }));
+      scale.set(
+        withTiming(toScale, {
+          duration: TOSS_MS * 0.55,
+          easing: Easing.out(Easing.quad),
+        }),
+      );
+      air.set(
+        withSequence(
+          withTiming(1, { duration: TOSS_MS * 0.26, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: TOSS_MS * 0.3, easing: Easing.in(Easing.quad) }),
+        ),
+      );
+      flip.set(withTiming(1, { duration: TOSS_MS * 0.42 }));
       strike(toX, toY, 1, TOSS_MS * 0.56);
       return;
     }
     if (move === "won") {
-      x.value = withSpring(toX, SOFT);
-      y.value = withSpring(toY, SOFT);
-      rot.value = withSpring(toRot, SOFT);
-      scale.value = withSpring(toScale, POP);
+      x.set(withSpring(toX, SOFT));
+      y.set(withSpring(toY, SOFT));
+      rot.set(withSpring(toRot, SOFT));
+      scale.set(withSpring(toScale, POP));
       return;
     }
     if (move === "gather") {
       const pull = { duration: 190, easing: Easing.inOut(Easing.quad) };
-      x.value = withTiming(toX, pull);
-      y.value = withTiming(toY, pull);
-      rot.value = withTiming(toRot, pull);
-      scale.value = withTiming(toScale, pull);
+      x.set(withTiming(toX, pull));
+      y.set(withTiming(toY, pull));
+      rot.set(withTiming(toRot, pull));
+      scale.set(withTiming(toScale, pull));
       return;
     }
     if (move === "sweep") {
       const drag = { duration: SWEEP_MS, easing: Easing.bezier(0.55, 0, 0.15, 1) };
-      x.value = withDelay(delay, withTiming(toX, drag));
-      y.value = withDelay(delay, withTiming(toY, drag));
-      rot.value = withDelay(delay, withTiming(toRot, drag));
-      scale.value = withDelay(delay, withTiming(toScale, drag));
-      flip.value = withDelay(delay, withTiming(0, { duration: 230 }));
+      x.set(withDelay(delay, withTiming(toX, drag)));
+      y.set(withDelay(delay, withTiming(toY, drag)));
+      rot.set(withDelay(delay, withTiming(toRot, drag)));
+      scale.set(withDelay(delay, withTiming(toScale, drag)));
+      flip.set(withDelay(delay, withTiming(0, { duration: 230 })));
       if (delay === 0 && from !== null && from !== "sweep") strike(toX, toY, 0.8, SWEEP_MS - 40);
       return;
     }
     const leave = { duration: 460, easing: Easing.in(Easing.quad) };
-    x.value = withDelay(delay, withTiming(toX, leave));
-    y.value = withDelay(delay, withTiming(toY, leave));
-    rot.value = withDelay(delay, withTiming(toRot, leave));
-    scale.value = withDelay(delay, withTiming(TABLE_SCALE * 0.8, leave));
+    x.set(withDelay(delay, withTiming(toX, leave)));
+    y.set(withDelay(delay, withTiming(toY, leave)));
+    rot.set(withDelay(delay, withTiming(toRot, leave)));
+    scale.set(withDelay(delay, withTiming(TABLE_SCALE * 0.8, leave)));
   }, [
     x,
     y,
@@ -185,6 +196,8 @@ export function Card({
     flip,
     lift,
     air,
+    top,
+    held,
     homeX,
     homeY,
     homeRot,
@@ -203,67 +216,56 @@ export function Card({
   ]);
 
   useEffect(() => {
-    if (!raised || move !== "toss") return;
-    const timer = setTimeout(() => setRaised(false), TOSS_MS);
-    return () => clearTimeout(timer);
-  }, [raised, move]);
-
-  useEffect(() => {
-    dim.value = withTiming(toDim, { duration: 220 });
-    glow.value = withTiming(toGlow ? 1 : 0, { duration: 200 });
+    dim.set(withTiming(toDim, { duration: 220 }));
+    glow.set(withTiming(toGlow ? 1 : 0, { duration: 200 }));
   }, [dim, glow, toDim, toGlow]);
 
-  const setHolding = (value: boolean) => {
-    holding.current = value;
-  };
   const liftY = g.handY(3) - 54 * g.u;
   const playY = g.handY(3) - 92 * g.u;
   const press = () => {
     "worklet";
-    touch.value = withTiming(1, { duration: 70 });
+    touch.set(withTiming(1, { duration: 70 }));
   };
   const release = () => {
     "worklet";
-    touch.value = withTiming(0, { duration: 200 });
+    touch.set(withTiming(0, { duration: 200 }));
   };
   const pan = Gesture.Pan()
     .enabled(draggable)
     .minDistance(6)
     .onBegin(press)
     .onStart(() => {
-      held.value = 1;
-      far.value = 0;
-      startX.value = x.value;
-      startY.value = y.value;
-      scheduleOnRN(setHolding, true);
+      held.set(1);
+      far.set(0);
+      startX.set(x.value);
+      startY.set(y.value);
     })
     .onUpdate((event) => {
-      x.value = startX.value + event.translationX;
-      y.value = startY.value + event.translationY;
+      x.set(startX.value + event.translationX);
+      y.set(startY.value + event.translationY);
       const lean = Math.max(-20, Math.min(20, event.velocityX * 0.016));
-      tilt.value += (lean - tilt.value) * 0.2;
-      rot.value += (0 - rot.value) * 0.12;
+      tilt.set(tilt.value + (lean - tilt.value) * 0.2);
+      rot.set(rot.value * 0.88);
       const away = y.value < liftY ? 1 : 0;
       if (away !== far.value) {
-        far.value = away;
+        far.set(away);
         scheduleOnRN(onLift, away ? id : null);
       }
     })
     .onEnd(() => {
-      held.value = 0;
-      scheduleOnRN(setHolding, false);
+      held.set(0);
       if (playable && y.value < playY) {
         scheduleOnRN(onPlay, id);
         return;
       }
       scheduleOnRN(onLift, null);
-      x.value = withSpring(homeX.value, HAND);
-      y.value = withSpring(homeY.value, HAND);
-      rot.value = withSpring(homeRot.value, HAND);
+      x.set(withSpring(homeX.value, HAND));
+      y.set(withSpring(homeY.value, HAND));
+      rot.set(withSpring(homeRot.value, HAND));
     })
     .onFinalize(() => {
-      held.value = 0;
-      tilt.value = withSpring(0, POP);
+      held.set(0);
+      tilt.set(withSpring(0, POP));
       release();
     });
   const tap = Gesture.Tap()
@@ -274,9 +276,11 @@ export function Card({
       if (!success) return;
       if (playable) scheduleOnRN(onPlay, id);
       else
-        y.value = withSequence(
-          withTiming(homeY.value - 10, { duration: 90 }),
-          withSpring(homeY.value, POP),
+        y.set(
+          withSequence(
+            withTiming(homeY.value - 10, { duration: 90 }),
+            withSpring(homeY.value, POP),
+          ),
         );
     })
     .onFinalize(release);
@@ -284,10 +288,13 @@ export function Card({
   const outer = useAnimatedStyle(() => {
     const resting = lift.value < 0.3 && air.value < 0.05;
     const bump = resting ? jolt(x.value, y.value) : { x: 0, y: 0, hop: 0 };
-    const sway = lift.value > 0.9 && held.value === 0 ? Math.sin((clock.value * 5 + order * 0.13) * Math.PI * 2) : 0;
+    const sway =
+      lift.value > 0.9 && held.value === 0
+        ? Math.sin((clock.value * 5 + order * 0.13) * Math.PI * 2)
+        : 0;
     const height = Math.max(air.value, touch.value * 0.5);
     return {
-      zIndex: held.value || touch.value > 0.01 || raised ? 900 : pose.z,
+      zIndex: held.value || touch.value > 0.01 || top.value > 0.5 ? 900 : pose.z,
       transform: [
         { translateX: x.value + bump.x },
         { translateY: y.value + bump.y + sway * 1.1 - touch.value * 8 },

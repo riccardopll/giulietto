@@ -28,7 +28,18 @@ type Props = {
   goneDelay: number;
 };
 
-export function Coin({ sprites, at, exit, rot, size, z, shown, dropDelay, gone, goneDelay }: Props) {
+export function Coin({
+  sprites,
+  at,
+  exit,
+  rot,
+  size,
+  z,
+  shown,
+  dropDelay,
+  gone,
+  goneDelay,
+}: Props) {
   const x = useSharedValue(at.x);
   const y = useSharedValue(at.y);
   const turn = useSharedValue(rot);
@@ -40,13 +51,15 @@ export function Coin({ sprites, at, exit, rot, size, z, shown, dropDelay, gone, 
   useEffect(() => {
     if (state.current === "hidden" && shown && !gone) {
       state.current = "table";
-      fade.value = withDelay(dropDelay, withTiming(1, { duration: 90 }));
-      air.value = withDelay(
-        dropDelay,
-        withSequence(
-          withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) }),
-          withTiming(0.22, { duration: 70 }),
-          withTiming(0, { duration: 90, easing: Easing.in(Easing.quad) }),
+      fade.set(withDelay(dropDelay, withTiming(1, { duration: 90 })));
+      air.set(
+        withDelay(
+          dropDelay,
+          withSequence(
+            withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) }),
+            withTiming(0.22, { duration: 70 }),
+            withTiming(0, { duration: 90, easing: Easing.in(Easing.quad) }),
+          ),
         ),
       );
       strike(at.x, at.y, 0.35, dropDelay + 240);
@@ -55,26 +68,56 @@ export function Coin({ sprites, at, exit, rot, size, z, shown, dropDelay, gone, 
     if (state.current === "table" && gone) {
       state.current = "gone";
       const roll = { duration: 950, easing: Easing.bezier(0.5, 0, 0.9, 0.6) };
-      air.value = withDelay(
-        goneDelay,
-        withSequence(
-          withTiming(1.5, { duration: 170, easing: Easing.out(Easing.quad) }),
-          withTiming(0.9, { duration: 260 }),
+      air.set(
+        withDelay(
+          goneDelay,
+          withSequence(
+            withTiming(1.5, { duration: 170, easing: Easing.out(Easing.quad) }),
+            withTiming(0.9, { duration: 260 }),
+          ),
         ),
       );
-      x.value = withDelay(
-        goneDelay,
-        withSequence(
-          withTiming(at.x - (exit.x - at.x) * 0.06, { duration: 170 }),
-          withTiming(exit.x, roll),
+      x.set(
+        withDelay(
+          goneDelay,
+          withSequence(
+            withTiming(at.x - (exit.x - at.x) * 0.06, { duration: 170 }),
+            withTiming(exit.x, roll),
+          ),
         ),
       );
-      y.value = withDelay(goneDelay + 170, withTiming(exit.y, { duration: 950, easing: Easing.in(Easing.cubic) }));
-      spin.value = withDelay(goneDelay + 120, withTiming(5, { duration: 1000, easing: Easing.in(Easing.quad) }));
-      turn.value = withDelay(goneDelay, withTiming(rot + 300, { duration: 1100 }));
-      fade.value = withDelay(goneDelay + 1100, withTiming(0, { duration: 60 }));
+      y.set(
+        withDelay(
+          goneDelay + 170,
+          withTiming(exit.y, { duration: 950, easing: Easing.in(Easing.cubic) }),
+        ),
+      );
+      spin.set(
+        withDelay(
+          goneDelay + 120,
+          withTiming(5, { duration: 1000, easing: Easing.in(Easing.quad) }),
+        ),
+      );
+      turn.set(withDelay(goneDelay, withTiming(rot + 300, { duration: 1100 })));
+      fade.set(withDelay(goneDelay + 1100, withTiming(0, { duration: 60 })));
     }
-  }, [x, y, turn, air, fade, spin, at.x, at.y, exit.x, exit.y, rot, shown, dropDelay, gone, goneDelay]);
+  }, [
+    x,
+    y,
+    turn,
+    air,
+    fade,
+    spin,
+    at.x,
+    at.y,
+    exit.x,
+    exit.y,
+    rot,
+    shown,
+    dropDelay,
+    gone,
+    goneDelay,
+  ]);
 
   const outer = useAnimatedStyle(() => {
     const bump = air.value < 0.05 ? jolt(x.value, y.value) : { x: 0, y: 0, hop: 0 };
@@ -93,7 +136,10 @@ export function Coin({ sprites, at, exit, rot, size, z, shown, dropDelay, gone, 
     const dx = (x.value - room.lampX.value) / 250;
     const dy = (y.value - room.lampY.value) / 250;
     return {
-      shadowOffset: { width: dx * (2 + 14 * air.value), height: dy * (2 + 14 * air.value) + 1.2 + 6 * air.value },
+      shadowOffset: {
+        width: dx * (2 + 14 * air.value),
+        height: dy * (2 + 14 * air.value) + 1.2 + 6 * air.value,
+      },
       shadowRadius: 1.2 + 6 * air.value,
       shadowOpacity: 0.75 - 0.3 * air.value,
     };
@@ -115,12 +161,22 @@ export function Shower({ sprites, at, count }: { sprites: Sprites; at: Point; co
   ));
 }
 
-function Falling({ sprites, at, index, count }: { sprites: Sprites; at: Point; index: number; count: number }) {
+function Falling({
+  sprites,
+  at,
+  index,
+  count,
+}: {
+  sprites: Sprites;
+  at: Point;
+  index: number;
+  count: number;
+}) {
   const drop = useSharedValue(0);
   const angle = (index / count) * Math.PI * 2 + (index % 2) * 0.4;
   const reach = 96 + ((index * 37) % 44);
   useEffect(() => {
-    drop.value = withDelay(index * 55, withSpring(1, { mass: 0.7, stiffness: 150, damping: 12 }));
+    drop.set(withDelay(index * 55, withSpring(1, { mass: 0.7, stiffness: 150, damping: 12 })));
   }, [drop, index]);
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(1, drop.value * 4),

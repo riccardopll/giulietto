@@ -14,8 +14,8 @@ export const clock = makeMutable(0);
 export function lightAt(x: number, y: number, lampX: number, lampY: number, width: number) {
   "worklet";
   const dx = (x - lampX) / (width * 0.86);
-  const dy = (y - lampY) / (width * 0.98);
-  return Math.exp(-(dx * dx + dy * dy) * 1.9) * 0.95 + 0.06;
+  const dy = (y - lampY) / (width * (y > lampY ? 1.5 : 0.98));
+  return Math.exp(-(dx * dx + dy * dy) * 1.9) * 0.95 + 0.085;
 }
 
 export function shadeAt(x: number, y: number) {

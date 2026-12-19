@@ -34,7 +34,11 @@ export type Placed = {
   mine: boolean;
   mode?: "high" | "low";
 };
-export type Hold = { pending: { key: string; mode?: "high" | "low" } | null; lifted: string | null; ace: string | null };
+export type Hold = {
+  pending: { key: string; mode?: "high" | "low" } | null;
+  lifted: string | null;
+  ace: string | null;
+};
 export type Seat = {
   side: Side;
   portrait: Point & { size: number };
@@ -298,7 +302,8 @@ export function placeCards(scene: Scene, g: Geometry, hold: Hold): Placed[] {
       const index = spot.zone === "trick" ? spot.index : game.trick.length;
       const mode = spot.zone === "trick" ? spot.mode : hold.pending?.mode;
       const pose = slotPose(g, seat, entity.card ?? 0, index);
-      if (stage === "table" || !winning || spot.zone !== "trick") return { entity, mine: false, mode, pose };
+      if (stage === "table" || !winning || spot.zone !== "trick")
+        return { entity, mine: false, mode, pose };
       const won = entity === winning;
       if (stage === "won")
         return {
@@ -334,7 +339,12 @@ export function placeCards(scene: Scene, g: Geometry, hold: Hold): Placed[] {
             move: "gather",
           },
         };
-      return { entity, mine: false, mode, pose: pilePose(seatOf(winner), settled, spot.index, entity.key) };
+      return {
+        entity,
+        mine: false,
+        mode,
+        pose: pilePose(seatOf(winner), settled, spot.index, entity.key),
+      };
     }
     if (!own) {
       const offset = spot.index - (spot.size - 1) / 2;
@@ -397,9 +407,7 @@ export function placeCards(scene: Scene, g: Geometry, hold: Hold): Placed[] {
       };
     const at = fanned.indexOf(entity.key);
     const pose =
-      at < 0
-        ? handPose(g, spot.index, spot.size, raised)
-        : handPose(g, at, fanned.length, raised);
+      at < 0 ? handPose(g, spot.index, spot.size, raised) : handPose(g, at, fanned.length, raised);
     return {
       entity,
       mine: true,

@@ -12,7 +12,7 @@ type Props = { delay?: number; from?: number; style?: StyleProp<ViewStyle>; chil
 export function Pop({ delay = 0, from = 0.2, style, children }: Props) {
   const grow = useSharedValue(0);
   useEffect(() => {
-    grow.value = withDelay(delay, withSpring(1, { mass: 0.6, stiffness: 260, damping: 13 }));
+    grow.set(withDelay(delay, withSpring(1, { mass: 0.6, stiffness: 260, damping: 13 })));
   }, [grow, delay]);
   const pop = useAnimatedStyle(() => ({
     opacity: Math.min(1, grow.value * 5),

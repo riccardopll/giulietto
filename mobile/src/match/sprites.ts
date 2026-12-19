@@ -345,7 +345,12 @@ function plate() {
     canvas.drawRRect(rrect(1.5, 1.5, w - 3, h - 5, 2.6), stroke("#fff6cf", 0.8, 0.6));
     canvas.drawRRect(rrect(3.4, 3.4, w - 6.8, h - 8.8, 1.6), stroke("#5e4217", 0.6, 0.55));
     for (const x of [7.5, w - 7.5]) {
-      canvas.drawCircle(x, h / 2 - 1, 2.1, radial(x - 0.6, h / 2 - 1.8, 3, ["#fff0b8", "#6e4f1c"], null));
+      canvas.drawCircle(
+        x,
+        h / 2 - 1,
+        2.1,
+        radial(x - 0.6, h / 2 - 1.8, 3, ["#fff0b8", "#6e4f1c"], null),
+      );
       canvas.drawLine(x - 1.3, h / 2 - 1.7, x + 1.3, h / 2 - 0.3, stroke("#2e1d06", 0.7, 0.9));
     }
   });
@@ -362,8 +367,20 @@ function token(high: boolean) {
       c,
       r,
       high
-        ? radial(c - r * 0.35, c - r * 0.5, r * 1.8, ["#fff4b8", "#f0c452", "#a9741a"], [0, 0.45, 1])
-        : radial(c - r * 0.35, c - r * 0.5, r * 1.8, ["#6b6468", "#39343a", "#18161a"], [0, 0.45, 1]),
+        ? radial(
+            c - r * 0.35,
+            c - r * 0.5,
+            r * 1.8,
+            ["#fff4b8", "#f0c452", "#a9741a"],
+            [0, 0.45, 1],
+          )
+        : radial(
+            c - r * 0.35,
+            c - r * 0.5,
+            r * 1.8,
+            ["#6b6468", "#39343a", "#18161a"],
+            [0, 0.45, 1],
+          ),
     );
     canvas.drawPath(arc(c, c, r - 1.1, 160, 170), stroke(high ? "#fffbe0" : "#a39ca0", 1.5, 0.7));
     canvas.drawPath(arc(c, c, r - 1.1, -20, 170), stroke(high ? "#7a4e10" : "#000000", 1.6, 0.6));
@@ -443,7 +460,13 @@ function glow(color: string) {
       size / 2,
       size / 2,
       size / 2,
-      radial(size / 2, size / 2, size / 2, [`${color}d0`, `${color}60`, `${color}00`], [0, 0.45, 1]),
+      radial(
+        size / 2,
+        size / 2,
+        size / 2,
+        [`${color}d0`, `${color}60`, `${color}00`],
+        [0, 0.45, 1],
+      ),
     );
   });
 }
@@ -516,6 +539,15 @@ export function makeSprites(numeral: SkTypeface) {
     target: target(),
     tick: chalk(40, 40, "M7 22 C11 25 14 29 16 33 C21 22 27 13 34 7", 3.4, 21),
     cross: chalk(40, 40, "M8 8 C16 15 24 24 32 33 M32 7 C24 16 15 25 8 33", 3.2, 31, "#f0b6a4"),
+    bigTick: chalk(150, 150, "M26 82 C41 94 52 109 60 124 C79 82 101 49 128 26", 9, 23),
+    bigCross: chalk(
+      150,
+      150,
+      "M30 30 C60 56 90 90 120 124 M120 26 C90 60 56 94 30 124",
+      8.5,
+      33,
+      "#f0b6a4",
+    ),
     glow: glow("#ffc56b"),
     aura: aura(),
     puff: puff(),
