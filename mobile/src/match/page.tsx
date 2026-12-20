@@ -11,11 +11,11 @@ import {
   Skia,
   Text,
   TextPath,
-  useImage,
+  type SkImage,
   type SkTypeface,
 } from "@shopify/react-native-skia";
-import { createContext, memo, useContext, useMemo } from "react";
-import { StyleSheet } from "react-native";
+import { createContext, memo, useContext, useEffect, useMemo, useState } from "react";
+import { Image as Asset, StyleSheet } from "react-native";
 import type { AvatarId } from "../../../src/shared/avatars";
 import { avatarImages } from "../assets";
 import { ink } from "../theme";
@@ -30,18 +30,17 @@ const MOTTO = "GIULIETTO  ·  CHI SBAGLIA PAGA  ·  ";
 
 function Portrait({
   spot,
-  avatar,
+  image,
   name,
   g,
   faces,
 }: {
   spot: SeatSpot;
-  avatar: AvatarId;
+  image: SkImage | undefined;
   name: string;
   g: Geometry;
   faces: Faces;
 }) {
-  const image = useImage(avatarImages[avatar] as number);
   const { w, h } = g.frame;
   const art = useMemo(
     () => ({
@@ -153,6 +152,28 @@ const roster = (seats: Portraits) =>
 export const Page = memo(
   function Page({ g, seats }: { g: Geometry; seats: Portraits }) {
     const faces = useFaces();
+    const [images, setImages] = useState<Partial<Record<AvatarId, SkImage>>>({});
+    const wanted = seats.map((seat) => seat.avatar).join();
+    useEffect(() => {
+      let live = true;
+      const timers: ReturnType<typeof setTimeout>[] = [];
+      const load = (avatar: AvatarId, tries: number) => {
+        Skia.Data.fromURI(Asset.resolveAssetSource(avatarImages[avatar] as number)?.uri ?? "")
+          .then((data) => {
+            const image = Skia.Image.MakeImageFromEncoded(data);
+            if (!image) throw new Error("portrait");
+            if (live) setImages((before) => ({ ...before, [avatar]: image }));
+          })
+          .catch(() => {
+            if (live && tries > 0) timers.push(setTimeout(() => load(avatar, tries - 1), 350));
+          });
+      };
+      for (const avatar of wanted.split(",")) load(avatar as AvatarId, 8);
+      return () => {
+        live = false;
+        timers.forEach(clearTimeout);
+      };
+    }, [wanted]);
     const width = g.width + BLEED * 2;
     const height = g.height + BLEED * 2;
     return (
@@ -171,7 +192,7 @@ export const Page = memo(
                 <Portrait
                   key={seat.id}
                   spot={g.seats[index]}
-                  avatar={seat.avatar}
+                  image={images[seat.avatar]}
                   name={seat.name}
                   g={g}
                   faces={faces}
