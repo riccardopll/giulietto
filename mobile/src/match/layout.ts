@@ -53,6 +53,7 @@ export function geometry(
   top: number,
   bottom: number,
   seats: number,
+  watcher = false,
 ) {
   const u = Math.min(width / 402, height / 874);
   const cx = width / 2;
@@ -70,18 +71,20 @@ export function geometry(
     const dy = Math.sin(angle);
     const x = Math.max(edge, Math.min(width - edge, cx + dx * (radius + 4 * u)));
     const upright = Math.abs(dx) < 0.3;
+    const own = index === 0 && !watcher;
     return {
       x,
-      y: upright ? (dy > 0 ? meY : topY) : cy + dy * radius,
+      y: upright ? (dy > 0 ? meY + (own ? 0 : 56 * u) : topY) : cy + dy * radius,
       dx,
       dy,
-      kind: index === 0 ? "me" : upright ? "top" : "side",
+      kind: own ? "me" : upright ? "top" : "side",
     };
   });
   return {
     u,
     width,
     height,
+    top,
     cx,
     cy,
     radius,
@@ -137,6 +140,7 @@ export function placeCards(
 ): Placed[] {
   const { game, stage } = scene;
   const seats = tableOrder(game).seats;
+  const watcher = !findPlayer(game, game.you);
   const size = cardSize(g);
   const trickScale = g.trickW / size.width;
   const dealing = stage === "deal";
@@ -237,7 +241,7 @@ export function placeCards(
   });
 
   seats.forEach((id, seat) => {
-    if (seat === 0) return;
+    if (seat === 0 && !watcher) return;
     const cards = findPlayer(game, id)?.hand ?? [];
     const spot = g.seats[seat];
     cards.forEach((card, index) => {
@@ -308,6 +312,7 @@ export function placeCards(
       }
     }
     const spot = g.seats[seat];
+    const own = seat === 0 && !watcher;
     placed.push({
       key: `c${move.card}`,
       card: move.card,
@@ -316,10 +321,10 @@ export function placeCards(
       mode: move.mode,
       pose,
       spawn: {
-        x: seat === 0 ? g.cx : spot.x,
-        y: seat === 0 ? handY : spot.y,
-        rot: seat === 0 ? 0 : pose.rot + (spot.dx > 0 ? 200 : -200),
-        scale: seat === 0 ? 1 : (35 * g.u) / size.width,
+        x: own ? g.cx : spot.x,
+        y: own ? handY : spot.y,
+        rot: own ? 0 : pose.rot + (spot.dx > 0 ? 200 : -200),
+        scale: own ? 1 : (35 * g.u) / size.width,
         face: false,
       },
     });

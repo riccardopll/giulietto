@@ -177,7 +177,92 @@ function crown() {
   });
 }
 
+function lines(svg: string, width: number, extra?: (canvas: SkCanvas) => void) {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(2.4, 2.4);
+    canvas.drawPath(path(svg), line(ink, width));
+    extra?.(canvas);
+  });
+}
+
+function robot() {
+  return sprite(300, 300, (canvas) => {
+    canvas.scale(3, 3);
+    const body = path("M14 112 C14 88 30 82 50 82 C70 82 86 88 86 112 Z");
+    canvas.drawPath(body, line(ink, 7));
+    canvas.drawPath(body, fill(colors.paper));
+    canvas.drawLine(50, 24, 50, 13, line(ink, 7));
+    canvas.drawCircle(50, 11, 7, fill(ink));
+    canvas.drawCircle(50, 11, 3.2, fill(colors.heart));
+    const ears = Skia.RRectXY(Skia.XYWHRect(11, 40, 78, 20), 7, 7);
+    canvas.drawRRect(ears, line(ink, 7));
+    canvas.drawRRect(ears, fill(colors.lilac));
+    const head = Skia.RRectXY(Skia.XYWHRect(21, 24, 58, 50), 15, 15);
+    canvas.drawRRect(head, line(ink, 7));
+    canvas.drawRRect(head, fill(colors.paper));
+    canvas.drawCircle(38, 45, 7.5, fill(ink));
+    canvas.drawCircle(62, 45, 7.5, fill(ink));
+    canvas.drawCircle(40, 43, 2.4, fill(colors.white));
+    canvas.drawCircle(64, 43, 2.4, fill(colors.white));
+    canvas.drawLine(39, 62, 61, 62, line(ink, 6));
+  });
+}
+
+function flag() {
+  return icon((canvas) => {
+    chunky(canvas, path("M30 12 L84 28 L30 50 Z"), colors.white);
+    canvas.save();
+    canvas.translate(0, 7);
+    canvas.drawLine(26, 12, 26, 86, line(ink, 19));
+    canvas.restore();
+    canvas.drawLine(26, 12, 26, 86, line(ink, 19));
+    canvas.drawLine(26, 12, 26, 86, line(colors.lilac, 8));
+  });
+}
+
+function offline() {
+  return icon((canvas) => {
+    canvas.drawCircle(50, 54, 46, fill(ink));
+    canvas.drawCircle(50, 48, 46, fill(ink));
+    canvas.drawCircle(50, 48, 38, fill(colors.white));
+    const waves = path("M27 42 Q50 22 73 42 M36 55 Q50 43 64 55");
+    canvas.drawPath(waves, line(ink, 8));
+    canvas.drawCircle(50, 68, 6, fill(ink));
+    canvas.drawLine(28, 24, 72, 74, line(colors.white, 15));
+    canvas.drawLine(28, 24, 72, 74, line(colors.warn, 8));
+  });
+}
+
+function spark(color: string) {
+  return icon((canvas) => chunky(canvas, path(SPARK), color, 11, 5));
+}
+
+export const glyphs = {
+  back: lines("M60 20 L30 50 L60 80", 17),
+  exit: lines("M46 16 H20 V84 H46 M42 50 H86 M68 31 L87 50 L68 69", 13),
+  plus: lines("M50 20 V80 M20 50 H80", 17),
+  close: lines(CROSS, 17),
+  check: lines("M20 54 L42 74 L82 28", 17),
+  share: lines("M50 60 V14 M31 32 L50 13 L69 32 M22 50 V84 H78 V50", 13),
+  copy: lines("M38 28 V18 H82 V62 H72 M18 38 H62 V82 H18 Z", 12),
+  pencil: lines("M66 18 L82 34 L38 78 L16 84 L22 62 Z M56 28 L72 44", 11),
+  lock: lines("M34 46 V34 C34 10 66 10 66 34 V46", 12, (canvas) =>
+    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(18, 44, 64, 44), 9, 9), fill(ink)),
+  ),
+  globe: lines(
+    "M50 14 A36 36 0 1 0 50.01 14 M50 14 C28 34 28 66 50 86 C72 66 72 34 50 14 M14 50 H86",
+    9,
+  ),
+  eye: lines("M8 50 Q50 10 92 50 Q50 90 8 50 Z", 10, (canvas) =>
+    canvas.drawCircle(50, 50, 14, fill(ink)),
+  ),
+};
+
 export const sprites = {
+  robot: robot(),
+  flag: flag(),
+  offline: offline(),
+  spark: spark(seatColors[0]),
   back: back(),
   avatar: bust(),
   heart: heart(colors.heart, true),

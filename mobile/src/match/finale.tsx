@@ -8,16 +8,13 @@ import {
   vec,
 } from "@shopify/react-native-skia";
 import { memo, useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import Animated, { FadeIn, useDerivedValue } from "react-native-reanimated";
+import { t } from "../strings";
 import { colors, font, ink, seatColors } from "../theme";
+import { Button } from "../ui/button";
+import { Plate } from "../ui/panel";
+import { Txt } from "../ui/text";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { popIn } from "./pop";
@@ -59,23 +56,37 @@ function Confetti({ g, fx, tint }: { g: Geometry; fx: Fx; tint: number }) {
   return <Path path={path} color={seatColors[tint]} />;
 }
 
+export type Standing = {
+  id: string;
+  place: number;
+  name: string;
+  picture: ImageSourcePropType;
+  color: string;
+  you: boolean;
+};
+
 export const Finale = memo(function Finale({
   g,
   fx,
-  name,
-  color,
+  champion,
   mine,
-  onAgain,
+  rows,
+  busy,
+  rematch,
+  onRematch,
+  onHome,
 }: {
   g: Geometry;
   fx: Fx;
-  name: string;
-  color: string;
+  champion: Standing | null;
   mine: boolean;
-  onAgain: () => void;
+  rows: Standing[];
+  busy: boolean;
+  rematch: string;
+  onRematch?: () => void;
+  onHome: () => void;
 }) {
   const { clock } = fx;
-  const pressed = useSharedValue(0);
   const rays = useMemo(() => {
     let path = "";
     const reach = g.height;
@@ -114,9 +125,12 @@ export const Finale = memo(function Finale({
     { rotate: -clock.value * 0.5 },
     { scale: 1 + 0.04 * Math.sin(clock.value * 5) },
   ]);
-  const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * 7 }] }));
-  const wide = 252 * g.u;
-  const tall = 70 * g.u;
+  const color = champion?.color ?? colors.lilac;
+  const wide = Math.min(g.width - 40 * g.u, 330 * g.u);
+  const tall = 62 * g.u;
+  const buttons = g.floor - 108 * g.u;
+  const list = middle + 212 * g.u;
+  const line = Math.min(31 * g.u, (buttons - 12 * g.u - list) / Math.max(1, rows.length));
 
   return (
     <Animated.View entering={FadeIn.duration(260)} style={styles.fill}>
@@ -140,9 +154,7 @@ export const Finale = memo(function Finale({
           <Path path={star} color={color} />
           <Path path={star} style="stroke" strokeWidth={7 * g.u} strokeJoin="round" color={ink} />
         </Group>
-        {[0, 1, 2, 3].map((tint) => (
-          <Confetti key={tint} g={g} fx={fx} tint={tint} />
-        ))}
+        {champion && [0, 1, 2, 3].map((tint) => <Confetti key={tint} g={g} fx={fx} tint={tint} />)}
       </Canvas>
       <Animated.View
         entering={popIn(120)}
@@ -166,25 +178,27 @@ export const Finale = memo(function Finale({
           ]}
         >
           <Image
-            source={{ uri: sprites.avatar }}
+            source={champion?.picture ?? { uri: sprites.flag }}
             style={[styles.avatar, { borderRadius: badge * 0.2 }]}
           />
         </View>
       </Animated.View>
-      <Animated.View
-        entering={popIn(420)}
-        style={[
-          styles.abs,
-          {
-            left: g.cx - 62 * g.u,
-            top: middle - badge / 2 - 92 * g.u,
-            width: 124 * g.u,
-            height: 124 * g.u,
-          },
-        ]}
-      >
-        <Image source={{ uri: sprites.crown }} style={styles.crown} />
-      </Animated.View>
+      {champion && (
+        <Animated.View
+          entering={popIn(420)}
+          style={[
+            styles.abs,
+            {
+              left: g.cx - 62 * g.u,
+              top: middle - badge / 2 - 92 * g.u,
+              width: 124 * g.u,
+              height: 124 * g.u,
+            },
+          ]}
+        >
+          <Image source={{ uri: sprites.crown }} style={styles.crown} />
+        </Animated.View>
+      )}
       <Animated.View
         entering={popIn(560)}
         style={[styles.abs, styles.title, { top: middle + 150 * g.u }]}
@@ -194,38 +208,82 @@ export const Finale = memo(function Finale({
           numberOfLines={1}
           adjustsFontSizeToFit
           allowFontScaling={false}
+          accessibilityRole="header"
         >
-          {mine ? "YOU WIN!" : `${name.toUpperCase()} WINS!`}
+          {champion
+            ? `${mine ? t.results.youWin : t.results.wins(champion.name)}!`
+            : t.results.closed}
         </Text>
       </Animated.View>
+      <View
+        style={[styles.abs, styles.list, { top: list, height: buttons - 12 * g.u - list }]}
+        pointerEvents="none"
+      >
+        {rows.map((row, index) => (
+          <Animated.View
+            key={row.id}
+            entering={popIn(700 + index * 70)}
+            style={{ height: line, width: 236 * g.u, paddingVertical: 2 * g.u }}
+          >
+            <Plate
+              color={row.color}
+              radius={line * 0.42}
+              rim={2.5}
+              style={styles.grow}
+              inner={[styles.row, styles.grow, { paddingHorizontal: 8 * g.u, gap: 7 * g.u }]}
+            >
+              <Txt size={line * 0.54} color={colors.lilac} center style={{ width: 16 * g.u }}>
+                {row.place}
+              </Txt>
+              <Image
+                source={row.picture}
+                style={{
+                  width: line * 0.66,
+                  height: line * 0.66,
+                  borderRadius: line * 0.2,
+                  backgroundColor: row.color,
+                }}
+              />
+              <Txt
+                size={line * 0.52}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={styles.grow}
+              >
+                {row.you ? t.you : row.name}
+              </Txt>
+            </Plate>
+          </Animated.View>
+        ))}
+      </View>
       <Animated.View
         entering={popIn(900)}
         style={[
           styles.abs,
-          { left: g.cx - wide / 2, top: g.buttonY + 50 * g.u, width: wide, height: tall },
+          styles.row,
+          { left: g.cx - wide / 2, top: buttons, width: wide, gap: 12 * g.u },
         ]}
       >
-        <View
-          style={[styles.shade, { top: 9, width: wide, height: tall, borderRadius: tall * 0.36 }]}
+        <Button
+          flex={1}
+          label={t.results.home}
+          color={onRematch ? colors.white : seatColors[0]}
+          height={tall}
+          text={(onRematch ? 22 : 28) * g.u}
+          disabled={busy}
+          onPress={onHome}
         />
-        <Animated.View style={[styles.button, { borderRadius: tall * 0.36 }, face]}>
-          <Pressable
-            style={styles.press}
-            onPressIn={() => {
-              pressed.set(withTiming(1, { duration: 50 }));
-            }}
-            onPressOut={() => {
-              pressed.set(withSpring(0, { duration: 260, dampingRatio: 0.5 }));
-            }}
-            onPress={onAgain}
-            accessibilityRole="button"
-            accessibilityLabel="Play again"
-          >
-            <Text style={[styles.buttonText, { fontSize: 32 * g.u }]} allowFontScaling={false}>
-              PLAY AGAIN
-            </Text>
-          </Pressable>
-        </Animated.View>
+        {onRematch && (
+          <Button
+            flex={1.6}
+            label={rematch}
+            height={tall}
+            text={26 * g.u}
+            busy={busy}
+            onPress={onRematch}
+          />
+        )}
       </Animated.View>
     </Animated.View>
   );
@@ -241,11 +299,12 @@ const styles = StyleSheet.create({
   title: { left: 20, right: 20, alignItems: "center" },
   titleText: {
     fontFamily: font,
+    textTransform: "uppercase",
     textShadowColor: ink,
     textShadowOffset: { width: 0, height: 5 },
     textShadowRadius: 0.01,
   },
-  button: { flex: 1, borderWidth: 5, borderColor: ink, backgroundColor: seatColors[0] },
-  press: { flex: 1, alignItems: "center", justifyContent: "center" },
-  buttonText: { fontFamily: font, color: ink },
+  list: { left: 0, right: 0, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center" },
+  grow: { flex: 1 },
 });

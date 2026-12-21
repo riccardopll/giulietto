@@ -14,6 +14,8 @@ export const colors = {
   heart: "#ff3f7c",
   warn: "#ff3355",
   socket: "#24115f",
+  muted: "#7a69c4",
+  scrim: "rgba(18,8,51,0.78)",
 };
 
 export const seatColors = ["#ffe23a", "#ff6b5e", "#3bd9ff", "#3df0a6", "#ff9a2e", "#ff7de6"];

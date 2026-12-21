@@ -13,6 +13,7 @@ import Animated, {
   ZoomOut,
 } from "react-native-reanimated";
 import { colors, font, ink } from "../theme";
+import { portrait } from "../ui/badge";
 import type { Fx } from "./fx";
 import type { SeatSpot } from "./layout";
 import { popIn } from "./pop";
@@ -32,6 +33,11 @@ type Props = {
   color: string;
   fx: Fx;
   name: string;
+  avatar: string;
+  bot: boolean;
+  offline: boolean;
+  forfeited: boolean;
+  shift: number;
   lives: number;
   maxLives: number;
   bid: number | null;
@@ -288,6 +294,11 @@ export const Seat = memo(function Seat({
   color,
   fx,
   name,
+  avatar,
+  bot,
+  offline,
+  forfeited,
+  shift,
   lives,
   maxLives,
   bid,
@@ -429,8 +440,9 @@ export const Seat = memo(function Seat({
       transform: [{ rotate: `${live ? clock.value * 0.8 : 0}rad` }, { scale: live ? size : 0.01 }],
     };
   });
-  const portrait = useAnimatedStyle(() => ({
-    opacity: (out ? 0.35 : 1) * (1 - veil.value),
+  const away = offline && !out;
+  const fade = useAnimatedStyle(() => ({
+    opacity: (out ? 0.35 : away ? 0.45 : 1) * (1 - veil.value),
     transform: [{ scale: 1 - 0.3 * veil.value }],
   }));
   const wobble = useAnimatedStyle(() => ({
@@ -528,8 +540,8 @@ export const Seat = memo(function Seat({
         >
           <View style={[styles.face, { borderRadius: badge * 0.3 - 4, backgroundColor: color }]}>
             <Animated.Image
-              source={{ uri: sprites.avatar }}
-              style={[styles.avatar, { borderRadius: badge * 0.2 }, portrait]}
+              source={portrait(avatar, bot)}
+              style={[styles.avatar, { borderRadius: badge * 0.2 }, fade]}
             />
             {bidPop !== null && (
               <Animated.View
@@ -549,25 +561,38 @@ export const Seat = memo(function Seat({
             {out && !hurt && (
               <Animated.Image
                 entering={popIn()}
-                source={{ uri: sprites.cross }}
+                source={{ uri: forfeited ? sprites.flag : sprites.cross }}
                 style={styles.cross}
               />
             )}
           </View>
         </View>
+        {away && (
+          <Animated.Image
+            entering={popIn()}
+            exiting={ZoomOut.duration(140)}
+            source={{ uri: sprites.offline }}
+            style={[
+              styles.abs,
+              { left: half - 17 * u, top: -half - 11 * u, width: 30 * u, height: 30 * u },
+            ]}
+          />
+        )}
         {!me && (
           <View
             style={[
               styles.abs,
               styles.plateBox,
-              { left: -badge * 0.75, top: half - 9 * u, width: badge * 1.5 },
+              { left: -badge * 0.8 + shift, top: half - 9 * u, width: badge * 1.6 },
             ]}
           >
             <View style={[styles.plate, { backgroundColor: color }]}>
               <View style={styles.plateFill}>
                 <Text
-                  style={[styles.name, { fontSize: 12.5 * u }]}
-                  numberOfLines={1}
+                  style={[styles.name, { fontSize: 12.5 * u, lineHeight: 14.5 * u }]}
+                  numberOfLines={2}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   allowFontScaling={false}
                 >
                   {name}
@@ -592,7 +617,7 @@ const styles = StyleSheet.create({
   plateBox: { alignItems: "center", transform: [{ rotate: "-3deg" }] },
   plate: { alignSelf: "center", padding: 2, borderRadius: 9 },
   plateFill: { paddingHorizontal: 8, paddingVertical: 1.5, borderRadius: 7, backgroundColor: ink },
-  name: { fontFamily: font, color: colors.white },
+  name: { fontFamily: font, color: colors.white, textAlign: "center" },
   pip: { flex: 1, backgroundColor: ink },
   pipFill: { flex: 1, alignItems: "center", justifyContent: "center" },
   hollow: { width: "100%", height: "100%", borderWidth: 2.5 },

@@ -1,4 +1,4 @@
-import { getRandomValues, randomUUID } from "expo-crypto";
+import { randomUUID } from "expo-crypto";
 import { advancePreview } from "../../src/client/preview/games";
 import type { Bot } from "../../src/shared/bot";
 import {
@@ -16,8 +16,6 @@ import {
   type Game,
   type GameView,
 } from "../../src/shared/game";
-
-globalThis.crypto ??= { getRandomValues, randomUUID } as Crypto;
 
 const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo", "Benvolio", "Paride"];
 const LATENCY_MS = 140;

@@ -36,7 +36,6 @@ const KEY = 17;
 const KEY_GAP = 37;
 const ARC = 170;
 const SNAP = { damping: 17, stiffness: 190, mass: 0.8 };
-const MUTED = "#7a69c4";
 
 type Shared = {
   pos: SharedValue<number>;
@@ -127,7 +126,7 @@ function Numeral({
         font={font}
         x={origin.x}
         y={origin.y}
-        color={blocked ? MUTED : colors.white}
+        color={blocked ? colors.muted : colors.white}
       />
       {!blocked && (
         <Glyph text={text} font={font} x={origin.x} y={origin.y} color={color} opacity={lit} />
@@ -194,7 +193,7 @@ function Key({
         font={font}
         x={origin.x}
         y={origin.y}
-        color={blocked ? MUTED : colors.white}
+        color={blocked ? colors.muted : colors.white}
       />
       <Glyph text={text} font={font} x={origin.x} y={origin.y} color={ink} opacity={near} />
       {blocked && (
@@ -424,7 +423,7 @@ export const Prediction = memo(function Prediction({
         style={[
           styles.button,
           place,
-          { borderRadius: tall * 0.36, backgroundColor: open ? color : MUTED },
+          { borderRadius: tall * 0.36, backgroundColor: open ? color : colors.muted },
           button,
         ]}
       >

@@ -136,7 +136,14 @@ export class Session {
     this.hold();
     this.deps.dismiss("game-error");
     try {
-      this.accept(await this.request({ action: "join", code, name: this.state.name || "Guest" }));
+      this.accept(
+        await this.request({
+          action: "join",
+          code,
+          name: this.state.name || "Guest",
+          resume: true,
+        }),
+      );
     } catch (error) {
       if (error instanceof GameRequestError && !error.retryable) this.deps.remember("room", "");
       else this.deps.notify("game-error", error, () => void this.start(code));

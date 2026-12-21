@@ -6,6 +6,7 @@ import {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { clock } from "../clock";
 
 const SEATS = 6;
 const SHARDS = 8;
@@ -15,12 +16,14 @@ export type Fx = ReturnType<typeof createFx>;
 export function createFx() {
   const each = <T>(length: number, make: () => T) => Array.from({ length }, make);
   const values = {
-    clock: makeMutable(0),
+    clock,
     shakeX: makeMutable(0),
     shakeY: makeMutable(0),
     hot: makeMutable(0),
     thump: makeMutable(0),
     timer: makeMutable(0),
+    timerSeat: makeMutable(-1),
+    urgent: makeMutable(0),
     turn: each(SEATS, () => makeMutable(0)),
     bump: each(SEATS, () => makeMutable(0)),
     win: each(SEATS, () => makeMutable(1)),

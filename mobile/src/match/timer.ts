@@ -2,6 +2,10 @@ import { AUTO_PLAY_MS, ROUND_PAUSE_MS, type GameView } from "../../../src/shared
 
 type Clock = Pick<GameView, "phase" | "deadline" | "serverTime" | "turnMs">;
 
+export function remaining(game: Clock, at: number) {
+  return countdown(game, at, Date.now());
+}
+
 export function countdown(game: Clock, at: number, now: number) {
   const turn = game.phase === "bidding" || game.phase === "playing";
   const total = turn ? game.turnMs : game.phase === "results" ? ROUND_PAUSE_MS : 0;

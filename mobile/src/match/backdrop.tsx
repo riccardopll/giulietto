@@ -11,14 +11,10 @@ import {
   usePathValue,
   vec,
 } from "@shopify/react-native-skia";
-import { memo, useCallback, useMemo } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet } from "react-native";
-import {
-  useDerivedValue,
-  useFrameCallback,
-  type FrameInfo,
-  type SharedValue,
-} from "react-native-reanimated";
+import { useDerivedValue, type SharedValue } from "react-native-reanimated";
+import { clock } from "../clock";
 import { colors, ink } from "../theme";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
@@ -181,28 +177,27 @@ function Win({
   );
 }
 
-export const Backdrop = memo(function Backdrop({
-  g,
-  fx,
-  tints,
-}: {
-  g: Geometry;
-  fx: Fx;
-  tints: string[];
-}) {
-  const { clock } = fx;
-  useFrameCallback(
-    useCallback(
-      (frame: FrameInfo) => {
-        "worklet";
-        clock.set(clock.get() + (frame.timeSincePreviousFrame ?? 0) / 1000);
-      },
-      [clock],
-    ),
-  );
+const MOTES = Array.from({ length: 26 }, (_, index) => ({
+  x: ((index * 149) % 97) / 97,
+  y: ((index * 61) % 89) / 89,
+  size: 3 + ((index * 29) % 8),
+  speed: 7 + ((index * 17) % 13),
+  phase: index * 1.7,
+}));
 
+export function Sky({
+  width,
+  height,
+  cx,
+  cy,
+}: {
+  width: number;
+  height: number;
+  cx: number;
+  cy: number;
+}) {
   const rays = useMemo(() => {
-    const reach = Math.hypot(g.width, g.height);
+    const reach = Math.hypot(width, height);
     let path = "";
     for (let index = 0; index < 12; index++) {
       const from = (index * Math.PI) / 6;
@@ -210,42 +205,17 @@ export const Backdrop = memo(function Backdrop({
       path += `M0 0L${Math.cos(from) * reach} ${Math.sin(from) * reach}L${Math.cos(to) * reach} ${Math.sin(to) * reach}Z`;
     }
     return path;
-  }, [g]);
-  const motes = useMemo(
-    () =>
-      Array.from({ length: 26 }, (_, index) => ({
-        x: ((index * 149) % 97) / 97,
-        y: ((index * 61) % 89) / 89,
-        size: 3 + ((index * 29) % 8),
-        speed: 7 + ((index * 17) % 13),
-        phase: index * 1.7,
-      })),
-    [],
-  );
-  const mark = useMemo(() => star(4, g.radius * 0.5, g.radius * 0.13), [g.radius]);
-  const timerPath = useMemo(() => {
-    const radius = g.radius - 26 * g.u;
-    return `M${g.cx} ${g.cy - radius}A${radius} ${radius} 0 1 1 ${g.cx - 0.01} ${g.cy - radius}`;
-  }, [g]);
-
+  }, [width, height]);
   const spin = useDerivedValue(() => [
-    { translateX: g.cx },
-    { translateY: g.cy },
+    { translateX: cx },
+    { translateY: cy },
     { rotate: clock.value * 0.05 },
   ]);
-  const dashSpin = useDerivedValue(() => [{ rotate: -clock.value * 0.12 }]);
-  const markSpin = useDerivedValue(() => [
-    { translateX: g.cx },
-    { translateY: g.cy },
-    { rotate: Math.sin(clock.value * 0.4) * 0.2 },
-    { scale: 1 + 0.04 * Math.sin(clock.value * 1.3) },
-  ]);
-  const { width, height } = g;
   const sparks = usePathValue((path) => {
     "worklet";
     const time = clock.value;
     const span = height + 40;
-    for (const mote of motes) {
+    for (const mote of MOTES) {
       const y = height + 20 - ((mote.y * span + time * mote.speed) % span);
       const x = mote.x * width + Math.sin(time * 0.5 + mote.phase) * 14;
       const size = mote.size * (0.55 + 0.45 * Math.sin(time * 1.6 + mote.phase));
@@ -258,6 +228,68 @@ export const Backdrop = memo(function Backdrop({
         .close();
     }
   });
+  return (
+    <>
+      <Rect x={0} y={0} width={width} height={height}>
+        <LinearGradient
+          start={vec(0, 0)}
+          end={vec(0, height)}
+          colors={[colors.night, colors.dusk, "#3a1a96", colors.night]}
+          positions={[0, 0.34, 0.6, 1]}
+        />
+      </Rect>
+      <Circle cx={width * 0.02} cy={height * 0.7} r={width * 0.9}>
+        <RadialGradient
+          c={vec(width * 0.02, height * 0.7)}
+          r={width * 0.9}
+          colors={["rgba(255,63,157,0.2)", "rgba(255,63,157,0.13)", "rgba(255,63,157,0)"]}
+          positions={[0, 0.42, 1]}
+        />
+      </Circle>
+      <Circle cx={width} cy={height * 0.1} r={width * 0.93}>
+        <RadialGradient
+          c={vec(width, height * 0.1)}
+          r={width * 0.93}
+          colors={["rgba(42,168,255,0.2)", "rgba(42,168,255,0.13)", "rgba(42,168,255,0)"]}
+          positions={[0, 0.42, 1]}
+        />
+      </Circle>
+      <Group transform={spin}>
+        <Path path={rays} color="rgba(255,255,255,0.045)" />
+      </Group>
+      <Path path={sparks} color={colors.lilac} opacity={0.6} />
+    </>
+  );
+}
+
+export const Backdrop = memo(function Backdrop({
+  g,
+  fx,
+  tints,
+}: {
+  g: Geometry;
+  fx: Fx;
+  tints: string[];
+}) {
+  const mark = useMemo(() => star(4, g.radius * 0.5, g.radius * 0.13), [g.radius]);
+  const timerPath = useMemo(() => {
+    const radius = g.radius - 26 * g.u;
+    return `M${g.cx} ${g.cy - radius}A${radius} ${radius} 0 1 1 ${g.cx - 0.01} ${g.cy - radius}`;
+  }, [g]);
+
+  const dashSpin = useDerivedValue(() => [{ rotate: -clock.value * 0.12 }]);
+  const markSpin = useDerivedValue(() => [
+    { translateX: g.cx },
+    { translateY: g.cy },
+    { rotate: Math.sin(clock.value * 0.4) * 0.2 },
+    { scale: 1 + 0.04 * Math.sin(clock.value * 1.3) },
+  ]);
+  const timerColor = useDerivedValue(() =>
+    fx.urgent.value ? colors.warn : (tints[fx.timerSeat.value] ?? "rgba(255,255,255,0.9)"),
+  );
+  const timerWidth = useDerivedValue(
+    () => (7 + 4 * fx.urgent.value * Math.abs(Math.sin(clock.value * 7))) * g.u,
+  );
   const thump = useDerivedValue(() => [{ scale: 1 + 0.018 * fx.thump.value }]);
   const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(clock.value * 1.1) + 0.3 * fx.hot.value);
   const hot = useDerivedValue(() => 0.16 * fx.hot.value);
@@ -271,34 +303,7 @@ export const Backdrop = memo(function Backdrop({
 
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Rect x={0} y={0} width={g.width} height={g.height}>
-        <LinearGradient
-          start={vec(0, 0)}
-          end={vec(0, g.height)}
-          colors={[colors.night, colors.dusk, "#3a1a96", colors.night]}
-          positions={[0, 0.34, 0.6, 1]}
-        />
-      </Rect>
-      <Circle cx={g.width * 0.02} cy={g.height * 0.7} r={g.width * 0.9}>
-        <RadialGradient
-          c={vec(g.width * 0.02, g.height * 0.7)}
-          r={g.width * 0.9}
-          colors={["rgba(255,63,157,0.2)", "rgba(255,63,157,0.13)", "rgba(255,63,157,0)"]}
-          positions={[0, 0.42, 1]}
-        />
-      </Circle>
-      <Circle cx={g.width} cy={g.height * 0.1} r={g.width * 0.93}>
-        <RadialGradient
-          c={vec(g.width, g.height * 0.1)}
-          r={g.width * 0.93}
-          colors={["rgba(42,168,255,0.2)", "rgba(42,168,255,0.13)", "rgba(42,168,255,0)"]}
-          positions={[0, 0.42, 1]}
-        />
-      </Circle>
-      <Group transform={spin}>
-        <Path path={rays} color="rgba(255,255,255,0.045)" />
-      </Group>
-      <Path path={sparks} color={colors.lilac} opacity={0.6} />
+      <Sky width={g.width} height={g.height} cx={g.cx} cy={g.cy} />
       <Rect x={0} y={g.floor - 262 * g.u} width={g.width} height={g.height}>
         <LinearGradient
           start={vec(0, g.floor - 262 * g.u)}
@@ -372,9 +377,9 @@ export const Backdrop = memo(function Backdrop({
         <Path
           path={timerPath}
           style="stroke"
-          strokeWidth={7 * g.u}
+          strokeWidth={timerWidth}
           strokeCap="round"
-          color="rgba(255,255,255,0.9)"
+          color={timerColor}
           start={0}
           end={fx.timer}
         />
