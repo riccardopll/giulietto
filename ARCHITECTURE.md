@@ -38,7 +38,11 @@ bot-match totals after the statistics rebuild.
 `mobile/` is an Expo SDK 58 app with its own `package.json` and lockfile, outside
 the root dependency tree. It imports `src/shared`, the pure files in
 `src/client`, and `public` art by relative path; never copy them. Native folders
-come from `expo prebuild` and stay out of git.
+come from `expo prebuild` and stay out of git. `mobile/tsconfig.json` extends
+`mobile/tsconfig.base.json`, a copy of Expo's base config. The root tests read
+it before the packages of `mobile/` are installed, so it cannot extend
+`expo/tsconfig.base`, and Expo CLI adds that line itself when `extends` is
+missing.
 
 The app talks to the same server as the web client. `EXPO_PUBLIC_API_URL` sets
 the address at build time; without it a release build uses
