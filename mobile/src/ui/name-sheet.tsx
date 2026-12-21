@@ -37,6 +37,8 @@ export function NameSheet({
         accessibilityLabel={t.editName}
         maxLength={20}
         autoFocus
+        selectTextOnFocus
+        clearButtonMode="while-editing"
         autoCapitalize="words"
         returnKeyType="done"
         onSubmitEditing={submit}

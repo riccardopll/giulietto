@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { clock } from "../clock";
 import { sprites } from "../match/sprites";
 import { savedAvatar, session, useSession, useStats } from "../session/store";
@@ -82,9 +82,9 @@ export function Home({
   const [code, setCode] = useState("");
   const [pending, setPending] = useState<"match" | "create" | "join">("match");
   const keyboard = useKeyboard();
-  const below = useSharedValue(0);
+  const below = m.bottom + 60 * m.s;
   const lift = useAnimatedStyle(() => ({
-    transform: [{ translateY: -Math.max(0, keyboard.value - below.value) }],
+    transform: [{ translateY: -Math.max(0, keyboard.value - below) }],
   }));
   const enter = (action: "match" | "create" | "join") => {
     Keyboard.dismiss();
@@ -119,7 +119,7 @@ export function Home({
             <Plate
               color={seatColors[0]}
               radius={12 * m.s}
-              style={styles.tilt}
+              style={styles.plate}
               inner={{ paddingHorizontal: 10 * m.s, paddingVertical: 2 * m.s }}
             >
               <Txt size={19 * m.s} numberOfLines={1}>
@@ -158,13 +158,7 @@ export function Home({
             onPress={() => enter("create")}
           />
         </Animated.View>
-        <Animated.View
-          entering={riseIn(240)}
-          onLayout={(event) => {
-            const { y, height } = event.nativeEvent.layout;
-            below.set(m.height - m.top - y - height - 80 * m.s);
-          }}
-        >
+        <Animated.View entering={riseIn(240)}>
           <Panel
             radius={22 * m.s}
             drop={6 * m.s}
@@ -192,6 +186,7 @@ export function Home({
                 accessibilityLabel={t.home.code}
                 autoCapitalize="characters"
                 maxLength={CODE}
+                clearButtonMode="while-editing"
                 returnKeyType="join"
                 onSubmitEditing={() => code.length === CODE && !busy && enter("join")}
               />
@@ -230,6 +225,7 @@ const styles = StyleSheet.create({
   chip: { flexShrink: 1 },
   who: { flexShrink: 1, alignItems: "flex-start" },
   tilt: { transform: [{ rotate: "-3deg" }] },
+  plate: { transform: [{ rotate: "-2deg" }], transformOrigin: "left center" },
   grow: { flex: 1 },
   hero: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

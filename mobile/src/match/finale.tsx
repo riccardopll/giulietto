@@ -130,7 +130,10 @@ export const Finale = memo(function Finale({
   const tall = 62 * g.u;
   const buttons = g.floor - 108 * g.u;
   const list = middle + 212 * g.u;
-  const line = Math.min(31 * g.u, (buttons - 12 * g.u - list) / Math.max(1, rows.length));
+  const line = Math.min(
+    (rows.length > 3 ? 31 : 37) * g.u,
+    (buttons - 12 * g.u - list) / Math.max(1, rows.length),
+  );
 
   return (
     <Animated.View entering={FadeIn.duration(260)} style={styles.fill}>
@@ -223,7 +226,7 @@ export const Finale = memo(function Finale({
           <Animated.View
             key={row.id}
             entering={popIn(700 + index * 70)}
-            style={{ height: line, width: 236 * g.u, paddingVertical: 2 * g.u }}
+            style={{ height: line, width: 250 * g.u, paddingVertical: 2 * g.u }}
           >
             <Plate
               color={row.color}

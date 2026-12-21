@@ -22,14 +22,10 @@ export function Panel({
   return (
     <View style={[{ paddingBottom: drop }, style]}>
       <View style={[styles.shade, { top: drop, borderRadius: radius }]} />
-      <View
-        style={[
-          styles.face,
-          { borderRadius: radius, borderWidth: rim, backgroundColor: color },
-          inner,
-        ]}
-      >
-        {children}
+      <View style={[styles.rim, { borderRadius: radius, padding: rim }]}>
+        <View style={[styles.face, { borderRadius: radius - rim, backgroundColor: color }, inner]}>
+          {children}
+        </View>
       </View>
     </View>
   );
@@ -59,6 +55,7 @@ export function Plate({
 
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
-  face: { flexGrow: 1, borderColor: ink },
+  rim: { flexGrow: 1, backgroundColor: ink },
+  face: { flexGrow: 1 },
   plate: { backgroundColor: ink },
 });

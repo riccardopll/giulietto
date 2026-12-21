@@ -40,6 +40,28 @@ the root dependency tree. It imports `src/shared`, the pure files in
 `src/client`, and `public` art by relative path; never copy them. Native folders
 come from `expo prebuild` and stay out of git.
 
+The app talks to the same server as the web client. `EXPO_PUBLIC_API_URL` sets
+the address at build time; without it a release build uses
+`https://giulietto.online` and a debug build `http://localhost:5173`.
+`EXPO_PUBLIC_DEV_TOOLS=1` adds the scripted offline demo and its panel. A player
+is a random token in the device's secure store, separate from web players.
+
+`mobile/src/session` holds the table session and the stats, in plain TypeScript
+with no React Native import, so the root unit tests cover it. It reuses
+`GameConnection` and `requestGame`; the app passes them a host with the base
+URL and the foreground signal. Every text the player reads is in
+`mobile/src/strings.ts` and reuses the wording of `src/client/locales/en.ts`.
+
+Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
+in one of three worlds: menu, lobby, or table. A change of world closes and
+opens the star wipe; pages inside the menu swap in place. The app root advances
+the one clock.
+
+The turn timer counts from the moment a snapshot arrived, not from the moment
+the queue shows it. When the queue is more than `CATCH_UP_MS` behind, it drops
+what waits and shows the latest snapshot. A viewer without a seat watches with
+the first player at the bottom, drawn as an opponent.
+
 Every card is one element for its whole life, with position, rotation, and scale
 in Reanimated shared values. Layout derives a target per card from the current
 snapshot; animation moves cards to their targets.
@@ -63,7 +85,7 @@ Card faces are the SVGs in `public/cards/neapolitan`. The app draws each one
 once into a bitmap at the screen's pixel density and never draws vectors per
 frame.
 
-The demo seats two to six players; the table must fit every count. A seat shows
+A table seats two to six players and must fit every count. A seat shows
 up to three hearts; above three it shows the count beside one heart. An
 opponent's hearts and prediction markers stack above the avatar; the turn burst
 draws over them and under the avatar. The viewer's sit in one row left of the

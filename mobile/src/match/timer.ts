@@ -3,7 +3,13 @@ import { AUTO_PLAY_MS, ROUND_PAUSE_MS, type GameView } from "../../../src/shared
 type Clock = Pick<GameView, "phase" | "deadline" | "serverTime" | "turnMs">;
 
 export function remaining(game: Clock, at: number) {
-  return countdown(game, at, Date.now());
+  const now = Date.now();
+  const { left, total } = countdown(game, at, now);
+  return { left, total, end: now + left };
+}
+
+export function secondsUntil(end: number) {
+  return Math.max(0, Math.ceil((end - Date.now()) / 1000));
 }
 
 export function countdown(game: Clock, at: number, now: number) {

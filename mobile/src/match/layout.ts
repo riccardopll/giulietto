@@ -74,7 +74,7 @@ export function geometry(
     const own = index === 0 && !watcher;
     return {
       x,
-      y: upright ? (dy > 0 ? meY + (own ? 0 : 56 * u) : topY) : cy + dy * radius,
+      y: upright ? (dy > 0 ? meY + (own ? 0 : 44 * u) : topY) : cy + dy * radius,
       dx,
       dy,
       kind: own ? "me" : upright ? "top" : "side",

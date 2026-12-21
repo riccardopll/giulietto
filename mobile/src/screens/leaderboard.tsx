@@ -21,9 +21,9 @@ import { Failed, Loading } from "./profile";
 import { Rows, Tiles } from "./stats";
 
 const STEPS = [
-  { place: 2, color: seatColors[2], rise: 62, badge: 62, delay: 160 },
-  { place: 1, color: seatColors[0], rise: 92, badge: 76, delay: 60 },
-  { place: 3, color: seatColors[4], rise: 42, badge: 62, delay: 260 },
+  { place: 2, color: seatColors[2], rise: 72, badge: 62, delay: 160 },
+  { place: 1, color: seatColors[0], rise: 98, badge: 76, delay: 60 },
+  { place: 3, color: seatColors[4], rise: 56, badge: 62, delay: 260 },
 ];
 
 function You({ m }: { m: Metrics }) {
@@ -96,14 +96,12 @@ function Step({
             { height: step.rise * m.s, justifyContent: "center", gap: 1 * m.s },
           ]}
         >
-          <Txt size={(first ? 36 : 28) * m.s} color={ink}>
+          <Txt size={(first ? 36 : step.place === 2 ? 28 : 23) * m.s} color={ink}>
             {step.place}
           </Txt>
-          {step.rise > 50 && (
-            <Txt size={12.5 * m.s} color={ink} caps>
-              {t.leaderboard.wins(leader.wins)}
-            </Txt>
-          )}
+          <Txt size={12.5 * m.s} color={ink} caps>
+            {t.leaderboard.wins(leader.wins)}
+          </Txt>
         </Panel>
       </Tap>
     </Animated.View>
@@ -163,9 +161,12 @@ function Row({
             </Txt>
             {leader.you && <You m={m} />}
           </View>
-          <Txt size={15 * m.s} color={colors.lilac}>
-            {t.leaderboard.wins(leader.wins)}
-          </Txt>
+          <View style={styles.tally}>
+            <Txt size={15.5 * m.s}>{t.leaderboard.wins(leader.wins)}</Txt>
+            <Txt size={12.5 * m.s} color={colors.lilac} caps>
+              {t.levelShort(leader.level)}
+            </Txt>
+          </View>
         </Plate>
       </Tap>
     </Animated.View>
@@ -289,4 +290,5 @@ const styles = StyleSheet.create({
   podium: { flexDirection: "row", alignItems: "flex-end" },
   you: { backgroundColor: seatColors[0] },
   behind: { position: "absolute" },
+  tally: { alignItems: "flex-end" },
 });

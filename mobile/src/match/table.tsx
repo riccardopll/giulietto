@@ -17,7 +17,7 @@ import { t } from "../strings";
 import { colors, ink, seatColors } from "../theme";
 import { portrait } from "../ui/badge";
 import { Panel, Plate } from "../ui/panel";
-import { Txt } from "../ui/text";
+import { Outlined, Txt } from "../ui/text";
 import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
 import { Finale, type Standing } from "./finale";
@@ -30,7 +30,7 @@ import { Seat } from "./seat";
 import { popIn } from "./pop";
 import { glyphs, sprites } from "./sprites";
 import { useStable } from "./stable";
-import { remaining } from "./timer";
+import { remaining, secondsUntil } from "./timer";
 
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
 const URGENT_MS = 5000;
@@ -143,6 +143,7 @@ export function Table({
   const playable = canPlay(scene) && !touch.pending && !choosing;
   const mine = watcher ? -1 : 0;
   const [choice, setChoice] = useState<{ round: string; card: number } | null>(null);
+  const [alarm, setAlarm] = useState({ at: "", left: 0 });
   const picked = choice && choice.round === round ? choice.card : null;
   const bidding = canBid(scene);
   const winnerSeat = seats.indexOf(game.lastWinner ?? "");
@@ -159,7 +160,7 @@ export function Table({
   }, [turnSeat, mine, fx]);
 
   useEffect(() => {
-    const { left, total } = timed ? remaining(game, arrived) : { left: 0, total: 0 };
+    const { left, total, end } = timed ? remaining(game, arrived) : { left: 0, total: 0, end: 0 };
     fx.urgent.set(0);
     if (!left) {
       fx.timer.set(withTiming(0, { duration: 160 }));
@@ -170,15 +171,23 @@ export function Table({
     fx.timer.set(left / total);
     fx.timer.set(withTiming(0, { duration: left, easing: Easing.linear }));
     if (!turn) return;
-    const alarm = setTimeout(
+    let ticker: ReturnType<typeof setInterval> | undefined;
+    const warn = setTimeout(
       () => {
         fx.urgent.set(1);
-        if (turnSeat === mine) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        if (turnSeat !== mine) return;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        const tick = () => setAlarm({ at, left: secondsUntil(end) });
+        tick();
+        ticker = setInterval(tick, 250);
       },
       Math.max(0, left - URGENT_MS),
     );
-    return () => clearTimeout(alarm);
-  }, [timed, game, arrived, turnSeat, mine, fx]);
+    return () => {
+      clearTimeout(warn);
+      clearInterval(ticker);
+    };
+  }, [timed, game, arrived, at, turnSeat, mine, fx]);
 
   useEffect(() => {
     if (stage === "won" && winnerSeat >= 0) {
@@ -269,6 +278,7 @@ export function Table({
         .filter((row) => row !== null)
     : [];
   const edge = g.seats[0].kind === "me" ? 1 : 0;
+  const hurry = alarm.at === at && timed && turnSeat === mine ? alarm.left : 0;
 
   return (
     <View style={styles.screen}>
@@ -400,6 +410,22 @@ export function Table({
           </Plate>
         </Animated.View>
       )}
+      {hurry > 0 && (
+        <Animated.View
+          key={hurry}
+          entering={popIn()}
+          pointerEvents="none"
+          style={[
+            styles.abs,
+            styles.hurry,
+            { left: g.width - g.rail.x - 40 * g.u, top: g.buttonY - 36 * g.u, width: 80 * g.u },
+          ]}
+        >
+          <Outlined size={50 * g.u} color={colors.warn} rim={4 * g.u} drop={4 * g.u}>
+            {`${hurry}`}
+          </Outlined>
+        </Animated.View>
+      )}
       {playable && (
         <View
           accessible
@@ -484,6 +510,7 @@ const styles = StyleSheet.create({
   press: { flex: 1, alignItems: "center", justifyContent: "center" },
   arrow: { width: "74%", height: "74%" },
   tie: { left: 0, right: 0, alignItems: "center" },
+  hurry: { alignItems: "center" },
   note: { opacity: 0.8 },
   watching: { flexDirection: "row", alignItems: "center" },
 });
