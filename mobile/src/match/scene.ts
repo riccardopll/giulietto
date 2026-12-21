@@ -2,8 +2,8 @@ import { matchEvents } from "../../../src/client/match-events";
 import type { GameView } from "../../../src/shared/game";
 
 export type Stage = "deal" | "table" | "won" | "sweep" | "result" | "finale";
-export type Scene = { game: GameView; stage: Stage; live: boolean };
-type Step = { game: GameView; stage: Stage; ms: number };
+export type Scene = { game: GameView; stage: Stage; live: boolean; at: number };
+type Step = { stage: Stage; ms: number };
 
 export const DECK_MS = 320;
 export const DEAL_GAP_MS = 55;
@@ -14,15 +14,22 @@ export const LAND_MS = 460;
 export const WON_MS = 640;
 export const SWEEP_MS = 500;
 export const RESULT_MS = 3200;
+export const CATCH_UP_MS = 6000;
 
 export function dealMs(game: GameView) {
   return DECK_MS + game.order.length * game.count * DEAL_GAP_MS + DEAL_FLY_MS;
 }
 
-function steps(before: GameView | null, after: GameView): Step[] {
-  const step = (stage: Stage, ms: number): Step => ({ game: after, stage, ms });
+function rest(game: GameView): Stage {
+  return game.phase === "results" ? "result" : game.phase === "finished" ? "finale" : "table";
+}
+
+function steps(before: GameView | null, after: GameView, stage: Stage): Step[] {
+  const step = (stage: Stage, ms: number): Step => ({ stage, ms });
   const fresh = !before || before.matchId !== after.matchId || before.round !== after.round;
   if (after.phase === "bidding" && fresh) return [step("deal", dealMs(after)), step("table", 0)];
+  if (!fresh && before.revision === after.revision && before.phase === after.phase)
+    return [step(stage, 0)];
   const scored = !fresh && before.phase === "trick";
   if (after.phase === "results") return [step("result", scored ? RESULT_MS : 0)];
   if (after.phase === "finished")
@@ -37,13 +44,14 @@ function steps(before: GameView | null, after: GameView): Step[] {
 
 export function createSceneQueue(show: (scene: Scene) => void) {
   let last: GameView | null = null;
-  let waiting: Step[] = [];
+  let stage: Stage = "table";
+  let waiting: (Step & { game: GameView; at: number })[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   function next() {
     timer = null;
     for (let step = waiting.shift(); step; step = waiting.shift()) {
-      show({ game: step.game, stage: step.stage, live: waiting.length === 0 });
+      show({ game: step.game, stage: step.stage, live: waiting.length === 0, at: step.at });
       if (step.ms > 0) {
         timer = setTimeout(next, step.ms);
         return;
@@ -52,8 +60,12 @@ export function createSceneQueue(show: (scene: Scene) => void) {
   }
 
   return {
-    push(game: GameView) {
-      waiting.push(...steps(last, game));
+    push(game: GameView, at = Date.now()) {
+      const behind = waiting.reduce((sum, step) => sum + step.ms, 0) > CATCH_UP_MS;
+      if (behind) waiting = [];
+      const added = behind ? [{ stage: rest(game), ms: 0 }] : steps(last, game, stage);
+      waiting.push(...added.map((step) => ({ ...step, game, at })));
+      stage = added[added.length - 1].stage;
       last = game;
       if (!timer) next();
     },
@@ -62,6 +74,7 @@ export function createSceneQueue(show: (scene: Scene) => void) {
       timer = null;
       waiting = [];
       last = null;
+      stage = "table";
     },
   };
 }

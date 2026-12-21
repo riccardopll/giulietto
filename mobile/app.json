@@ -11,8 +11,12 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "online.giulietto.app",
-      "infoPlist": { "UIViewEdgeAntialiasing": true }
+      "infoPlist": {
+        "UIViewEdgeAntialiasing": true,
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+      }
     },
-    "plugins": ["expo-font"]
+    "android": { "package": "online.giulietto.app" },
+    "plugins": ["expo-font", ["expo-secure-store", { "faceIDPermission": false }]]
   }
 }
