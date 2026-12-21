@@ -1,0 +1,14 @@
+Neapolitan card faces: scans by Despues, Wikimedia Commons, licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
+
+WebP faces (1.webp to 40.webp): the scans, cropped, cleaned up, resized, and converted to WebP.
+SVG faces (1.svg to 40.svg): traced from the same scans.
+Both sets are adaptations and remain under CC BY-SA 3.0.
+
+Sources:
+https://commons.wikimedia.org/wiki/File:Carte_da_gioco_napoletane_bastoni.jpg
+https://commons.wikimedia.org/wiki/File:Carte_da_gioco_napoletane_spade.jpg
+https://commons.wikimedia.org/wiki/File:Carte_da_gioco_napoletane_coppe.jpg
+https://commons.wikimedia.org/wiki/File:Carte_da_gioco_napoletane_denari.jpg
+
+Card back (back.webp): Trocche100, Wikimedia Commons, public domain (PD-user). Cleaned up, resized, and converted to WebP.
+https://commons.wikimedia.org/wiki/File:Carte_Napoletane_retro.jpg
