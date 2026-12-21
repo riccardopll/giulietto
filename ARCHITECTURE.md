@@ -44,6 +44,39 @@ Every card is one element for its whole life, with position, rotation, and scale
 in Reanimated shared values. Layout derives a target per card from the current
 snapshot; animation moves cards to their targets.
 
+Continuous motion reads one clock that advances by frame deltas, and the table's
+children are memoised, so a re-render never restarts or stalls an animation.
+
+The hand is one flat row inside the safe area. Hand cards are one size for
+every hand; a full hand overlaps, and the player drags a card out to see it.
+A hand card drags at any time and draws over everything on the table; a drop
+on the table plays it only on the viewer's turn. A tap raises a hand card to
+the front, and the cards after it slide aside until it shows in full, so the
+raised card covers no other card and the tap area of every card is the part of
+it that shows. A second tap on the raised card lowers it; a tap never plays a
+face-up card. In the blind round a tap on an opponent's card enlarges it toward
+the middle of the table, and a second tap puts it back.
+Cards and seats hold still at rest. The prediction button sits between the
+viewer's seat and the hand, and the hand stays clear of it.
+
+Card faces are the SVGs in `public/cards/neapolitan`. The app draws each one
+once into a bitmap at the screen's pixel density and never draws vectors per
+frame.
+
+The demo seats two to six players; the table must fit every count. A seat shows
+up to three hearts; above three it shows the count beside one heart. An
+opponent's hearts and prediction markers stack above the avatar; the turn burst
+draws over them and under the avatar. The viewer's sit in one row left of the
+prediction button, hearts first, outside the avatar's motion; the markers fly
+out of the button when the viewer predicts. An opponent's prediction and a
+seat's lost lives show inside the avatar frame, in place of the portrait. A dead
+seat shows no hearts and no prediction markers. At the end of a round only seats
+that lost lives react.
+
+Outline a view that tilts with a fill behind a smaller fill, never a border:
+iOS draws the inside edge of a border jagged on a rotated view.
+`UIViewEdgeAntialiasing` smooths the outer edges.
+
 Snapshots pass through a queue that plays them in order. A later snapshot never
 cuts off a running animation, and the choreography after a trick fits within
 `TRICK_PAUSE_MS`.

@@ -1,12 +1,10 @@
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
-  withSequence,
   withSpring,
   withTiming,
   ZoomOut,
@@ -14,20 +12,12 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tableOrder } from "../../../src/client/table-order";
 import { findPlayer, ROUND_PAUSE_MS } from "../../../src/shared/game";
-import { colors, font, ink, seatColors } from "../theme";
+import { colors, ink, seatColors } from "../theme";
 import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
 import { Finale } from "./finale";
-import { createFx, type Fx } from "./fx";
-import {
-  canBid,
-  canPlay,
-  cardSize,
-  geometry,
-  placeCards,
-  type Geometry,
-  type Touch,
-} from "./layout";
+import { createFx } from "./fx";
+import { canBid, canPlay, cardSize, geometry, placeCards, type Touch } from "./layout";
 import { Prediction } from "./prediction";
 import type { Scene } from "./scene";
 import { Seat } from "./seat";
@@ -35,7 +25,6 @@ import { popIn } from "./pop";
 import { sprites } from "./sprites";
 import { useStable } from "./stable";
 
-const WOBBLE = { duration: 460, dampingRatio: 0.38 };
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
 
 function Chunk({
@@ -88,102 +77,6 @@ function Chunk({
   );
 }
 
-function Verdict({ g, lost }: { g: Geometry; lost: number }) {
-  const size = 150 * g.u;
-  return (
-    <Animated.View
-      entering={popIn(380)}
-      exiting={ZoomOut.duration(200)}
-      style={[
-        styles.abs,
-        styles.verdict,
-        { left: g.cx - size / 2, top: g.cy - size / 2, width: size, height: size },
-      ]}
-      pointerEvents="none"
-    >
-      <Image source={{ uri: lost ? sprites.socket : sprites.spark }} style={styles.fill} />
-      {lost > 0 && (
-        <Text style={[styles.verdictText, { fontSize: 58 * g.u }]} allowFontScaling={false}>
-          -{lost}
-        </Text>
-      )}
-    </Animated.View>
-  );
-}
-
-function Life({
-  x,
-  y,
-  size,
-  order,
-  breakAt,
-  fx,
-}: {
-  x: number;
-  y: number;
-  size: number;
-  order: number;
-  breakAt: number | null;
-  fx: Fx;
-}) {
-  const [alive, setAlive] = useState(true);
-  const pop = useSharedValue(1);
-
-  useEffect(() => {
-    if (breakAt === null) {
-      pop.set(
-        withDelay(
-          1100 + order * 120,
-          withSequence(withTiming(1.28, { duration: 120 }), withSpring(1, WOBBLE)),
-        ),
-      );
-      return;
-    }
-    const timer = setTimeout(() => {
-      fx.shatter(x, y, size / 24);
-      setAlive(false);
-      pop.set(withSequence(withTiming(1.5, { duration: 110 }), withSpring(1, WOBBLE)));
-    }, breakAt);
-    return () => clearTimeout(timer);
-  }, [x, y, size, order, breakAt, fx, pop]);
-
-  const grow = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
-  const box = size * 1.2;
-  return (
-    <Animated.View
-      entering={popIn(300 + order * 70)}
-      exiting={ZoomOut.duration(200)}
-      style={[styles.abs, { left: x - box / 2, top: y - box / 2, width: box, height: box }]}
-      pointerEvents="none"
-    >
-      <Animated.Image
-        source={{ uri: alive ? sprites.heart : sprites.socket }}
-        style={[styles.fill, grow]}
-      />
-    </Animated.View>
-  );
-}
-
-function Lives({ g, fx, lives, lost }: { g: Geometry; fx: Fx; lives: number; lost: number }) {
-  const total = lives + lost;
-  const size = Math.min(66 * g.u, (g.width - 48 * g.u) / (total * 1.16));
-  return (
-    <>
-      {Array.from({ length: total }, (_, index) => (
-        <Life
-          key={index}
-          x={g.cx + (index - (total - 1) / 2) * size * 1.16}
-          y={g.handTop + 84 * g.u}
-          size={size}
-          order={index}
-          breakAt={index < lives ? null : 1000 + (total - 1 - index) * 430}
-          fx={fx}
-        />
-      ))}
-    </>
-  );
-}
-
 export function Table({
   scene,
   onBid,
@@ -204,6 +97,10 @@ export function Table({
     () => geometry(width, height, top, bottom, players),
     [width, height, top, bottom, players],
   );
+  const tints = useMemo(
+    () => Array.from({ length: players }, (_, seat) => seatColors[seat % seatColors.length]),
+    [players],
+  );
   const order = tableOrder(game);
   const seats = order.seats;
   const [fx] = useState(createFx);
@@ -216,10 +113,12 @@ export function Table({
 
   const me = findPlayer(game, game.you);
   const playable = canPlay(scene) && !touch.pending && !touch.ace;
+  const [choice, setChoice] = useState<{ round: string; card: number } | null>(null);
+  const picked = choice && choice.round === round ? choice.card : null;
   const bidding = canBid(scene);
   const winnerSeat = seats.indexOf(game.lastWinner ?? "");
   const turnSeat = stage === "table" ? seats.indexOf(order.current ?? "") : -1;
-  const size = cardSize(g, game.count);
+  const size = cardSize(g);
 
   useEffect(() => {
     fx.turn.forEach((lamp, seat) => {
@@ -247,6 +146,7 @@ export function Table({
 
   const play = (card: number | null) => {
     if (!playable) return;
+    setChoice(null);
     if (card === null || card === 31) {
       update({ ace: true, held: null, out: false });
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -256,12 +156,19 @@ export function Table({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onPlay(card);
   };
-  const onTap = useStable(play);
+  const onTap = useStable((card: number | null) => {
+    if (card === null) {
+      play(card);
+      return;
+    }
+    Haptics.selectionAsync();
+    setChoice(picked === card ? null : { round, card });
+  });
   const onDrop = useStable(play);
   const onHold = useStable((card: number | null) => update({ held: card, out: false }));
   const onOut = useStable((out: boolean) => {
     update({ out });
-    Haptics.selectionAsync();
+    if (playable) Haptics.selectionAsync();
   });
   const onHurt = useStable((seat: number) => {
     if (seat !== 0) return;
@@ -279,9 +186,7 @@ export function Table({
     transform: [{ translateX: shakeX.value }, { translateY: shakeY.value }],
   }));
 
-  const tints = seats.map((_, seat) => seatColors[seat % seatColors.length]);
   const scored = stage === "result" || stage === "finale";
-  const mine = scored ? game.results.find((entry) => entry.id === game.you) : undefined;
   const hope = Math.round(
     (me?.hand ?? []).reduce<number>(
       (sum, card) => sum + (card === null ? 0 : card >= 31 ? 1 : card > 22 ? 0.4 : 0),
@@ -307,11 +212,11 @@ export function Table({
               key={id}
               seat={seat}
               spot={g.seats[seat]}
+              rail={g.rail}
               u={g.u}
               color={tints[seat]}
               fx={fx}
               name={player.name}
-              avatar={player.avatar}
               lives={player.lives}
               maxLives={game.startingLives}
               bid={stage === "deal" ? null : player.bid}
@@ -324,29 +229,42 @@ export function Table({
             />
           );
         })}
-        {placeCards(scene, g, touch).map((item, index) => (
-          <Card
-            key={`${round}:${item.key}`}
-            card={item.card}
-            width={size.width}
-            height={size.height}
-            pose={item.pose}
-            spawn={item.spawn}
-            seat={item.seat}
-            color={tints[item.seat]}
-            mode={item.mode}
-            fx={fx}
-            index={index}
-            touch={
-              item.mine && item.pose.kind !== "play"
-                ? { enabled: playable, line: g.handTop - 24 * g.u, onTap, onDrop, onHold, onOut }
-                : undefined
-            }
+        {bidding && (
+          <Prediction
+            key={at}
+            g={g}
+            count={game.count}
+            legal={game.legalBids}
+            initial={initial}
+            color={tints[0]}
+            onConfirm={onBid}
           />
-        ))}
-        {mine && me && stage === "result" && (
-          <Lives key={round} g={g} fx={fx} lives={me.lives} lost={mine.lost} />
         )}
+        {placeCards(scene, g, touch, picked).map((item) => {
+          const hand = item.mine && item.pose.kind !== "play";
+          return (
+            <Card
+              key={`${round}:${item.key}`}
+              card={item.card}
+              width={size.width}
+              height={size.height}
+              pose={item.pose}
+              spawn={item.spawn}
+              seat={item.seat}
+              color={tints[item.seat]}
+              mode={item.mode}
+              fx={fx}
+              hand={hand}
+              peek={!item.mine && item.pose.kind === "hand"}
+              ready={hand && playable}
+              line={g.floor - 226 * g.u}
+              onTap={onTap}
+              onDrop={onDrop}
+              onHold={onHold}
+              onOut={onOut}
+            />
+          );
+        })}
         <Sparks fx={fx} />
       </Animated.View>
       {playable && (
@@ -358,18 +276,6 @@ export function Table({
             styles.abs,
             { left: 0, top: g.buttonY - 20 * g.u, width: g.width, height: 40 * g.u },
           ]}
-        />
-      )}
-      {mine && stage === "result" && <Verdict g={g} lost={mine.lost} />}
-      {bidding && (
-        <Prediction
-          key={at}
-          g={g}
-          count={game.count}
-          legal={game.legalBids}
-          initial={initial}
-          color={tints[0]}
-          onConfirm={onBid}
         />
       )}
       {touch.ace && (
@@ -408,7 +314,6 @@ export function Table({
           g={g}
           fx={fx}
           name={champion.name}
-          avatar={champion.avatar}
           color={tints[Math.max(0, seats.indexOf(champion.id))]}
           mine={champion.id === game.you}
           onAgain={onAgain}
@@ -433,13 +338,4 @@ const styles = StyleSheet.create({
   chunk: { flex: 1, borderWidth: 5, borderColor: ink },
   press: { flex: 1, alignItems: "center", justifyContent: "center" },
   arrow: { width: "74%", height: "74%" },
-  verdict: { alignItems: "center", justifyContent: "center" },
-  verdictText: {
-    fontFamily: font,
-    color: colors.white,
-    textShadowColor: ink,
-    textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 0.01,
-    marginTop: -10,
-  },
 });

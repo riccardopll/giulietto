@@ -2,7 +2,6 @@ export const ink = "#120833";
 export const font = "LilitaOne_400Regular";
 
 export const colors = {
-  ink,
   night: "#150a3d",
   dusk: "#2a1378",
   violet: "#3d20ab",
@@ -11,7 +10,7 @@ export const colors = {
   glow: "#8a5cff",
   lilac: "#b9a6ff",
   white: "#ffffff",
-  paper: "#fffdf6",
+  paper: "#fffdf1",
   heart: "#ff3f7c",
   warn: "#ff3355",
   socket: "#24115f",

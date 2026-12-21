@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDemo, type DemoOptions } from "./demo";
+import { DevTools } from "./devtools";
 import { createSceneQueue, type Scene } from "./match/scene";
 import { Table } from "./match/table";
 import { colors } from "./theme";
@@ -15,7 +16,11 @@ function parse(url?: string | null): DemoOptions {
     const found = url?.match(new RegExp(`[?&]${name}=(\\d+)`));
     return found ? Number(found[1]) : undefined;
   };
-  return { round: pick("round"), lives: pick("lives") };
+  return {
+    round: pick("round"),
+    lives: pick("lives"),
+    players: pick("players"),
+  };
 }
 
 function Match({ options }: { options: DemoOptions }) {
@@ -66,6 +71,7 @@ export function App() {
         <StatusBar style="light" />
         <View style={styles.root}>
           {fonts && options && <Match key={JSON.stringify(options)} options={options} />}
+          {fonts && options && <DevTools options={options} onChange={setOptions} />}
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>

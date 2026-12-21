@@ -1,5 +1,13 @@
-import { Canvas, Group, Path, RadialGradient, Rect, vec } from "@shopify/react-native-skia";
-import { useMemo } from "react";
+import {
+  Canvas,
+  Group,
+  Path,
+  RadialGradient,
+  Rect,
+  usePathValue,
+  vec,
+} from "@shopify/react-native-skia";
+import { memo, useMemo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -9,8 +17,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import type { AvatarId } from "../../../src/shared/avatars";
-import { avatarImages } from "../assets";
 import { colors, font, ink, seatColors } from "../theme";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
@@ -29,30 +35,34 @@ const FLAKES = Array.from({ length: 44 }, (_, index) => ({
 
 function Confetti({ g, fx, tint }: { g: Geometry; fx: Fx; tint: number }) {
   const { clock } = fx;
-  const path = useDerivedValue(() => {
+  const { width, height } = g;
+  const flakes = useMemo(() => FLAKES.filter((flake) => flake.tint === tint), [tint]);
+  const path = usePathValue((shape) => {
+    "worklet";
     const time = clock.value;
-    let out = "";
-    for (const flake of FLAKES) {
-      if (flake.tint !== tint) continue;
-      const span = g.height + 60;
+    const span = height + 60;
+    for (const flake of flakes) {
       const y = ((flake.y * span + time * flake.speed) % span) - 30;
-      const x = flake.x * g.width + Math.sin(time * 1.4 + flake.y * 9) * flake.sway;
+      const x = flake.x * width + Math.sin(time * 1.4 + flake.y * 9) * flake.sway;
       const angle = time * flake.spin + flake.x * 6;
       const wide = flake.size * Math.cos(angle);
       const tall = flake.size * 0.55;
       const lean = Math.sin(angle) * 3;
-      out += `M${x - wide} ${y - tall + lean}L${x + wide} ${y - tall - lean}L${x + wide} ${y + tall - lean}L${x - wide} ${y + tall + lean}Z`;
+      shape
+        .moveTo(x - wide, y - tall + lean)
+        .lineTo(x + wide, y - tall - lean)
+        .lineTo(x + wide, y + tall - lean)
+        .lineTo(x - wide, y + tall + lean)
+        .close();
     }
-    return out;
   });
   return <Path path={path} color={seatColors[tint]} />;
 }
 
-export function Finale({
+export const Finale = memo(function Finale({
   g,
   fx,
   name,
-  avatar,
   color,
   mine,
   onAgain,
@@ -60,7 +70,6 @@ export function Finale({
   g: Geometry;
   fx: Fx;
   name: string;
-  avatar: AvatarId;
   color: string;
   mine: boolean;
   onAgain: () => void;
@@ -152,19 +161,18 @@ export function Finale({
               width: badge,
               height: badge,
               borderRadius: badge * 0.3,
-              backgroundColor: colors.white,
+              backgroundColor: colors.violet,
             },
           ]}
         >
           <Image
-            source={avatarImages[avatar]}
+            source={{ uri: sprites.avatar }}
             style={[styles.avatar, { borderRadius: badge * 0.2 }]}
           />
         </View>
       </Animated.View>
-      <Animated.Image
+      <Animated.View
         entering={popIn(420)}
-        source={{ uri: sprites.crown }}
         style={[
           styles.abs,
           {
@@ -172,10 +180,11 @@ export function Finale({
             top: middle - badge / 2 - 92 * g.u,
             width: 124 * g.u,
             height: 124 * g.u,
-            transform: [{ rotate: "-8deg" }],
           },
         ]}
-      />
+      >
+        <Image source={{ uri: sprites.crown }} style={styles.crown} />
+      </Animated.View>
       <Animated.View
         entering={popIn(560)}
         style={[styles.abs, styles.title, { top: middle + 150 * g.u }]}
@@ -193,7 +202,7 @@ export function Finale({
         entering={popIn(900)}
         style={[
           styles.abs,
-          { left: g.cx - wide / 2, top: g.buttonY + 40 * g.u, width: wide, height: tall },
+          { left: g.cx - wide / 2, top: g.buttonY + 50 * g.u, width: wide, height: tall },
         ]}
       >
         <View
@@ -220,7 +229,7 @@ export function Finale({
       </Animated.View>
     </Animated.View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   abs: { position: "absolute" },
@@ -228,6 +237,7 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", backgroundColor: ink },
   badge: { borderWidth: 7, borderColor: ink, padding: 6 },
   avatar: { flex: 1, width: "100%" },
+  crown: { flex: 1, width: "100%", transform: [{ rotate: "-8deg" }] },
   title: { left: 20, right: 20, alignItems: "center" },
   titleText: {
     fontFamily: font,

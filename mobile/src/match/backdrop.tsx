@@ -1,5 +1,4 @@
 import {
-  BlurMask,
   Canvas,
   Circle,
   DashPathEffect,
@@ -9,11 +8,17 @@ import {
   RadialGradient,
   Rect,
   Skia,
+  usePathValue,
   vec,
 } from "@shopify/react-native-skia";
-import { useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { StyleSheet } from "react-native";
-import { useDerivedValue, useFrameCallback, type SharedValue } from "react-native-reanimated";
+import {
+  useDerivedValue,
+  useFrameCallback,
+  type FrameInfo,
+  type SharedValue,
+} from "react-native-reanimated";
 import { colors, ink } from "../theme";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
@@ -51,57 +56,16 @@ function Arc({
     return `M${at(middle - span / 2)} A${g.radius} ${g.radius} 0 0 1 ${at(middle + span / 2)}`;
   }, [g, spot, seats]);
   const opacity = useDerivedValue(() => 0.55 + 0.45 * turn.value);
-  const width = useDerivedValue(() => 8 + turn.value * (4 + 2 * Math.sin(clock.value * 6)));
-  const halo = useDerivedValue(() => turn.value * (0.65 + 0.25 * Math.sin(clock.value * 6)));
+  const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(clock.value * 6)));
   return (
-    <>
-      <Path
-        path={path}
-        style="stroke"
-        strokeWidth={22}
-        strokeCap="round"
-        color={color}
-        opacity={halo}
-      >
-        <BlurMask blur={12} style="normal" />
-      </Path>
-      <Path
-        path={path}
-        style="stroke"
-        strokeWidth={width}
-        strokeCap="round"
-        color={color}
-        opacity={opacity}
-      />
-    </>
-  );
-}
-
-function Sun({
-  spot,
-  u,
-  color,
-  turn,
-  clock,
-}: {
-  spot: Geometry["seats"][number];
-  u: number;
-  color: string;
-  turn: SharedValue<number>;
-  clock: SharedValue<number>;
-}) {
-  const path = useMemo(() => star(12, 56 * u, 43 * u), [u]);
-  const transform = useDerivedValue(() => [
-    { translateX: spot.x },
-    { translateY: spot.y - turn.value * 4 },
-    { rotate: clock.value * 0.8 },
-    { scale: turn.value },
-  ]);
-  return (
-    <Group transform={transform}>
-      <Path path={path} color={ink} transform={[{ translateY: 5 }]} />
-      <Path path={path} color={color} />
-    </Group>
+    <Path
+      path={path}
+      style="stroke"
+      strokeWidth={width}
+      strokeCap="round"
+      color={color}
+      opacity={opacity}
+    />
   );
 }
 
@@ -173,12 +137,10 @@ function Win({
   g,
   color,
   progress,
-  clock,
 }: {
   g: Geometry;
   color: string;
   progress: SharedValue<number>;
-  clock: SharedValue<number>;
 }) {
   const fade = useDerivedValue(() => (progress.value >= 1 ? 0 : 1 - progress.value));
   const radius = useDerivedValue(() => g.radius + progress.value * 34 * g.u);
@@ -194,7 +156,7 @@ function Win({
     const half = 0.115 * shrink;
     let path = "";
     for (let index = 0; index < 14; index++) {
-      const angle = (index * Math.PI) / 7 + clock.value * 0.9;
+      const angle = (index * Math.PI) / 7 + p * 0.8;
       const reach = index % 2 ? far : near + (far - near) * 0.62;
       path += `M${Math.cos(angle - half) * near} ${Math.sin(angle - half) * near}L${Math.cos(angle) * reach} ${Math.sin(angle) * reach}L${Math.cos(angle + half) * near} ${Math.sin(angle + half) * near}Z`;
     }
@@ -219,11 +181,25 @@ function Win({
   );
 }
 
-export function Backdrop({ g, fx, tints }: { g: Geometry; fx: Fx; tints: string[] }) {
+export const Backdrop = memo(function Backdrop({
+  g,
+  fx,
+  tints,
+}: {
+  g: Geometry;
+  fx: Fx;
+  tints: string[];
+}) {
   const { clock } = fx;
-  useFrameCallback((frame) => {
-    clock.set(frame.timeSinceFirstFrame / 1000);
-  });
+  useFrameCallback(
+    useCallback(
+      (frame: FrameInfo) => {
+        "worklet";
+        clock.set(clock.get() + (frame.timeSincePreviousFrame ?? 0) / 1000);
+      },
+      [clock],
+    ),
+  );
 
   const rays = useMemo(() => {
     const reach = Math.hypot(g.width, g.height);
@@ -264,17 +240,23 @@ export function Backdrop({ g, fx, tints }: { g: Geometry; fx: Fx; tints: string[
     { rotate: Math.sin(clock.value * 0.4) * 0.2 },
     { scale: 1 + 0.04 * Math.sin(clock.value * 1.3) },
   ]);
-  const sparks = useDerivedValue(() => {
+  const { width, height } = g;
+  const sparks = usePathValue((path) => {
+    "worklet";
     const time = clock.value;
-    let path = "";
+    const span = height + 40;
     for (const mote of motes) {
-      const span = g.height + 40;
-      const y = g.height + 20 - ((mote.y * span + time * mote.speed) % span);
-      const x = mote.x * g.width + Math.sin(time * 0.5 + mote.phase) * 14;
+      const y = height + 20 - ((mote.y * span + time * mote.speed) % span);
+      const x = mote.x * width + Math.sin(time * 0.5 + mote.phase) * 14;
       const size = mote.size * (0.55 + 0.45 * Math.sin(time * 1.6 + mote.phase));
-      path += `M${x} ${y - size}Q${x} ${y} ${x + size} ${y}Q${x} ${y} ${x} ${y + size}Q${x} ${y} ${x - size} ${y}Q${x} ${y} ${x} ${y - size}Z`;
+      path
+        .moveTo(x, y - size)
+        .quadTo(x, y, x + size, y)
+        .quadTo(x, y, x, y + size)
+        .quadTo(x, y, x - size, y)
+        .quadTo(x, y, x, y - size)
+        .close();
     }
-    return path;
   });
   const thump = useDerivedValue(() => [{ scale: 1 + 0.018 * fx.thump.value }]);
   const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(clock.value * 1.1) + 0.3 * fx.hot.value);
@@ -297,32 +279,41 @@ export function Backdrop({ g, fx, tints }: { g: Geometry; fx: Fx; tints: string[
           positions={[0, 0.34, 0.6, 1]}
         />
       </Rect>
-      <Circle
-        cx={g.width * 0.02}
-        cy={g.height * 0.7}
-        r={g.width * 0.42}
-        color="#ff3f9d"
-        opacity={0.2}
-      >
-        <BlurMask blur={90} style="normal" />
+      <Circle cx={g.width * 0.02} cy={g.height * 0.7} r={g.width * 0.9}>
+        <RadialGradient
+          c={vec(g.width * 0.02, g.height * 0.7)}
+          r={g.width * 0.9}
+          colors={["rgba(255,63,157,0.2)", "rgba(255,63,157,0.13)", "rgba(255,63,157,0)"]}
+          positions={[0, 0.42, 1]}
+        />
       </Circle>
-      <Circle cx={g.width} cy={g.height * 0.1} r={g.width * 0.45} color="#2aa8ff" opacity={0.2}>
-        <BlurMask blur={90} style="normal" />
+      <Circle cx={g.width} cy={g.height * 0.1} r={g.width * 0.93}>
+        <RadialGradient
+          c={vec(g.width, g.height * 0.1)}
+          r={g.width * 0.93}
+          colors={["rgba(42,168,255,0.2)", "rgba(42,168,255,0.13)", "rgba(42,168,255,0)"]}
+          positions={[0, 0.42, 1]}
+        />
       </Circle>
       <Group transform={spin}>
         <Path path={rays} color="rgba(255,255,255,0.045)" />
       </Group>
       <Path path={sparks} color={colors.lilac} opacity={0.6} />
-      <Rect x={0} y={g.handTop - 60} width={g.width} height={g.height - g.handTop + 60}>
+      <Rect x={0} y={g.floor - 262 * g.u} width={g.width} height={g.height}>
         <LinearGradient
-          start={vec(0, g.handTop - 60)}
+          start={vec(0, g.floor - 262 * g.u)}
           end={vec(0, g.height)}
           colors={["rgba(18,8,51,0)", "rgba(18,8,51,0.85)"]}
         />
       </Rect>
       <Group origin={centre} transform={thump}>
-        <Circle c={centre} r={g.radius + 34 * g.u} color={colors.glow} opacity={halo}>
-          <BlurMask blur={38} style="normal" />
+        <Circle c={centre} r={g.radius + 110 * g.u} opacity={halo}>
+          <RadialGradient
+            c={centre}
+            r={g.radius + 110 * g.u}
+            colors={[colors.glow, colors.glow, "rgba(138,92,255,0.4)", "rgba(138,92,255,0)"]}
+            positions={[0, g.radius / (g.radius + 110 * g.u), 0.82, 1]}
+          />
         </Circle>
         <Circle cx={g.cx} cy={g.cy + 12 * g.u} r={g.radius + 11 * g.u} color={ink} />
         <Circle c={centre} r={g.radius + 11 * g.u} color={ink} />
@@ -389,17 +380,7 @@ export function Backdrop({ g, fx, tints }: { g: Geometry; fx: Fx; tints: string[
         />
       </Group>
       {g.seats.map((_, seat) => (
-        <Win key={seat} g={g} color={tints[seat]} progress={fx.win[seat]} clock={clock} />
-      ))}
-      {g.seats.map((spot, seat) => (
-        <Sun
-          key={seat}
-          spot={spot}
-          u={g.u}
-          color={tints[seat]}
-          turn={fx.turn[seat]}
-          clock={clock}
-        />
+        <Win key={seat} g={g} color={tints[seat]} progress={fx.win[seat]} />
       ))}
       {g.seats.map((_, seat) => (
         <Trail key={seat} slot={fx.trail[seat]} color={tints[seat]} width={g.trickW * 0.42} />
@@ -409,7 +390,7 @@ export function Backdrop({ g, fx, tints }: { g: Geometry; fx: Fx; tints: string[
       ))}
     </Canvas>
   );
-}
+});
 
 const PIECES = Array.from({ length: 9 }, (_, index) => ({
   angle: -Math.PI / 2 + (index - 4) * 0.42 + ((index * 7) % 3) * 0.1,
@@ -458,7 +439,7 @@ function Shards({ slot }: { slot: Fx["shards"][number] }) {
   );
 }
 
-export function Sparks({ fx }: { fx: Fx }) {
+export const Sparks = memo(function Sparks({ fx }: { fx: Fx }) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
       {fx.shards.map((slot, index) => (
@@ -466,4 +447,4 @@ export function Sparks({ fx }: { fx: Fx }) {
       ))}
     </Canvas>
   );
-}
+});

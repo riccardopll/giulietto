@@ -14,7 +14,6 @@ const HEART =
 const SPARK = "M50 2 C54 32 68 46 98 50 C68 54 54 68 50 98 C46 68 32 54 2 50 C32 46 46 32 50 2 Z";
 const CROWN = "M10 84 L4 26 L28 48 L50 8 L72 48 L96 26 L90 84 Z";
 const ARROW = "M50 6 L94 52 L68 52 L68 94 L32 94 L32 52 L6 52 Z";
-const CHECK = "M22 54 L43 75 L80 28";
 const CROSS = "M26 26 L74 74 M74 26 L26 74";
 
 function fill(color: string) {
@@ -92,6 +91,26 @@ function stroked(svg: string, color: string) {
   });
 }
 
+function star(points: number, outer: number, inner: number) {
+  let shape = "";
+  for (let index = 0; index < points * 2; index++) {
+    const angle = (index * Math.PI) / points;
+    const radius = index % 2 ? inner : outer;
+    shape += `${index ? "L" : "M"}${(Math.cos(angle) * radius).toFixed(1)} ${(Math.sin(angle) * radius).toFixed(1)}`;
+  }
+  return `${shape}Z`;
+}
+
+function sun(color: string) {
+  return sprite(360, 360, (canvas) => {
+    canvas.scale(3, 3);
+    canvas.translate(60, 60);
+    const shape = path(star(12, 56, 44));
+    canvas.drawPath(shape, fill(color));
+    canvas.drawPath(shape, line(ink, 4.5));
+  });
+}
+
 function back() {
   return sprite(450, 720, (canvas) => {
     canvas.scale(1.5, 1.5);
@@ -130,6 +149,17 @@ function back() {
   });
 }
 
+function bust() {
+  return sprite(300, 300, (canvas) => {
+    canvas.scale(3, 3);
+    const body = path("M11 112 C11 80 27 65 50 65 C73 65 89 80 89 112 Z");
+    canvas.drawPath(body, line(ink, 7));
+    canvas.drawPath(body, fill(colors.paper));
+    canvas.drawCircle(50, 39, 19, line(ink, 7));
+    canvas.drawCircle(50, 39, 19, fill(colors.paper));
+  });
+}
+
 function crown() {
   return icon((canvas) => {
     chunky(canvas, path(CROWN), seatColors[0]);
@@ -149,12 +179,13 @@ function crown() {
 
 export const sprites = {
   back: back(),
+  avatar: bust(),
   heart: heart(colors.heart, true),
   socket: heart(colors.socket, false),
-  spark: icon((canvas) => chunky(canvas, path(SPARK), seatColors[0])),
   crown: crown(),
+  suns: Object.fromEntries(seatColors.map((color) => [color, sun(color)])),
+  sunShade: sun(ink),
   high: arrow(seatColors[0], false),
   low: arrow(seatColors[2], true),
-  check: stroked(CHECK, colors.white),
   cross: stroked(CROSS, colors.warn),
 };

@@ -1,6 +1,5 @@
 import { getRandomValues, randomUUID } from "expo-crypto";
 import { advancePreview } from "../../src/client/preview/games";
-import { avatars } from "../../src/shared/avatars";
 import type { Bot } from "../../src/shared/bot";
 import {
   AUTO_PLAY_MS,
@@ -20,14 +19,15 @@ import {
 
 globalThis.crypto ??= { getRandomValues, randomUUID } as Crypto;
 
-const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo"];
+const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo", "Benvolio", "Paride"];
 const LATENCY_MS = 140;
 
-export type DemoOptions = { round?: number; lives?: number };
+export const DEFAULT_PLAYERS = 4;
+export type DemoOptions = { round?: number; lives?: number; players?: number };
 
 const bot: Bot = (game) => {
   const me = findPlayer(game, game.you)!;
-  const hand = me.hand as number[];
+  const hand = me.hand.filter((card) => card !== null);
   if (game.phase === "bidding") {
     const hope = Math.round(
       hand.reduce((sum, card) => sum + (card >= 31 ? 1 : card > 22 ? 0.4 : 0), 0),
@@ -42,11 +42,11 @@ const bot: Bot = (game) => {
   const hungry = me.taken < (me.bid ?? 0);
   const sorted = [...hand].sort((a, b) => a - b);
   const card =
-    Math.random() < 0.2
+    (Math.random() < 0.2
       ? hand[Math.floor(Math.random() * hand.length)]
       : hungry
         ? sorted[sorted.length - 1]
-        : sorted[0];
+        : sorted[0]) ?? 31;
   return {
     action: "play",
     card,
@@ -101,10 +101,10 @@ export function createDemo(emit: (game: GameView) => void, options: DemoOptions 
     start() {
       clearTimeout(timer);
       const now = Date.now();
-      const seats = NAMES.map((name, index) => ({
-        ...makePlayer(`demo-${index}`, name, now),
-        avatar: avatars[index],
-      }));
+      const count = Math.max(2, Math.min(NAMES.length, options.players ?? DEFAULT_PLAYERS));
+      const seats = NAMES.slice(0, count).map((name, index) =>
+        makePlayer(`demo-${index}`, name, now),
+      );
       const round = 6 + Math.max(1, Math.min(6, options.round ?? 1));
       const first = (seats.length + 1 - ((round - 1) % seats.length)) % seats.length;
       game = makeGame("DEMO", seats[0], false);

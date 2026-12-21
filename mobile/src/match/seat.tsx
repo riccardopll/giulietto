@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
+  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,8 +12,6 @@ import Animated, {
   withTiming,
   ZoomOut,
 } from "react-native-reanimated";
-import type { AvatarId } from "../../../src/shared/avatars";
-import { avatarImages } from "../assets";
 import { colors, font, ink } from "../theme";
 import type { Fx } from "./fx";
 import type { SeatSpot } from "./layout";
@@ -20,16 +19,19 @@ import { popIn } from "./pop";
 import { sprites } from "./sprites";
 
 const WOBBLE = { duration: 460, dampingRatio: 0.38 };
+const QUICK = { duration: 160 };
+const POP_IN = { duration: 380, easing: Easing.out(Easing.back(2.4)) };
+const FLIGHT = { duration: 560, dampingRatio: 0.74 };
 const TILT = [-4, 5, -5, 4, -3, 4];
 
 type Props = {
   seat: number;
   spot: SeatSpot;
+  rail: { x: number; y: number };
   u: number;
   color: string;
   fx: Fx;
   name: string;
-  avatar: AvatarId;
   lives: number;
   maxLives: number;
   bid: number | null;
@@ -41,10 +43,14 @@ type Props = {
   onHurt: (seat: number) => void;
 };
 
-function heartAt(index: number, side: boolean, lives: number, heart: number, half: number) {
-  return side
-    ? { x: (index - (lives - 1) / 2) * heart * 1.08, y: -half - heart * 0.62 }
-    : { x: -half - heart * 0.72 - index * heart * 1.08, y: 0 };
+const HEARTS = 3;
+const RIM = Array.from({ length: 16 }, (_, index) => ({
+  x: Math.cos((index * Math.PI) / 8),
+  y: Math.sin((index * Math.PI) / 8),
+}));
+
+function heartAt(index: number, slots: number, heart: number, y: number) {
+  return { x: (index - (slots - 1) / 2) * heart * 1.08, y };
 }
 
 function Heart({ alive, size, x, y }: { alive: boolean; size: number; x: number; y: number }) {
@@ -72,6 +78,58 @@ function Heart({ alive, size, x, y }: { alive: boolean; size: number; x: number;
   );
 }
 
+function Count({ lives, size, x, y }: { lives: number; size: number; x: number; y: number }) {
+  const pop = useSharedValue(1);
+  const was = useRef(lives);
+
+  useEffect(() => {
+    if (was.current === lives) return;
+    was.current = lives;
+    pop.set(withSequence(withTiming(1.45, { duration: 110 }), withSpring(1, WOBBLE)));
+  }, [lives, pop]);
+
+  const box = size * 1.2;
+  const rim = size * 0.1;
+  const type = { fontSize: size * 1.15 };
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  return (
+    <Animated.View
+      style={[
+        styles.abs,
+        styles.count,
+        { left: x - size * 1.68, top: y - box / 2, width: size * 3.36, height: box },
+        grow,
+      ]}
+    >
+      <View style={{ marginHorizontal: rim }}>
+        <Text
+          style={[styles.countRim, type, { transform: [{ translateY: rim + size * 0.08 }] }]}
+          allowFontScaling={false}
+        >
+          {lives}
+        </Text>
+        {RIM.map((at, index) => (
+          <Text
+            key={index}
+            style={[
+              styles.countRim,
+              type,
+              { transform: [{ translateX: at.x * rim }, { translateY: at.y * rim }] },
+            ]}
+            allowFontScaling={false}
+          >
+            {lives}
+          </Text>
+        ))}
+        <Text style={[styles.countText, type]} allowFontScaling={false}>
+          {lives}
+        </Text>
+      </View>
+      <Image source={{ uri: sprites.heart }} style={{ width: box, height: box }} />
+    </Animated.View>
+  );
+}
+
 function Pip({
   state,
   size,
@@ -80,6 +138,7 @@ function Pip({
   color,
   order,
   zero,
+  from,
 }: {
   state: "open" | "full" | "over";
   size: number;
@@ -88,9 +147,17 @@ function Pip({
   color: string;
   order: number;
   zero: boolean;
+  from: number;
 }) {
   const pop = useSharedValue(1);
+  const born = useSharedValue(0);
+  const slide = useSharedValue(from);
   const was = useRef(state);
+
+  useEffect(() => {
+    born.set(withDelay(order * 70, withTiming(1, POP_IN)));
+    slide.set(withDelay(order * 70, withSpring(0, FLIGHT)));
+  }, [order, born, slide]);
 
   useEffect(() => {
     if (was.current === state) return;
@@ -98,33 +165,38 @@ function Pip({
     pop.set(withSequence(withTiming(1.9, { duration: 110 }), withSpring(1, WOBBLE)));
   }, [state, pop]);
 
+  const arrive = useAnimatedStyle(() => ({
+    transform: [{ translateX: slide.value }, { scale: born.value }],
+  }));
   const grow = useAnimatedStyle(() => ({
     transform: [{ scale: pop.value }, { rotate: state === "over" ? "45deg" : "0deg" }],
   }));
   const over = state === "over";
   const rim = Math.max(2.5, size * 0.17);
+  const round = over ? size * 0.22 : size / 2;
   return (
     <Animated.View
-      entering={popIn(order * 70)}
       exiting={ZoomOut.duration(160)}
       style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
-      <Animated.View
-        style={[
-          styles.pip,
-          {
-            borderRadius: over ? size * 0.22 : size / 2,
-            borderWidth: rim,
-            backgroundColor: over ? colors.warn : state === "full" ? color : colors.socket,
-          },
-          grow,
-        ]}
-      >
-        {state === "open" && (
-          <View style={[styles.hollow, { borderRadius: size / 2, borderColor: color }]} />
-        )}
-        {state === "full" && <View style={styles.glint} />}
-        {zero && <View style={[styles.slash, { backgroundColor: color }]} />}
+      <Animated.View style={[styles.fill, arrive]}>
+        <Animated.View style={[styles.pip, { borderRadius: round, padding: rim }, grow]}>
+          <View
+            style={[
+              styles.pipFill,
+              {
+                borderRadius: round - rim,
+                backgroundColor: over ? colors.warn : state === "full" ? color : colors.socket,
+              },
+            ]}
+          >
+            {state === "open" && (
+              <View style={[styles.hollow, { borderRadius: size / 2, borderColor: color }]} />
+            )}
+            {state === "full" && <View style={styles.glint} />}
+            {zero && <View style={[styles.slash, { backgroundColor: color }]} />}
+          </View>
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );
@@ -173,14 +245,49 @@ function Dot({ index, color, size }: { index: number; color: string; size: numbe
   );
 }
 
-export function Seat({
+function Loss({ lost, u }: { lost: number; u: number }) {
+  const rim = 3.4 * u;
+  const size = { fontSize: 42 * u };
+  return (
+    <Animated.View
+      entering={popIn()}
+      exiting={ZoomOut.duration(160)}
+      style={[styles.fill, styles.call]}
+    >
+      <View style={[styles.fill, styles.call, { transform: [{ translateY: rim + 2.5 * u }] }]}>
+        <Text style={[styles.callText, size]} allowFontScaling={false}>
+          -{lost}
+        </Text>
+      </View>
+      {RIM.map((at, index) => (
+        <View
+          key={index}
+          style={[
+            styles.fill,
+            styles.call,
+            { transform: [{ translateX: at.x * rim }, { translateY: at.y * rim }] },
+          ]}
+        >
+          <Text style={[styles.callText, size]} allowFontScaling={false}>
+            -{lost}
+          </Text>
+        </View>
+      ))}
+      <Text style={[styles.lossText, size]} allowFontScaling={false}>
+        -{lost}
+      </Text>
+    </Animated.View>
+  );
+}
+
+export const Seat = memo(function Seat({
   seat,
   spot,
+  rail,
   u,
   color,
   fx,
   name,
-  avatar,
   lives,
   maxLives,
   bid,
@@ -192,27 +299,40 @@ export function Seat({
   onHurt,
 }: Props) {
   const me = spot.kind === "me";
-  const side = spot.kind === "side";
   const badge = (me ? 62 : 66) * u;
-  const heart = (me ? 30 : side ? Math.min(21, 68 / maxLives) : 23) * u;
-  const pip = (me ? 21 : 16) * u;
+  const heart = (me ? 30 : 21) * u;
+  const slots = Math.min(maxLives, HEARTS);
+  const marks = bid === null ? 0 : Math.max(bid, taken, 1);
+  const pip = (me ? 20 : 16) * u;
   const half = badge / 2;
+  const near = half + 3 * u;
+  const level = me ? 0 : -near - heart / 2;
+  const ray = 52.6 * u;
 
   const [shown, setShown] = useState(lives);
   const [bidPop, setBidPop] = useState<number | null>(null);
   const [stamp, setStamp] = useState(false);
+  const [early, setEarly] = useState(bid !== null);
   const dropping = useRef(false);
+  const out = lives === 0 && shown === 0;
+  const homeX = me ? rail.x : spot.x;
+  const homeY = me ? rail.y : spot.y;
   const lastBid = useRef(bid);
 
   const active = useSharedValue(0);
-  const bob = useSharedValue(0);
   const punch = useSharedValue(0);
   const shake = useSharedValue(0);
   const fall = useSharedValue(0);
+  const veil = useSharedValue(0);
+  const tick = useSharedValue(0);
   const bump = fx.bump[seat];
+  const glow = fx.turn[seat];
+  const clock = fx.clock;
 
-  const heartSpot = (index: number) => heartAt(index, side, maxLives, heart, half);
+  const heartSpot = (index: number) => heartAt(index, slots, heart, level);
+  const middle = heartAt(1, HEARTS, heart, level);
   if (lives > shown) setShown(lives);
+  if (early && bid === null) setEarly(false);
   if (lost === null && stamp) setStamp(false);
 
   useEffect(() => {
@@ -223,8 +343,9 @@ export function Seat({
     const wait = dropping.current ? 430 : lost === null ? 0 : 1000;
     dropping.current = true;
     const timer = setTimeout(() => {
-      const at = heartAt(shown - 1, side, maxLives, heart, half);
-      fx.shatter(spot.x + at.x, spot.y + at.y, heart / 22);
+      const many = shown > HEARTS;
+      const at = heartAt(many ? 1 : shown - 1, many ? HEARTS : slots, heart, level);
+      fx.shatter(homeX + at.x + (many ? heart * 0.45 : 0), homeY + at.y, heart / 22);
       shake.set(
         withSequence(
           withTiming(1, { duration: 40 }),
@@ -238,17 +359,11 @@ export function Seat({
       setShown(shown - 1);
     }, wait);
     return () => clearTimeout(timer);
-  }, [lives, shown, lost, side, maxLives, heart, half, spot.x, spot.y, seat, fx, onHurt, shake]);
+  }, [lives, shown, lost, slots, heart, level, homeX, homeY, seat, fx, onHurt, shake]);
 
   useEffect(() => {
     active.set(withSpring(turn ? 1 : 0, { duration: 380, dampingRatio: 0.5 }));
   }, [turn, active]);
-
-  useEffect(() => {
-    bob.set(
-      withRepeat(withTiming(1, { duration: 520, easing: Easing.inOut(Easing.sin) }), -1, true),
-    );
-  }, [bob]);
 
   useEffect(() => {
     if (!won) return;
@@ -260,23 +375,31 @@ export function Seat({
     lastBid.current = bid;
     if (before !== null || bid === null || me) return;
     setBidPop(bid);
-    const timer = setTimeout(() => setBidPop(null), 900);
+    tick.set(withSequence(withTiming(1, { duration: 110 }), withSpring(0, WOBBLE)));
+  }, [bid, me, tick]);
+
+  useEffect(() => {
+    if (bidPop === null) return;
+    const timer = setTimeout(() => setBidPop(null), 2900);
     return () => clearTimeout(timer);
-  }, [bid, me]);
+  }, [bidPop]);
+
+  const hurt = stamp && lost !== null && lost > 0;
+  const veiled = bidPop !== null || hurt;
+  useEffect(() => {
+    veil.set(withDelay(veiled ? 0 : 120, withTiming(veiled ? 1 : 0, QUICK)));
+  }, [veiled, veil]);
 
   useEffect(() => {
     if (lost === null) return;
     const timer = setTimeout(() => {
       setStamp(true);
-      if (lost === 0) {
-        fx.land(seat, spot.x, spot.y);
+      if (lost > 0)
         punch.set(withSequence(withTiming(1, { duration: 110 }), withSpring(0, WOBBLE)));
-      }
     }, 380);
     return () => clearTimeout(timer);
-  }, [lost, seat, spot.x, spot.y, fx, punch]);
+  }, [lost, punch]);
 
-  const out = lives === 0 && shown === 0;
   useEffect(() => {
     fall.set(withSpring(out ? 1 : 0, { duration: 500, dampingRatio: 0.55 }));
   }, [out, fall]);
@@ -284,7 +407,7 @@ export function Seat({
   const root = useAnimatedStyle(() => ({
     transform: [
       { translateX: shake.value * 7 },
-      { translateY: -active.value * (3 + bob.value * 6) + fall.value * 4 },
+      { translateY: -active.value * 3 + fall.value * 4 },
       { rotate: `${shake.value * 5 + punch.value * -8 + fall.value * 9}deg` },
       {
         scale:
@@ -296,160 +419,182 @@ export function Seat({
     ],
   }));
 
+  const rattle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * 7 }] }));
+
+  const burst = useAnimatedStyle(() => {
+    const size = glow.value;
+    const live = size > 0.01;
+    return {
+      opacity: live ? 1 : 0,
+      transform: [{ rotate: `${live ? clock.value * 0.8 : 0}rad` }, { scale: live ? size : 0.01 }],
+    };
+  });
+  const portrait = useAnimatedStyle(() => ({
+    opacity: (out ? 0.35 : 1) * (1 - veil.value),
+    transform: [{ scale: 1 - 0.3 * veil.value }],
+  }));
+  const wobble = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${tick.value * -16}deg` }, { scale: 1 + 0.2 * tick.value }],
+  }));
+
   const pips: ("open" | "full" | "over")[] =
-    bid === null
+    bid === null || out
       ? []
-      : Array.from({ length: Math.max(bid, taken, 1) }, (_, index) =>
+      : Array.from({ length: marks }, (_, index) =>
           index < bid ? (index < taken ? "full" : "open") : index < taken ? "over" : "open",
         );
+  const span = shown > HEARTS ? heart * 1.05 : ((slots - 1) * 0.54 + 0.6) * heart;
   const pipSpot = (index: number) => {
-    if (!side) return { x: half + pip * 0.95 + index * pip * 1.2, y: 0 };
+    if (me) return { x: span + 7 * u + pip / 2 + index * pip * 1.2, y: 0 };
     const row = Math.floor(index / 3);
+    const column = index % 3;
     const inRow = Math.min(3, pips.length - row * 3);
     return {
-      x: ((index % 3) - (inRow - 1) / 2) * pip * 1.2,
-      y: half + pip * 1.5 + row * pip * 1.2,
+      x: (column - (inRow - 1) / 2) * pip * 1.2,
+      y: -near - heart - 3 * u - pip / 2 - row * pip * 1.2,
     };
   };
-  const dots = side ? { x: -pip * 1.3, y: half + pip * 1.5 } : { x: half + pip * 0.5, y: 0 };
-
-  return (
-    <Animated.View style={[styles.abs, { left: spot.x, top: spot.y }, root]} pointerEvents="none">
-      <View
-        style={[
-          styles.abs,
-          styles.badgeShadow,
-          { left: -half, top: -half + 6 * u, width: badge, height: badge },
-          { borderRadius: badge * 0.3, transform: [{ rotate: `${TILT[seat]}deg` }] },
-        ]}
-      />
-      <View
-        style={[
-          styles.abs,
-          styles.badge,
-          { left: -half, top: -half, width: badge, height: badge, backgroundColor: color },
-          { borderRadius: badge * 0.3, transform: [{ rotate: `${TILT[seat]}deg` }] },
-        ]}
-      >
-        <Image
-          source={avatarImages[avatar]}
-          style={[styles.avatar, { borderRadius: badge * 0.2, opacity: out ? 0.35 : 1 }]}
-        />
-        {out && (
-          <Animated.Image entering={popIn()} source={{ uri: sprites.cross }} style={styles.cross} />
-        )}
-      </View>
-      {!me && (
-        <View
-          style={[
-            styles.abs,
-            styles.plateBox,
-            { left: -badge * 0.75, top: half - 9 * u, width: badge * 1.5 },
-          ]}
-        >
-          <View style={[styles.plate, { borderColor: color }]}>
-            <Text
-              style={[styles.name, { fontSize: 12.5 * u }]}
-              numberOfLines={1}
-              allowFontScaling={false}
-            >
-              {name}
-            </Text>
-          </View>
-        </View>
-      )}
-      {Array.from({ length: maxLives }, (_, index) => (
-        <Heart key={index} alive={index < shown} size={heart} {...heartSpot(index)} />
-      ))}
-      {pips.map((state, index) => (
-        <Pip
-          key={index}
-          state={state}
-          size={pip}
-          color={color}
-          order={index}
-          zero={bid === 0 && index === 0 && state === "open"}
-          {...pipSpot(index)}
-        />
-      ))}
-      {thinking && bid === null && <Dots {...dots} color={color} size={pip * 0.62} />}
-      {bidPop !== null && (
-        <Animated.View
-          entering={popIn()}
-          exiting={ZoomOut.duration(180)}
-          style={[
-            styles.abs,
-            styles.token,
-            {
-              left: -spot.dx * 74 * u - 29 * u,
-              top: -spot.dy * 74 * u - 29 * u,
-              width: 58 * u,
-              height: 58 * u,
-              borderRadius: 29 * u,
-              backgroundColor: color,
-            },
-          ]}
-        >
-          <Text style={[styles.tokenText, { fontSize: 38 * u }]} allowFontScaling={false}>
-            {bidPop}
-          </Text>
-        </Animated.View>
-      )}
-      {stamp && lost === 0 && (
-        <Animated.Image
-          entering={popIn()}
-          exiting={ZoomOut.duration(160)}
-          source={{ uri: sprites.spark }}
-          style={[
-            styles.abs,
-            { left: half - 22 * u, top: -half - 26 * u, width: 50 * u, height: 50 * u },
-          ]}
-        />
-      )}
-      {stamp && lost !== null && lost > 0 && (
-        <Animated.View
-          entering={popIn()}
-          exiting={ZoomOut.duration(160)}
-          style={[
-            styles.abs,
-            styles.token,
-            styles.minus,
-            {
-              left: half - 20 * u,
-              top: -half - 22 * u,
-              width: 44 * u,
-              height: 44 * u,
-              borderRadius: 22 * u,
-            },
-          ]}
-        >
-          <Text style={[styles.minusText, { fontSize: 24 * u }]} allowFontScaling={false}>
-            -{lost}
-          </Text>
-        </Animated.View>
+  const dots = { x: -pip * 1.3, y: pipSpot(0).y };
+  const flown = me && !early ? Math.max(bid ?? 0, 1) : 0;
+  const hearts = !out && (
+    <Animated.View exiting={FadeOut.delay(520).duration(220)} style={styles.abs}>
+      {shown > HEARTS ? (
+        <Count lives={shown} size={heart} {...middle} />
+      ) : (
+        Array.from({ length: slots }, (_, index) => (
+          <Heart key={index} alive={index < shown} size={heart} {...heartSpot(index)} />
+        ))
       )}
     </Animated.View>
   );
-}
+  const markers = pips.map((state, index) => {
+    const at = pipSpot(index);
+    return (
+      <Pip
+        key={index}
+        state={state}
+        size={pip}
+        color={color}
+        order={index}
+        zero={bid === 0 && index === 0 && state === "open"}
+        from={index < flown ? spot.x - rail.x - at.x : 0}
+        {...at}
+      />
+    );
+  });
+
+  return (
+    <>
+      {me && (
+        <Animated.View
+          style={[styles.abs, { left: rail.x, top: rail.y }, rattle]}
+          pointerEvents="none"
+        >
+          {hearts}
+          {markers}
+        </Animated.View>
+      )}
+      <Animated.View style={[styles.abs, { left: spot.x, top: spot.y }, root]} pointerEvents="none">
+        {!me && hearts}
+        {!me && markers}
+        {thinking && bid === null && <Dots {...dots} color={color} size={pip * 0.62} />}
+        <Animated.Image
+          source={{ uri: sprites.sunShade }}
+          style={[
+            styles.abs,
+            { left: -ray, top: -ray + 5.3 * u, width: ray * 2, height: ray * 2 },
+            burst,
+          ]}
+        />
+        <Animated.Image
+          source={{ uri: sprites.suns[color] }}
+          style={[styles.abs, { left: -ray, top: -ray, width: ray * 2, height: ray * 2 }, burst]}
+        />
+        <View
+          style={[
+            styles.abs,
+            styles.badgeShadow,
+            { left: -half, top: -half + 6 * u, width: badge, height: badge },
+            { borderRadius: badge * 0.3, transform: [{ rotate: `${TILT[seat]}deg` }] },
+          ]}
+        />
+        <View
+          style={[
+            styles.abs,
+            styles.badge,
+            { left: -half, top: -half, width: badge, height: badge },
+            { borderRadius: badge * 0.3, transform: [{ rotate: `${TILT[seat]}deg` }] },
+          ]}
+        >
+          <View style={[styles.face, { borderRadius: badge * 0.3 - 4, backgroundColor: color }]}>
+            <Animated.Image
+              source={{ uri: sprites.avatar }}
+              style={[styles.avatar, { borderRadius: badge * 0.2 }, portrait]}
+            />
+            {bidPop !== null && (
+              <Animated.View
+                entering={popIn()}
+                exiting={ZoomOut.duration(180)}
+                style={[styles.fill, styles.call]}
+              >
+                <Animated.Text
+                  style={[styles.callText, { fontSize: 46 * u }, wobble]}
+                  allowFontScaling={false}
+                >
+                  {bidPop}
+                </Animated.Text>
+              </Animated.View>
+            )}
+            {hurt && <Loss lost={lost} u={u} />}
+            {out && !hurt && (
+              <Animated.Image
+                entering={popIn()}
+                source={{ uri: sprites.cross }}
+                style={styles.cross}
+              />
+            )}
+          </View>
+        </View>
+        {!me && (
+          <View
+            style={[
+              styles.abs,
+              styles.plateBox,
+              { left: -badge * 0.75, top: half - 9 * u, width: badge * 1.5 },
+            ]}
+          >
+            <View style={[styles.plate, { backgroundColor: color }]}>
+              <View style={styles.plateFill}>
+                <Text
+                  style={[styles.name, { fontSize: 12.5 * u }]}
+                  numberOfLines={1}
+                  allowFontScaling={false}
+                >
+                  {name}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+      </Animated.View>
+    </>
+  );
+});
 
 const styles = StyleSheet.create({
   abs: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
   badgeShadow: { backgroundColor: ink },
-  badge: { borderWidth: 4, borderColor: ink, padding: 3 },
+  badge: { padding: 4, backgroundColor: ink },
+  face: { flex: 1, padding: 3 },
   avatar: { flex: 1, width: "100%" },
   cross: { position: "absolute", left: "8%", top: "8%", width: "84%", height: "84%" },
   plateBox: { alignItems: "center", transform: [{ rotate: "-3deg" }] },
-  plate: {
-    alignSelf: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 1.5,
-    borderRadius: 9,
-    borderWidth: 2,
-    backgroundColor: ink,
-  },
+  plate: { alignSelf: "center", padding: 2, borderRadius: 9 },
+  plateFill: { paddingHorizontal: 8, paddingVertical: 1.5, borderRadius: 7, backgroundColor: ink },
   name: { fontFamily: font, color: colors.white },
-  pip: { flex: 1, borderColor: ink, alignItems: "center", justifyContent: "center" },
+  pip: { flex: 1, backgroundColor: ink },
+  pipFill: { flex: 1, alignItems: "center", justifyContent: "center" },
   hollow: { width: "100%", height: "100%", borderWidth: 2.5 },
   glint: {
     position: "absolute",
@@ -461,19 +606,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.8)",
   },
   slash: { position: "absolute", width: "130%", height: 3, transform: [{ rotate: "-45deg" }] },
+  count: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  countText: { fontFamily: font, color: colors.white },
+  countRim: { position: "absolute", left: 0, top: 0, fontFamily: font, color: ink },
   dots: { flexDirection: "row", gap: 4 },
   dot: { borderWidth: 2, borderColor: ink },
-  token: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 4,
-    borderColor: ink,
-    shadowColor: ink,
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 5 },
-  },
-  tokenText: { fontFamily: font, color: ink },
-  minus: { backgroundColor: colors.warn },
-  minusText: { fontFamily: font, color: colors.white },
+  call: { alignItems: "center", justifyContent: "center" },
+  callText: { fontFamily: font, color: ink },
+  lossText: { fontFamily: font, color: colors.warn },
 });
