@@ -3,7 +3,7 @@ import { Keyboard, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { clock } from "../clock";
 import { sprites } from "../match/sprites";
-import { savedAvatar, session, useSession, useStats } from "../session/store";
+import { session, useSession, useStats } from "../session/store";
 import { t } from "../strings";
 import { colors, seatColors } from "../theme";
 import { Badge } from "../ui/badge";
@@ -109,16 +109,12 @@ export function Home({
           style={styles.chip}
           inner={[styles.row, { gap: 10 * m.s }]}
         >
-          <Badge
-            size={56 * m.s}
-            color={seatColors[0]}
-            avatar={data?.profile.avatar ?? savedAvatar}
-            tilt={-4}
-          />
+          <Badge size={56 * m.s} color={seatColors[0]} tilt={-4} />
           <View style={[styles.who, { gap: 3 * m.s }]}>
             <Plate
               color={seatColors[0]}
               radius={12 * m.s}
+              tilt={-2}
               style={styles.plate}
               inner={{ paddingHorizontal: 10 * m.s, paddingVertical: 2 * m.s }}
             >
@@ -225,7 +221,7 @@ const styles = StyleSheet.create({
   chip: { flexShrink: 1 },
   who: { flexShrink: 1, alignItems: "flex-start" },
   tilt: { transform: [{ rotate: "-3deg" }] },
-  plate: { transform: [{ rotate: "-2deg" }], transformOrigin: "left center" },
+  plate: { transformOrigin: "left center" },
   grow: { flex: 1 },
   hero: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

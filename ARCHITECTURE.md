@@ -105,14 +105,20 @@ children are memoised, so a re-render never restarts or stalls an animation.
 The hand is one flat row inside the safe area. Hand cards are one size for
 every hand; a full hand overlaps, and the player drags a card out to see it.
 A hand card drags at any time and draws over everything on the table; a drop
-on the table plays it only on the viewer's turn. A tap raises a hand card to
+on the table plays it only on the viewer's turn. The server can play a card
+while a finger holds it: the last card plays itself, and the turn timer plays
+one. The card then loses its drag handler with no end event, so a card that
+leaves the hand clears its own drag state. A tap raises a hand card to
 the front, and the cards after it slide aside until it shows in full, so the
 raised card covers no other card and the tap area of every card is the part of
 it that shows. A second tap on the raised card lowers it; a tap never plays a
 face-up card. In the blind round a tap on an opponent's card enlarges it toward
 the middle of the table, and a second tap puts it back.
-Cards and seats hold still at rest. The prediction button sits between the
-viewer's seat and the hand, and the hand stays clear of it.
+Cards and seats hold still at rest. The viewer predicts with a tap on the big
+number on the table or on the "Tap to predict" text between the viewer's seat
+and the hand; the hand stays clear of the text. Until the tap, the number and
+the text dip and pop a little together every 2.4 seconds; they hold still while
+the number cannot be picked.
 
 Card faces are the SVGs in `public/cards/neapolitan`. The app draws each one
 once into a bitmap at the screen's pixel density and never draws vectors per
@@ -120,17 +126,40 @@ frame.
 
 A table seats two to six players and must fit every count. A seat shows
 up to three hearts; above three it shows the count beside one heart. An
-opponent's hearts and prediction markers stack above the avatar; the turn burst
-draws over them and under the avatar. The viewer's sit in one row left of the
-prediction button, hearts first, outside the avatar's motion; the markers fly
-out of the button when the viewer predicts. An opponent's prediction and a
-seat's lost lives show inside the avatar frame, in place of the portrait. A dead
-seat shows no hearts and no prediction markers. At the end of a round only seats
-that lost lives react.
+opponent's hearts and prediction markers stack above the avatar over one dark
+patch that fades out at its edges, so the table rim and the timer ring never
+show through them; the patch draws over the turn burst. The viewer's sit in one row left of the prediction hint,
+hearts first, outside the avatar's motion; the markers fly out from under the
+seat when the viewer predicts. An opponent's prediction and a
+seat's lost lives show inside the avatar frame, in place of the portrait. The
+prediction stays until four seconds after the last player predicted. The last
+five seconds of a turn count down in the frame of the seat to play, for every
+seat; the count is red and outlined so it never reads as a prediction. The
+timer ring turns red one second before the count starts. A dead seat shows no
+hearts and no prediction markers. At the end of a round only seats
+that lost lives react. An opponent's name sits in a tag of one size, centred
+under the avatar and tilted with it. The name is never smaller than 11 points;
+a name too long for the tag is cut with an ellipsis.
 
-Outline a view that tilts with a fill behind a smaller fill, never a border:
-iOS draws the inside edge of a border jagged on a rotated view.
-`UIViewEdgeAntialiasing` smooths the outer edges.
+Every player shows the same drawn bust and every bot the robot. The app neither
+shows nor changes the web portraits: saving a name sends the stored avatar back
+unchanged.
+
+iOS smooths the edges of a view that rotates itself. A fill that tilts only
+because an ancestor does is smoothed only when it happens to sit off the pixel
+grid, so it turns jagged at some sizes and not at others. Every fill inside a
+tilted element therefore takes `smooth` from the theme, a rotation too small to
+see that turns the smoothing on. `Panel`, `Plate`, and `Badge` add it when given
+`tilt`; tilt them with that prop, never with a transform. Nothing that sits
+straight takes `smooth`. `UIViewEdgeAntialiasing` is on in `app.json` and does
+not cover nested fills.
+
+A clip and the inside edge of a border are never smoothed, so no view clips, no
+view has a solid border, and no image has a corner radius: shape with a fill
+behind a smaller fill, and bake rounded corners into the bitmap. The lint rule
+`mobile/smooth-when-tilted` enforces this. The dashed border of an open lobby
+seat is the one exception and must never tilt; the dev panel is exempt.
+Rasterising a tilted view smooths it too but blurs the card art.
 
 Snapshots pass through a queue that plays them in order. A later snapshot never
 cuts off a running animation, and the choreography after a trick fits within

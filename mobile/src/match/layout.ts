@@ -43,7 +43,6 @@ export type Touch = {
 };
 
 export const CARD_WIDTH = 126;
-export const BUTTON_WIDTH = 128;
 const HAND_REST = 10;
 const SLOT_ROT = [-4, -10, 5, 9, -7, 6];
 
@@ -58,7 +57,7 @@ export function geometry(
   const u = Math.min(width / 402, height / 874);
   const cx = width / 2;
   const floor = height - Math.max(bottom, 14) + 14;
-  const buttonY = floor - 254 * u;
+  const hintY = floor - 254 * u;
   const meY = floor - 324 * u;
   const topY = top + 88 * u;
   const radius = Math.min(width * 0.448, (meY - topY - 20 * u) / 2);
@@ -89,8 +88,8 @@ export function geometry(
     cy,
     radius,
     floor,
-    buttonY,
-    rail: { x: (cx - (BUTTON_WIDTH / 2) * u) / 2, y: buttonY },
+    hintY,
+    rail: { x: (cx - 64 * u) / 2, y: hintY },
     trickW: (94 - 10 * crowd) * u,
     deck: { x: cx, y: cy },
     seats: spots,

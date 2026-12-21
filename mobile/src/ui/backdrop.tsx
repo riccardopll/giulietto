@@ -12,7 +12,7 @@ export const MenuBackdrop = memo(function MenuBackdrop({
 }) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Sky width={width} height={height} cx={width / 2} cy={height * 0.3} />
+      <Sky width={width} height={height} />
       <Rect x={0} y={height * 0.62} width={width} height={height * 0.38}>
         <LinearGradient
           start={vec(0, height * 0.62)}

@@ -6,19 +6,17 @@ import { colors } from "../theme";
 import { Button, Spinner } from "../ui/button";
 import { popIn, popOut } from "../ui/motion";
 import { Plate } from "../ui/panel";
-import { Txt } from "../ui/text";
+import { Outlined, Txt } from "../ui/text";
 import type { Geometry } from "./layout";
-import { glyphs } from "./sprites";
+import { glyphs, sprites } from "./sprites";
 
 export const Hud = memo(function Hud({
   g,
-  round,
   spectators,
   connection,
   onLeave,
 }: {
   g: Geometry;
-  round: number;
   spectators: number;
   connection: string;
   onLeave: () => void;
@@ -40,30 +38,19 @@ export const Hud = memo(function Hud({
         pointerEvents="none"
         style={[styles.abs, styles.side, { right: 14 * u, top: g.top + 8 * u, gap: 5 * u }]}
       >
-        <Plate
-          color={colors.lilac}
-          radius={12 * u}
-          inner={{ paddingHorizontal: 10 * u, paddingVertical: 2 * u }}
-        >
-          <Txt size={15 * u} caps>
-            {t.table.round(round)}
-          </Txt>
-        </Plate>
         {spectators > 0 && (
           <Animated.View
             entering={popIn()}
             exiting={popOut}
-            style={[styles.row, { gap: 4 * u, marginRight: 4 * u }]}
             accessible
             accessibilityLabel={t.spectators(spectators)}
           >
-            <Image
-              source={{ uri: glyphs.eye }}
-              style={{ width: 19 * u, height: 19 * u, tintColor: colors.lilac }}
-            />
-            <Txt size={15 * u} color={colors.lilac}>
-              {spectators}
-            </Txt>
+            <View style={styles.row}>
+              <Image source={{ uri: sprites.eye }} style={{ width: 32 * u, height: 32 * u }} />
+              <Outlined size={19 * u} color={colors.white} rim={2.6 * u} drop={2 * u}>
+                {`${spectators}`}
+              </Outlined>
+            </View>
           </Animated.View>
         )}
         {connection !== "" && (

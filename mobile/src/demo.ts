@@ -21,7 +21,12 @@ const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo", "Benvolio", "Paride"
 const LATENCY_MS = 140;
 
 export const DEFAULT_PLAYERS = 4;
-export type DemoOptions = { round?: number; lives?: number; players?: number };
+export type DemoOptions = {
+  round?: number;
+  lives?: number;
+  players?: number;
+  spectators?: number;
+};
 
 const bot: Bot = (game) => {
   const me = findPlayer(game, game.you)!;

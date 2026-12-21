@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
   row: { flexDirection: "row", alignItems: "center" },
   message: { flex: 1 },
-  track: { backgroundColor: colors.socket, overflow: "hidden" },
+  track: { backgroundColor: colors.socket },
   bar: { height: "100%", backgroundColor: seatColors[0] },
 });

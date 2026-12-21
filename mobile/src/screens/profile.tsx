@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { avatars, type AvatarId } from "../../../src/shared/avatars";
-import type { Profile as Saved } from "../../../src/shared/player-stats";
+import { avatars } from "../../../src/shared/avatars";
 import { glyphs } from "../match/sprites";
-import { savedAvatar, stats, useSession, useStats } from "../session/store";
+import { stats, useSession, useStats } from "../session/store";
 import { errorMessage, t } from "../strings";
 import { colors, seatColors } from "../theme";
 import { useBack } from "../ui/back";
@@ -16,7 +15,6 @@ import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
 import { NameSheet } from "../ui/name-sheet";
 import { Panel, Plate } from "../ui/panel";
-import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
 import { toast } from "../ui/toast";
 import { Rows, Tiles } from "./stats";
@@ -60,21 +58,18 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
   const { name } = useSession();
   const { data, error, saving } = useStats();
   const [editing, setEditing] = useState(false);
-  const [choice, setChoice] = useState<AvatarId | null>(null);
   useBack(onBack);
-  const avatar = data?.profile.avatar ?? savedAvatar;
   const shown = name || t.guest;
 
-  const save = async (next: Partial<Saved>) => {
+  const save = async (next: string) => {
     try {
-      await stats.save({ name: shown, avatar: avatar ?? avatars[0], ...next });
+      await stats.save({ name: next, avatar: data?.profile.avatar ?? avatars[0] });
       return true;
     } catch (failure) {
       toast.show(errorMessage(failure), { id: "profile-error" });
       return false;
     }
   };
-  const cell = (m.column - 28 * m.s - 4 * 7 * m.s) / avatars.length;
   const progress = data ? data.player.xp % 100 : 0;
 
   return (
@@ -95,7 +90,7 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
           <View style={styles.behind}>
             <Burst size={200 * m.s} color={colors.glow} />
           </View>
-          <Badge size={112 * m.s} color={seatColors[0]} avatar={avatar} tilt={-4} />
+          <Badge size={112 * m.s} color={seatColors[0]} tilt={-4} />
         </Animated.View>
         <Animated.View entering={riseIn(60)}>
           <Panel
@@ -155,49 +150,8 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
             ) : null}
           </Panel>
         </Animated.View>
-        <Animated.View entering={riseIn(120)}>
-          <Panel
-            radius={22 * m.s}
-            drop={6 * m.s}
-            inner={{ padding: 14 * m.s, paddingTop: 10 * m.s, gap: 9 * m.s }}
-          >
-            <Txt size={15 * m.s} color={colors.lilac} caps>
-              {t.profile.chooseAvatar}
-            </Txt>
-            <View style={[styles.row, { gap: 7 * m.s }]}>
-              {avatars.map((id) => {
-                const mine = id === avatar;
-                return (
-                  <Tap
-                    key={id}
-                    label={t.avatars[id]}
-                    selected={mine}
-                    disabled={saving}
-                    onPress={() => {
-                      if (mine) return;
-                      setChoice(id);
-                      void save({ avatar: id });
-                    }}
-                  >
-                    <Badge
-                      size={cell}
-                      color={mine ? seatColors[0] : colors.muted}
-                      avatar={id}
-                      dim={saving && choice === id}
-                    />
-                    {saving && choice === id && (
-                      <View style={[StyleSheet.absoluteFill, styles.centre]}>
-                        <Spinner size={cell * 0.5} />
-                      </View>
-                    )}
-                  </Tap>
-                );
-              })}
-            </View>
-          </Panel>
-        </Animated.View>
         {data ? (
-          <Animated.View entering={riseIn(180)}>
+          <Animated.View entering={riseIn(120)}>
             <Panel radius={22 * m.s} drop={6 * m.s} inner={{ padding: 14 * m.s, gap: 12 * m.s }}>
               <Tiles m={m} stats={data.player} />
               <Rows m={m} stats={data.player} />
@@ -214,7 +168,7 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
           m={m}
           name={name}
           busy={saving}
-          onSave={(next) => save({ name: next })}
+          onSave={save}
           onClose={() => setEditing(false)}
         />
       )}
@@ -228,6 +182,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   centre: { alignItems: "center", justifyContent: "center" },
   behind: { position: "absolute" },
-  track: { flex: 1, backgroundColor: colors.socket, overflow: "hidden" },
+  track: { flex: 1, backgroundColor: colors.socket },
   bar: { height: "100%", backgroundColor: seatColors[3] },
 });

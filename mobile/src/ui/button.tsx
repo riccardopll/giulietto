@@ -64,22 +64,16 @@ export function Button({
       pointerEvents="box-none"
     >
       <View style={[styles.shade, { top: drop, height, borderRadius: radius }]} />
-      <Animated.View
-        style={[
-          styles.face,
-          {
-            height,
-            borderRadius: radius,
-            borderWidth: rim,
-            backgroundColor: disabled ? colors.muted : color,
-          },
-          face,
-        ]}
-      >
+      <Animated.View style={[styles.face, { height, borderRadius: radius, padding: rim }, face]}>
         <Pressable
           style={[
             styles.press,
-            { gap: height * 0.14, paddingHorizontal: round ? 0 : height * 0.3 },
+            {
+              gap: height * 0.14,
+              paddingHorizontal: round ? 0 : height * 0.3,
+              borderRadius: radius - rim,
+              backgroundColor: disabled ? colors.muted : color,
+            },
           ]}
           disabled={off}
           hitSlop={reach}
@@ -129,7 +123,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, backgroundColor: ink },
-  face: { borderColor: ink, overflow: "hidden" },
+  face: { backgroundColor: ink },
   press: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
   label: { flexShrink: 1 },
   dim: { opacity: 0.55 },

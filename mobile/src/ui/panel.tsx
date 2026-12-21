@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, ink } from "../theme";
+import { colors, ink, smooth } from "../theme";
+
+function turn(tilt?: number) {
+  return tilt ? { transform: [{ rotate: `${tilt}deg` }] } : undefined;
+}
 
 export function Panel({
   children,
@@ -8,6 +12,7 @@ export function Panel({
   radius,
   drop,
   rim = 4,
+  tilt,
   style,
   inner,
 }: {
@@ -16,14 +21,18 @@ export function Panel({
   radius: number;
   drop: number;
   rim?: number;
+  tilt?: number;
   style?: StyleProp<ViewStyle>;
   inner?: StyleProp<ViewStyle>;
 }) {
+  const fill = tilt ? smooth : undefined;
   return (
-    <View style={[{ paddingBottom: drop }, style]}>
-      <View style={[styles.shade, { top: drop, borderRadius: radius }]} />
-      <View style={[styles.rim, { borderRadius: radius, padding: rim }]}>
-        <View style={[styles.face, { borderRadius: radius - rim, backgroundColor: color }, inner]}>
+    <View style={[{ paddingBottom: drop }, turn(tilt), style]}>
+      <View style={[styles.shade, { top: drop, borderRadius: radius }, fill]} />
+      <View style={[styles.rim, { borderRadius: radius, padding: rim }, fill]}>
+        <View
+          style={[styles.face, { borderRadius: radius - rim, backgroundColor: color }, fill, inner]}
+        >
           {children}
         </View>
       </View>
@@ -36,6 +45,7 @@ export function Plate({
   color,
   radius,
   rim = 2.5,
+  tilt,
   style,
   inner,
 }: {
@@ -43,12 +53,19 @@ export function Plate({
   color: string;
   radius: number;
   rim?: number;
+  tilt?: number;
   style?: StyleProp<ViewStyle>;
   inner?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ padding: rim, borderRadius: radius, backgroundColor: color }, style]}>
-      <View style={[styles.plate, { borderRadius: radius - rim }, inner]}>{children}</View>
+    <View
+      style={[{ padding: rim, borderRadius: radius, backgroundColor: color }, turn(tilt), style]}
+    >
+      <View
+        style={[styles.plate, { borderRadius: radius - rim }, tilt ? smooth : undefined, inner]}
+      >
+        {children}
+      </View>
     </View>
   );
 }

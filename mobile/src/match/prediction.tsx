@@ -10,7 +10,7 @@ import {
 } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
 import { memo, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -26,8 +26,12 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { colors, font as lettering, ink } from "../theme";
-import { BUTTON_WIDTH, type Geometry } from "./layout";
+import { clock } from "../clock";
+import { t } from "../strings";
+import { colors, ink } from "../theme";
+import { Tap } from "../ui/tap";
+import { Outlined } from "../ui/text";
+import type { Geometry } from "./layout";
 import { useStable } from "./stable";
 
 const SIZE = 204;
@@ -36,6 +40,15 @@ const KEY = 17;
 const KEY_GAP = 37;
 const ARC = 170;
 const SNAP = { damping: 17, stiffness: 190, mass: 0.8 };
+const BEAT = 2.4;
+const BEAT_WAIT = 1.4;
+
+function nudge(time: number) {
+  "worklet";
+  if (time < 0) return 0;
+  const at = time % BEAT;
+  return Math.sin(at * Math.PI * 4) * Math.exp(-at * 3);
+}
 
 type Shared = {
   pos: SharedValue<number>;
@@ -44,6 +57,7 @@ type Shared = {
   denied: SharedValue<number>;
   launch: SharedValue<number>;
   picked: SharedValue<number>;
+  born: SharedValue<number>;
 };
 
 function Numeral({
@@ -65,7 +79,7 @@ function Numeral({
   target: { x: number; y: number };
   shared: Shared;
 }) {
-  const { pos, appear, jolt, denied, launch, picked } = shared;
+  const { pos, appear, jolt, denied, launch, picked, born } = shared;
   const text = String(value);
   const origin = useMemo(() => {
     const bounds = font.measureText(text);
@@ -79,6 +93,8 @@ function Numeral({
     const chosen = picked.value === value ? launch.value : 0;
     const others = picked.value >= 0 && picked.value !== value ? launch.value : 0;
     const shake = denied.value < 0 ? near * jolt.value : 0;
+    const idle = blocked || picked.value >= 0 || born.value < 0;
+    const press = idle ? 0 : near * nudge(clock.value - born.value);
     const x =
       centre.x + Math.sign(offset) * zoom * interpolate(far, [0, 1, 2], [0, STEP, STEP + 62]);
     const scale =
@@ -86,7 +102,8 @@ function Numeral({
       zoom *
       appear.value *
       (1 - others) *
-      (1 - 0.86 * chosen);
+      (1 - 0.86 * chosen) *
+      (1 - 0.07 * press);
     return [
       { translateX: x + shake * 16 + chosen * (target.x - x) },
       { translateY: centre.y + chosen * chosen * (target.y - centre.y) },
@@ -241,10 +258,10 @@ export const Prediction = memo(function Prediction({
   const launch = useSharedValue(0);
   const picked = useSharedValue(-1);
   const start = useSharedValue(0);
-  const pressed = useSharedValue(0);
+  const born = useSharedValue(-1);
   const shared = useMemo(
-    () => ({ pos, appear, jolt, denied, launch, picked }),
-    [pos, appear, jolt, denied, launch, picked],
+    () => ({ pos, appear, jolt, denied, launch, picked, born }),
+    [pos, appear, jolt, denied, launch, picked, born],
   );
   const blind = count === 1;
   const zoom = blind ? 0.6 : 1;
@@ -257,6 +274,8 @@ export const Prediction = memo(function Prediction({
   const me = g.seats[0];
   const target = useMemo(() => ({ x: me.x - 50 * g.u, y: me.y + 16 * g.u - top }), [me, g.u, top]);
   const step = STEP * g.u;
+  const reachX = 86 * g.u * zoom;
+  const reachY = 96 * g.u * zoom;
   const keys = useMemo(
     () =>
       Array.from({ length: count + 1 }, (_, value) => {
@@ -268,12 +287,12 @@ export const Prediction = memo(function Prediction({
       }),
     [count, g.cx, g.u, middle],
   );
-  const open = legal.includes(selected);
 
   useEffect(() => {
     appear.set(withSpring(1, { duration: 520, dampingRatio: 0.55 }));
     pos.set(withDelay(80, withSpring(initial, { damping: 13, stiffness: 120, mass: 0.9 })));
-  }, [appear, pos, initial]);
+    born.set(clock.get() + BEAT_WAIT);
+  }, [appear, pos, born, initial]);
 
   const tick = (value: number) => {
     setSelected(value);
@@ -356,33 +375,31 @@ export const Prediction = memo(function Prediction({
           hit = value;
         }
       }
-      if (hit < 0) return;
-      if (legal.includes(hit)) pos.set(withSpring(hit, SNAP));
-      else runOnJS(deny)(hit);
+      if (hit >= 0) {
+        if (legal.includes(hit)) pos.set(withSpring(hit, SNAP));
+        else runOnJS(deny)(hit);
+        return;
+      }
+      if (Math.abs(event.x - centre.x) > reachX || Math.abs(event.y - centre.y) > reachY) return;
+      runOnJS(confirm)(Math.max(0, Math.min(count, Math.round(pos.get()))));
     });
     return Gesture.Race(pan, tap);
-  }, [count, legal, step, keys, pos, start, deny]);
+  }, [count, legal, step, keys, centre, reachX, reachY, pos, start, deny, confirm]);
 
-  const button = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: denied.value < 0 ? jolt.value * 10 : 0 },
-      { translateY: pressed.value * 6 },
-      { scale: appear.value * (1 - Math.max(0, launch.value)) },
-    ],
-  }));
-  const shade = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: denied.value < 0 ? jolt.value * 10 : 0 },
-      { translateY: 6 },
-      { scale: appear.value * (1 - Math.max(0, launch.value)) },
-    ],
-  }));
+  const hint = useAnimatedStyle(() => {
+    const at = Math.max(0, Math.min(count, Math.round(pos.value)));
+    const idle = !legal.includes(at) || picked.value >= 0 || born.value < 0;
+    const press = idle ? 0 : nudge(clock.value - born.value);
+    return {
+      transform: [
+        { translateX: denied.value < 0 ? jolt.value * 10 : 0 },
+        { scale: appear.value * (1 - Math.max(0, launch.value)) * (1 - 0.07 * press) },
+      ],
+    };
+  });
 
   if (!font || !small) return null;
   const numbers = Array.from({ length: count + 1 }, (_, value) => value);
-  const wide = BUTTON_WIDTH * g.u;
-  const tall = 48 * g.u;
-  const place = { left: g.cx - wide / 2, top: g.buttonY - tall / 2, width: wide, height: tall };
 
   return (
     <>
@@ -416,42 +433,46 @@ export const Prediction = memo(function Prediction({
               />
             ))}
           </Canvas>
+          <View
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={t.table.predict(selected)}
+            accessibilityActions={[{ name: "activate" }]}
+            onAccessibilityAction={() => confirm(selected)}
+            pointerEvents="none"
+            style={[
+              styles.abs,
+              {
+                left: centre.x - reachX,
+                top: centre.y - reachY,
+                width: reachX * 2,
+                height: reachY * 2,
+              },
+            ]}
+          />
         </View>
       </GestureDetector>
-      <Animated.View style={[styles.shade, place, { borderRadius: tall * 0.36 }, shade]} />
       <Animated.View
-        style={[
-          styles.button,
-          place,
-          { borderRadius: tall * 0.36, backgroundColor: open ? color : colors.muted },
-          button,
-        ]}
+        pointerEvents="box-none"
+        style={[styles.hint, { top: g.hintY - 22 * g.u, height: 44 * g.u }, hint]}
       >
-        <Pressable
-          style={styles.press}
-          onPressIn={() => {
-            pressed.set(withTiming(1, { duration: 50 }));
-          }}
-          onPressOut={() => {
-            pressed.set(withSpring(0, { duration: 260, dampingRatio: 0.5 }));
-          }}
+        <Tap
+          label={t.table.tapToPredict}
           onPress={() => confirm(selected)}
-          accessibilityRole="button"
-          accessibilityLabel={`Predict ${selected}`}
+          inner={[styles.tap, { height: 44 * g.u, paddingHorizontal: 12 * g.u }]}
         >
-          <Text style={[styles.label, { fontSize: 21 * g.u }]} allowFontScaling={false}>
-            {`PREDICT ${selected}`}
-          </Text>
-        </Pressable>
+          <Outlined size={20 * g.u} color={colors.white} rim={2.8 * g.u}>
+            {t.table.tapToPredict}
+          </Outlined>
+        </Tap>
       </Animated.View>
     </>
   );
 });
 
 const styles = StyleSheet.create({
+  abs: { position: "absolute" },
   stage: { position: "absolute", left: 0, right: 0 },
-  shade: { position: "absolute", backgroundColor: ink },
-  button: { position: "absolute", borderWidth: 4, borderColor: ink },
-  press: { flex: 1, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: lettering, color: ink },
+  hint: { position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" },
+  tap: { justifyContent: "center" },
 });

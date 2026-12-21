@@ -16,7 +16,6 @@ function notify(id: string, error: unknown, retry?: () => void) {
   });
 }
 
-export const savedAvatar = identity.avatar;
 export const savedRoom = identity.room;
 
 export const session = new Session({
@@ -36,7 +35,6 @@ export const stats = new Stats({
   dismiss: toast.dismiss,
   profile(profile) {
     session.rename(profile.name);
-    remember("avatar", profile.avatar);
   },
 });
 

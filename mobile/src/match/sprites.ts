@@ -1,4 +1,5 @@
 import {
+  BlurStyle,
   ClipOp,
   PaintStyle,
   Skia,
@@ -15,6 +16,7 @@ const SPARK = "M50 2 C54 32 68 46 98 50 C68 54 54 68 50 98 C46 68 32 54 2 50 C32
 const CROWN = "M10 84 L4 26 L28 48 L50 8 L72 48 L96 26 L90 84 Z";
 const ARROW = "M50 6 L94 52 L68 52 L68 94 L32 94 L32 52 L6 52 Z";
 const CROSS = "M26 26 L74 74 M74 26 L26 74";
+const PORTRAIT = Skia.RRectXY(Skia.XYWHRect(0, 0, 100, 100), 25, 25);
 
 function fill(color: string) {
   const paint = Skia.Paint();
@@ -152,6 +154,7 @@ function back() {
 function bust() {
   return sprite(300, 300, (canvas) => {
     canvas.scale(3, 3);
+    canvas.clipRRect(PORTRAIT, ClipOp.Intersect, true);
     const body = path("M11 112 C11 80 27 65 50 65 C73 65 89 80 89 112 Z");
     canvas.drawPath(body, line(ink, 7));
     canvas.drawPath(body, fill(colors.paper));
@@ -188,6 +191,7 @@ function lines(svg: string, width: number, extra?: (canvas: SkCanvas) => void) {
 function robot() {
   return sprite(300, 300, (canvas) => {
     canvas.scale(3, 3);
+    canvas.clipRRect(PORTRAIT, ClipOp.Intersect, true);
     const body = path("M14 112 C14 88 30 82 50 82 C70 82 86 88 86 112 Z");
     canvas.drawPath(body, line(ink, 7));
     canvas.drawPath(body, fill(colors.paper));
@@ -233,6 +237,30 @@ function offline() {
   });
 }
 
+function eye() {
+  return icon((canvas) => {
+    const shape = path("M8 50 Q50 10 92 50 Q50 90 8 50 Z");
+    canvas.save();
+    canvas.translate(0, 6);
+    canvas.drawPath(shape, line(ink, 27));
+    canvas.restore();
+    canvas.drawPath(shape, line(ink, 27));
+    canvas.drawPath(shape, fill(ink));
+    canvas.drawPath(shape, line(colors.white, 10));
+    canvas.drawCircle(50, 50, 13, fill(colors.white));
+  });
+}
+
+function shade() {
+  return sprite(300, 222, (canvas) => {
+    canvas.scale(3, 3);
+    const paint = fill(ink);
+    paint.setAlphaf(0.92);
+    paint.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 5, true));
+    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(12, 12, 76, 50), 16, 16), paint);
+  });
+}
+
 function spark(color: string) {
   return icon((canvas) => chunky(canvas, path(SPARK), color, 11, 5));
 }
@@ -253,15 +281,14 @@ export const glyphs = {
     "M50 14 A36 36 0 1 0 50.01 14 M50 14 C28 34 28 66 50 86 C72 66 72 34 50 14 M14 50 H86",
     9,
   ),
-  eye: lines("M8 50 Q50 10 92 50 Q50 90 8 50 Z", 10, (canvas) =>
-    canvas.drawCircle(50, 50, 14, fill(ink)),
-  ),
 };
 
 export const sprites = {
   robot: robot(),
   flag: flag(),
   offline: offline(),
+  eye: eye(),
+  shade: shade(),
   spark: spark(seatColors[0]),
   back: back(),
   avatar: bust(),

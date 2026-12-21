@@ -83,7 +83,7 @@ function SeatRow({
         ]}
       >
         <View style={{ marginTop: -3 * m.s }}>
-          <Badge size={34 * m.s} color={color} avatar={player.avatar} bot={player.bot} tilt={-4} />
+          <Badge size={34 * m.s} color={color} bot={player.bot} tilt={-4} />
         </View>
         <View style={[styles.grow, styles.row, { gap: 6 * m.s }]}>
           <Txt
@@ -380,20 +380,27 @@ export function Lobby({
                   const on = seconds === game.turnSeconds;
                   const face = (
                     <View
-                      style={[
-                        styles.chip,
-                        {
-                          width: chip,
-                          height: 40 * m.s,
-                          borderRadius: 13 * m.s,
-                          backgroundColor: on ? seatColors[0] : colors.socket,
-                          borderColor: on ? ink : colors.socket,
-                        },
-                      ]}
+                      style={{
+                        width: chip,
+                        height: 40 * m.s,
+                        padding: 3,
+                        borderRadius: 13 * m.s,
+                        backgroundColor: on ? ink : colors.socket,
+                      }}
                     >
-                      <Txt size={18 * m.s} color={on ? ink : host ? colors.lilac : colors.muted}>
-                        {seconds}
-                      </Txt>
+                      <View
+                        style={[
+                          styles.chip,
+                          {
+                            borderRadius: 13 * m.s - 3,
+                            backgroundColor: on ? seatColors[0] : colors.socket,
+                          },
+                        ]}
+                      >
+                        <Txt size={18 * m.s} color={on ? ink : host ? colors.lilac : colors.muted}>
+                          {seconds}
+                        </Txt>
+                      </View>
                     </View>
                   );
                   return host ? (
@@ -501,6 +508,6 @@ const styles = StyleSheet.create({
   access: { alignItems: "center" },
   open: { borderWidth: 3, borderStyle: "dashed" },
   slot: { alignItems: "center", justifyContent: "center", backgroundColor: colors.socket },
-  chip: { alignItems: "center", justifyContent: "center", borderWidth: 3 },
+  chip: { flex: 1, alignItems: "center", justifyContent: "center" },
   waiting: { justifyContent: "center" },
 });

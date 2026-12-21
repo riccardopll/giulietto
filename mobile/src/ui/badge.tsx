@@ -1,31 +1,21 @@
 import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
-import { isAvatar } from "../../../src/shared/avatars";
-import { avatarImages } from "../assets";
 import { sprites } from "../match/sprites";
-import { ink } from "../theme";
+import { ink, smooth } from "../theme";
 
-export function portrait(avatar?: string | null, bot?: boolean): ImageSourcePropType {
-  return bot
-    ? { uri: sprites.robot }
-    : isAvatar(avatar)
-      ? avatarImages[avatar]
-      : { uri: sprites.avatar };
+export function portrait(bot?: boolean): ImageSourcePropType {
+  return { uri: bot ? sprites.robot : sprites.avatar };
 }
 
 export function Badge({
   size,
   color,
-  avatar,
   bot,
   tilt = 0,
-  dim = false,
 }: {
   size: number;
   color: string;
-  avatar?: string | null;
   bot?: boolean;
   tilt?: number;
-  dim?: boolean;
 }) {
   const unit = size / 66;
   const round = size * 0.3;
@@ -50,12 +40,10 @@ export function Badge({
           style={[
             styles.face,
             { borderRadius: round - 4 * unit, padding: 3 * unit, backgroundColor: color },
+            tilt !== 0 && smooth,
           ]}
         >
-          <Image
-            source={portrait(avatar, bot)}
-            style={[styles.picture, { borderRadius: size * 0.2, opacity: dim ? 0.4 : 1 }]}
-          />
+          <Image source={portrait(bot)} style={styles.picture} />
         </View>
       </View>
     </View>

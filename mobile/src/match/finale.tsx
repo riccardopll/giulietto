@@ -169,21 +169,10 @@ export const Finale = memo(function Finale({
             { top: 12 * g.u, width: badge, height: badge, borderRadius: badge * 0.3 },
           ]}
         />
-        <View
-          style={[
-            styles.badge,
-            {
-              width: badge,
-              height: badge,
-              borderRadius: badge * 0.3,
-              backgroundColor: colors.violet,
-            },
-          ]}
-        >
-          <Image
-            source={champion?.picture ?? { uri: sprites.flag }}
-            style={[styles.avatar, { borderRadius: badge * 0.2 }]}
-          />
+        <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge * 0.3 }]}>
+          <View style={[styles.face, { borderRadius: badge * 0.3 - 7 }]}>
+            <Image source={champion?.picture ?? { uri: sprites.flag }} style={styles.avatar} />
+          </View>
         </View>
       </Animated.View>
       {champion && (
@@ -238,15 +227,16 @@ export const Finale = memo(function Finale({
               <Txt size={line * 0.54} color={colors.lilac} center style={{ width: 16 * g.u }}>
                 {row.place}
               </Txt>
-              <Image
-                source={row.picture}
+              <View
                 style={{
                   width: line * 0.66,
                   height: line * 0.66,
                   borderRadius: line * 0.2,
                   backgroundColor: row.color,
                 }}
-              />
+              >
+                <Image source={row.picture} style={styles.avatar} />
+              </View>
               <Txt
                 size={line * 0.52}
                 numberOfLines={1}
@@ -296,7 +286,8 @@ const styles = StyleSheet.create({
   abs: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   shade: { position: "absolute", backgroundColor: ink },
-  badge: { borderWidth: 7, borderColor: ink, padding: 6 },
+  badge: { padding: 7, backgroundColor: ink },
+  face: { flex: 1, padding: 6, backgroundColor: colors.violet },
   avatar: { flex: 1, width: "100%" },
   crown: { flex: 1, width: "100%", transform: [{ rotate: "-8deg" }] },
   title: { left: 20, right: 20, alignItems: "center" },

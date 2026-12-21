@@ -1,6 +1,6 @@
 import { Image, StyleSheet, View } from "react-native";
 import { useFace } from "../match/faces";
-import { colors, ink } from "../theme";
+import { colors, ink, smooth } from "../theme";
 
 export function CardFace({ card, width }: { card: number; width: number }) {
   const picture = useFace(card);
@@ -16,13 +16,13 @@ export function CardFace({ card, width }: { card: number; width: number }) {
           styles.shadow,
           {
             borderRadius: radius,
-            transform: [{ translateX: 2 * thick }, { translateY: 6 * thick }],
+            transform: [{ translateX: 2 * thick }, { translateY: 6 * thick }, ...smooth.transform],
           },
         ]}
       />
       <View style={[styles.edge, { padding: edge, borderRadius: radius }]}>
         <View style={[styles.paper, { borderRadius: radius - edge }]}>
-          <View style={[styles.art, { margin: rim, borderRadius: radius - rim }]}>
+          <View style={[styles.art, { margin: rim }]}>
             {picture && <Image source={{ uri: picture }} style={styles.fill} />}
           </View>
         </View>
@@ -33,8 +33,8 @@ export function CardFace({ card, width }: { card: number; width: number }) {
 
 const styles = StyleSheet.create({
   shadow: { ...StyleSheet.absoluteFill, backgroundColor: ink, opacity: 0.6 },
-  edge: { flex: 1, backgroundColor: ink },
-  paper: { flex: 1, overflow: "hidden", backgroundColor: colors.paper },
-  art: { flex: 1, overflow: "hidden", backgroundColor: colors.paper },
+  edge: { flex: 1, backgroundColor: ink, ...smooth },
+  paper: { flex: 1, backgroundColor: colors.paper, ...smooth },
+  art: { flex: 1 },
   fill: { width: "100%", height: "100%" },
 });

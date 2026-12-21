@@ -10,6 +10,7 @@ import { clock } from "../clock";
 
 const SEATS = 6;
 const SHARDS = 8;
+export const CROWN_MS = 1200;
 
 export type Fx = ReturnType<typeof createFx>;
 
@@ -20,7 +21,6 @@ export function createFx() {
     shakeX: makeMutable(0),
     shakeY: makeMutable(0),
     hot: makeMutable(0),
-    thump: makeMutable(0),
     timer: makeMutable(0),
     timerSeat: makeMutable(-1),
     urgent: makeMutable(0),
@@ -51,13 +51,7 @@ export function createFx() {
       slot.x.set(x);
       slot.y.set(y);
       slot.p.set(0);
-      slot.p.set(withTiming(1, { duration: 460, easing: Easing.out(Easing.cubic) }));
-      values.thump.set(
-        withSequence(
-          withTiming(1, { duration: 60 }),
-          withSpring(0, { duration: 420, dampingRatio: 0.45 }),
-        ),
-      );
+      slot.p.set(withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }));
     },
     streak(seat: number, fromX: number, fromY: number, toX: number, toY: number, ms: number) {
       const slot = values.trail[seat];
@@ -83,7 +77,7 @@ export function createFx() {
     },
     crown(seat: number) {
       values.win[seat].set(0);
-      values.win[seat].set(withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }));
+      values.win[seat].set(withTiming(1, { duration: CROWN_MS, easing: Easing.linear }));
     },
     shatter(x: number, y: number, size = 1) {
       const slot = values.shards[shard++ % SHARDS];

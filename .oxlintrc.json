@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn", "oxc"],
-  "jsPlugins": ["@shadcn/lint"],
+  "jsPlugins": ["@shadcn/lint", "./oxlint-mobile.js"],
   "categories": { "correctness": "error" },
   "settings": { "shadcn": { "ui": "@ui" } },
   "rules": {
@@ -21,8 +21,13 @@
         "shadcn/no-arbitrary-values": "off",
         "shadcn/no-inline-styles": "off",
         "shadcn/no-unknown-classes": "off",
-        "shadcn/require-static-classes": "off"
+        "shadcn/require-static-classes": "off",
+        "mobile/smooth-when-tilted": "error"
       }
+    },
+    {
+      "files": ["mobile/src/devtools.tsx"],
+      "rules": { "mobile/smooth-when-tilted": "off" }
     }
   ],
   "ignorePatterns": ["dist/**", ".wrangler/**", "src/client/cn-tables.ts"]

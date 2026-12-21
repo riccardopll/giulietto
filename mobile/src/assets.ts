@@ -1,5 +1,4 @@
 import type { ImageSourcePropType } from "react-native";
-import type { AvatarId } from "../../src/shared/avatars";
 
 export const cardFaces: Record<number, ImageSourcePropType> = {
   1: require("../../public/cards/neapolitan/1.svg"),
@@ -42,12 +41,4 @@ export const cardFaces: Record<number, ImageSourcePropType> = {
   38: require("../../public/cards/neapolitan/38.svg"),
   39: require("../../public/cards/neapolitan/39.svg"),
   40: require("../../public/cards/neapolitan/40.svg"),
-};
-
-export const avatarImages: Record<AvatarId, ImageSourcePropType> = {
-  "king-cups": require("../../public/avatars/king-cups.webp"),
-  "queen-coins": require("../../public/avatars/queen-coins.webp"),
-  "king-clubs": require("../../public/avatars/king-clubs.webp"),
-  "queen-cups": require("../../public/avatars/queen-cups.webp"),
-  "knight-swords": require("../../public/avatars/knight-swords.webp"),
 };

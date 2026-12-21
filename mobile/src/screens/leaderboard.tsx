@@ -70,7 +70,6 @@ function Step({
         <Badge
           size={step.badge * m.s}
           color={step.color}
-          avatar={leader.avatar}
           tilt={first ? -3 : step.place === 2 ? 4 : -5}
         />
         <View style={[styles.column, { minHeight: 38 * m.s, gap: 2 * m.s }]}>
@@ -143,11 +142,7 @@ function Row({
             {place}
           </Txt>
           <View style={{ marginTop: -2 * m.s }}>
-            <Badge
-              size={34 * m.s}
-              color={seatColors[(place - 1) % seatColors.length]}
-              avatar={leader.avatar}
-            />
+            <Badge size={34 * m.s} color={seatColors[(place - 1) % seatColors.length]} />
           </View>
           <View style={[styles.grow, styles.row, { gap: 6 * m.s }]}>
             <Txt
@@ -254,7 +249,7 @@ export function Leaderboard({ m, onBack }: { m: Metrics; onBack: () => void }) {
       {open && (
         <Sheet m={m} title={open.name} onClose={() => setOpen(null)}>
           <View style={[styles.row, styles.middle, { gap: 12 * m.s }]}>
-            <Badge size={58 * m.s} color={seatColors[0]} avatar={open.avatar} tilt={-4} />
+            <Badge size={58 * m.s} color={seatColors[0]} tilt={-4} />
             <View style={{ gap: 2 * m.s }}>
               <Txt size={21 * m.s} color={ink} caps>
                 {t.leaderboard.place(place)}

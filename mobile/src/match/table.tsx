@@ -16,8 +16,8 @@ import { findPlayer } from "../../../src/shared/game";
 import { t } from "../strings";
 import { colors, ink, seatColors } from "../theme";
 import { portrait } from "../ui/badge";
-import { Panel, Plate } from "../ui/panel";
-import { Outlined, Txt } from "../ui/text";
+import { Panel } from "../ui/panel";
+import { Txt } from "../ui/text";
 import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
 import { Finale, type Standing } from "./finale";
@@ -28,12 +28,13 @@ import { Prediction } from "./prediction";
 import type { Scene } from "./scene";
 import { Seat } from "./seat";
 import { popIn } from "./pop";
-import { glyphs, sprites } from "./sprites";
+import { sprites } from "./sprites";
 import { useStable } from "./stable";
 import { remaining, secondsUntil } from "./timer";
 
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
-const URGENT_MS = 5000;
+const URGENT_MS = 6000;
+const COUNT_MS = 5000;
 type Outcome = void | Promise<boolean>;
 
 function Chunk({
@@ -64,11 +65,9 @@ function Chunk({
       style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
       <View style={[styles.chunkShade, { borderRadius: size / 2 }]} />
-      <Animated.View
-        style={[styles.chunk, { borderRadius: size / 2, backgroundColor: color }, face]}
-      >
+      <Animated.View style={[styles.chunk, { borderRadius: size / 2 }, face]}>
         <Pressable
-          style={styles.press}
+          style={[styles.press, { borderRadius: size / 2 - 5, backgroundColor: color }]}
           onPressIn={() => {
             pressed.set(withTiming(1, { duration: 50 }));
           }}
@@ -172,19 +171,22 @@ export function Table({
     fx.timer.set(withTiming(0, { duration: left, easing: Easing.linear }));
     if (!turn) return;
     let ticker: ReturnType<typeof setInterval> | undefined;
-    const warn = setTimeout(
+    const warn = setTimeout(() => fx.urgent.set(1), Math.max(0, left - URGENT_MS));
+    const count = setTimeout(
       () => {
-        fx.urgent.set(1);
-        if (turnSeat !== mine) return;
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        const tick = () => setAlarm({ at, left: secondsUntil(end) });
+        if (turnSeat === mine) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        const tick = () => {
+          const left = secondsUntil(end);
+          setAlarm((before) => (before.at === at && before.left === left ? before : { at, left }));
+        };
         tick();
         ticker = setInterval(tick, 250);
       },
-      Math.max(0, left - URGENT_MS),
+      Math.max(0, left - COUNT_MS),
     );
     return () => {
       clearTimeout(warn);
+      clearTimeout(count);
       clearInterval(ticker);
     };
   }, [timed, game, arrived, at, turnSeat, mine, fx]);
@@ -263,7 +265,7 @@ export function Table({
           id,
           place,
           name: player.name,
-          picture: portrait(player.avatar, player.bot),
+          picture: portrait(player.bot),
           color: tints[Math.max(0, seats.indexOf(id))],
           you: id === game.you,
         }
@@ -277,8 +279,7 @@ export function Table({
         .flatMap((group) => group.players.map((player) => standing(player.id, group.place)))
         .filter((row) => row !== null)
     : [];
-  const edge = g.seats[0].kind === "me" ? 1 : 0;
-  const hurry = alarm.at === at && timed && turnSeat === mine ? alarm.left : 0;
+  const hurry = alarm.at === at && timed ? alarm.left : 0;
 
   return (
     <View style={styles.screen}>
@@ -298,23 +299,16 @@ export function Table({
               color={tints[seat]}
               fx={fx}
               name={player.name}
-              avatar={player.avatar}
               bot={!!player.bot}
               offline={!player.connected}
               forfeited={!!player.forfeited}
-              shift={
-                seat < edge
-                  ? 0
-                  : Math.max(
-                      57 * g.u - g.seats[seat].x,
-                      Math.min(0, g.width - 57 * g.u - g.seats[seat].x),
-                    )
-              }
               lives={player.lives}
               maxLives={game.startingLives}
               bid={stage === "deal" ? null : player.bid}
               taken={player.taken - (game.phase === "trick" && game.lastWinner === id ? 1 : 0)}
               turn={turn}
+              bidding={game.phase === "bidding"}
+              countdown={turn ? hurry : 0}
               thinking={turn && game.phase === "bidding" && seat !== mine}
               won={(stage === "won" || stage === "sweep") && game.lastWinner === id}
               lost={result ? result.lost : null}
@@ -372,7 +366,8 @@ export function Table({
             radius={22 * g.u}
             drop={7 * g.u}
             rim={5}
-            style={{ width: 286 * g.u, transform: [{ rotate: "-3deg" }] }}
+            tilt={-3}
+            style={{ width: 286 * g.u }}
             inner={{ paddingVertical: 12 * g.u, paddingHorizontal: 14 * g.u, gap: 4 * g.u }}
           >
             <Txt size={27 * g.u} color={ink} caps center numberOfLines={1} adjustsFontSizeToFit>
@@ -384,48 +379,6 @@ export function Table({
           </Panel>
         </Animated.View>
       )}
-      {game.spectating && !finale && (
-        <Animated.View
-          entering={popIn(240)}
-          pointerEvents="none"
-          style={[styles.abs, styles.tie, { top: g.floor - 132 * g.u }]}
-        >
-          <Plate
-            color={colors.lilac}
-            radius={19 * g.u}
-            rim={3}
-            style={{ transform: [{ rotate: "-2deg" }] }}
-            inner={[
-              styles.watching,
-              { paddingHorizontal: 14 * g.u, paddingVertical: 6 * g.u, gap: 8 * g.u },
-            ]}
-          >
-            <Image
-              source={{ uri: glyphs.eye }}
-              style={{ width: 24 * g.u, height: 24 * g.u, tintColor: colors.lilac }}
-            />
-            <Txt size={19 * g.u} caps>
-              {t.table.watching}
-            </Txt>
-          </Plate>
-        </Animated.View>
-      )}
-      {hurry > 0 && (
-        <Animated.View
-          key={hurry}
-          entering={popIn()}
-          pointerEvents="none"
-          style={[
-            styles.abs,
-            styles.hurry,
-            { left: g.width - g.rail.x - 40 * g.u, top: g.buttonY - 36 * g.u, width: 80 * g.u },
-          ]}
-        >
-          <Outlined size={50 * g.u} color={colors.warn} rim={4 * g.u} drop={4 * g.u}>
-            {`${hurry}`}
-          </Outlined>
-        </Animated.View>
-      )}
       {playable && (
         <View
           accessible
@@ -433,18 +386,12 @@ export function Table({
           pointerEvents="none"
           style={[
             styles.abs,
-            { left: 0, top: g.buttonY - 20 * g.u, width: g.width, height: 40 * g.u },
+            { left: 0, top: g.hintY - 20 * g.u, width: g.width, height: 40 * g.u },
           ]}
         />
       )}
       {!finale && (
-        <Hud
-          g={g}
-          round={game.round}
-          spectators={game.spectatorCount}
-          connection={connection}
-          onLeave={onLeave}
-        />
+        <Hud g={g} spectators={game.spectatorCount} connection={connection} onLeave={onLeave} />
       )}
       {choosing && (
         <>
@@ -506,11 +453,9 @@ const styles = StyleSheet.create({
     height: "100%",
     backgroundColor: ink,
   },
-  chunk: { flex: 1, borderWidth: 5, borderColor: ink },
+  chunk: { flex: 1, padding: 5, backgroundColor: ink },
   press: { flex: 1, alignItems: "center", justifyContent: "center" },
   arrow: { width: "74%", height: "74%" },
   tie: { left: 0, right: 0, alignItems: "center" },
-  hurry: { alignItems: "center" },
   note: { opacity: 0.8 },
-  watching: { flexDirection: "row", alignItems: "center" },
 });

@@ -1,12 +1,10 @@
 import { getRandomValues } from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
-import { isAvatar, type AvatarId } from "../../../src/shared/avatars";
 
 const KEYS = {
   token: "giulietto-token",
   name: "giulietto-name",
   room: "giulietto-room",
-  avatar: "giulietto-avatar",
 };
 const NONE = "-";
 
@@ -33,11 +31,5 @@ export function restore() {
         byte.toString(16).padStart(2, "0"),
       ).join("");
   if (token !== saved) remember("token", token);
-  const avatar = read("avatar");
-  return {
-    token,
-    name: read("name").trim().slice(0, 20),
-    room: read("room"),
-    avatar: isAvatar(avatar) ? (avatar as AvatarId) : null,
-  };
+  return { token, name: read("name").trim().slice(0, 20), room: read("room") };
 }

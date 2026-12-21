@@ -42,7 +42,12 @@ function Row({
 }) {
   return (
     <View style={[styles.row, { gap: 5 * u }]}>
-      <Text style={[styles.label, { fontSize: 17 * u, width: 74 * u }]} allowFontScaling={false}>
+      <Text
+        style={[styles.label, { fontSize: 17 * u, width: 74 * u }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        allowFontScaling={false}
+      >
         {label}
       </Text>
       {values.map((option) => (
@@ -269,6 +274,13 @@ export function DevTools({
               value={options.lives ?? DEFAULT_STARTING_LIVES}
               u={u}
               onPick={(lives) => onChange({ ...options, lives })}
+            />
+            <Row
+              label="Spectators"
+              values={[0, 1, 2, 3, 12]}
+              value={options.spectators ?? 0}
+              u={u}
+              onPick={(spectators) => onChange({ ...options, spectators })}
             />
             <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
           </View>

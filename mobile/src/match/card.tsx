@@ -11,7 +11,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { colors, ink } from "../theme";
+import { colors, ink, smooth } from "../theme";
 import { useFace } from "./faces";
 import type { Fx } from "./fx";
 import type { Pose, Spawn } from "./layout";
@@ -91,10 +91,10 @@ function hop(up: number, down: number) {
   );
 }
 
-function squash(flight: number) {
+function squash(flight: number, power: number) {
   return withSequence(
-    withTiming(0.8, { duration: 90 }),
-    withDelay(flight - 190, withTiming(-0.9, { duration: 80 })),
+    withTiming(0.8 * power, { duration: 90 }),
+    withDelay(flight - 190, withTiming(-0.9 * power, { duration: 80 })),
     withSpring(0, WOBBLE),
   );
 }
@@ -156,7 +156,7 @@ export const Card = memo(function Card({
       rot.set(withDelay(delay, withTiming(toRot, DEAL)));
       scale.set(withDelay(delay, withTiming(toScale, DEAL)));
       arc.set(withDelay(delay, hop(210, 250)));
-      sq.set(withDelay(delay, squash(DEAL_FLY_MS)));
+      sq.set(withDelay(delay, squash(DEAL_FLY_MS, 1)));
       flip.set(withDelay(delay + 170, withTiming(face ? 1 : 0, { duration: 230 })));
       if (gone) {
         fade.set(withDelay(delay + DEAL_FLY_MS - 70, withTiming(0, { duration: 70 })));
@@ -169,7 +169,7 @@ export const Card = memo(function Card({
       rot.set(withTiming(toRot, { duration: FLY_MS, easing: Easing.out(Easing.cubic) }));
       scale.set(withTiming(toScale, FLY));
       arc.set(hop(190, 240));
-      sq.set(squash(FLY_MS));
+      sq.set(squash(FLY_MS, 0.5));
       flip.set(withDelay(50, withTiming(1, { duration: 210 })));
       timers.push(setTimeout(() => fx.land(seat, toX, toY), FLY_MS - 40));
     } else if (kind === "sweep") {
@@ -222,6 +222,16 @@ export const Card = memo(function Card({
   }, [ready, live]);
 
   const hot = fx.hot;
+  useEffect(() => {
+    if (hand) return;
+    drag.set(withTiming(0, { duration: 160 }));
+    tilt.set(withSpring(0, WOBBLE));
+    dx.set(withSpring(0, HAND));
+    dy.set(withSpring(0, HAND));
+    if (!out.get()) return;
+    out.set(false);
+    hot.set(0);
+  }, [hand, drag, tilt, dx, dy, out, hot]);
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
       .minDistance(10)
@@ -373,13 +383,15 @@ export const Card = memo(function Card({
             />
             <View style={[styles.edge, { padding: edge, borderRadius: radius }]}>
               <View style={[styles.paper, { borderRadius: radius - edge }]}>
-                <View style={[styles.art, { margin: rim, borderRadius: radius - rim }]}>
+                <View style={[styles.art, { margin: rim }]}>
                   <Animated.Image source={{ uri: sprites.back }} style={[styles.fill, rear]} />
                   {picture && (
                     <Animated.Image source={{ uri: picture }} style={[styles.fill, front]} />
                   )}
                 </View>
-                <Animated.View style={[styles.fill, styles.shade, shade]} />
+                <Animated.View
+                  style={[styles.fill, styles.shade, { borderRadius: radius - edge }, shade]}
+                />
               </View>
             </View>
             {mode && (
@@ -401,10 +413,10 @@ const styles = StyleSheet.create({
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
   shadow: { position: "absolute", backgroundColor: ink },
   body: { position: "absolute" },
-  edge: { flex: 1, backgroundColor: ink },
-  paper: { flex: 1, overflow: "hidden", backgroundColor: colors.paper },
-  art: { flex: 1, overflow: "hidden", backgroundColor: colors.paper },
-  shade: { backgroundColor: ink },
-  ring: { position: "absolute" },
+  edge: { flex: 1, backgroundColor: ink, ...smooth },
+  paper: { flex: 1, backgroundColor: colors.paper, ...smooth },
+  art: { flex: 1 },
+  shade: { backgroundColor: ink, ...smooth },
+  ring: { position: "absolute", ...smooth },
   mode: { position: "absolute", right: "-22%", top: "-16%" },
 });

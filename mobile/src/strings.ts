@@ -41,7 +41,6 @@ export const t = {
     failed: "Could not load the leaderboard.",
     stats: (name: string) => `${name}, more stats`,
   },
-  avatars: en.avatars,
   lobby: {
     ...en.lobby,
     title: "Lobby",
@@ -55,13 +54,12 @@ export const t = {
   },
   table: {
     ...en.table,
-    round: (round: number) => `Round ${round}`,
-    watching: "You are watching",
     yourTurn: "Your turn",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
     offline: (name: string) => `${name} is offline`,
     predict: (bid: number) => `Predict ${bid}`,
+    tapToPredict: "Tap to predict",
     aceLow: en.cards.lowOption,
     aceHigh: en.cards.highOption,
     rematchJoin: en.join,

@@ -1,5 +1,6 @@
 export const ink = "#120833";
 export const font = "LilitaOne_400Regular";
+export const smooth = { transform: [{ rotate: "0.01deg" }] };
 
 export const colors = {
   night: "#150a3d",
