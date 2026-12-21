@@ -152,11 +152,7 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
                   {t.profile.xp(progress)}
                 </Txt>
               </View>
-            ) : (
-              <Txt size={14.5 * m.s} color={colors.lilac}>
-                {error ? t.profile.failed : t.profile.loading}
-              </Txt>
-            )}
+            ) : null}
           </Panel>
         </Animated.View>
         <Animated.View entering={riseIn(120)}>

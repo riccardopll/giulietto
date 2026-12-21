@@ -222,7 +222,7 @@ export function Lobby({
     return session.act(input);
   };
   const spinning = (name: string) => busy && pending === name;
-  const chip = (m.column - 28 * m.s - (TIMES.length - 1) * 6 * m.s) / TIMES.length;
+  const chip = (m.column - 8 - 28 * m.s - (TIMES.length - 1) * 6 * m.s) / TIMES.length;
 
   return (
     <View style={[styles.screen, { paddingTop: m.top, paddingBottom: m.bottom }]}>
