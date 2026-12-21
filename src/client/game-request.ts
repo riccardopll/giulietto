@@ -26,10 +26,11 @@ export async function requestGame(
   token: string,
   command: HttpCommand,
   controller = new AbortController(),
+  base = "",
 ): Promise<GameView> {
   const timeout = setTimeout(() => controller.abort(new GameError("timeout")), 10000);
   try {
-    const response = await fetch("/api/game", {
+    const response = await fetch(`${base}/api/game`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-player-token": token },
       signal: controller.signal,
@@ -42,6 +43,8 @@ export async function requestGame(
     if (!response.ok) throw new GameRequestError(data?.error || unreachable, response.status);
     if (!data) throw new GameError("invalidResponse");
     return data;
+  } catch (error) {
+    throw controller.signal.aborted ? controller.signal.reason : error;
   } finally {
     clearTimeout(timeout);
   }

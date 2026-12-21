@@ -18,6 +18,25 @@ const REPLY_MS = 5000;
 const CONNECT_MS = 10000;
 const AWAY_MS = 5000;
 
+export type Host = {
+  base: string;
+  hidden: () => boolean;
+  watch: (wake: () => void) => () => void;
+};
+
+export const page: Host = {
+  base: "",
+  hidden: () => typeof document !== "undefined" && document.visibilityState === "hidden",
+  watch(wake) {
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", wake);
+    if (typeof window !== "undefined") window.addEventListener("online", wake);
+    return () => {
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", wake);
+      if (typeof window !== "undefined") window.removeEventListener("online", wake);
+    };
+  },
+};
+
 export class GameConnection {
   private socket?: WebSocket;
   private stopped = false;
@@ -30,9 +49,10 @@ export class GameConnection {
   private hiddenAt?: number;
   private closedReason: string = CLOSED;
   private pending = new Map<string, Pending>();
+  private unwatch: () => void;
   private wake = () => {
     if (this.stopped) return;
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+    if (this.host.hidden()) {
       this.hiddenAt ??= Date.now();
       return;
     }
@@ -52,9 +72,9 @@ export class GameConnection {
     private accept: (state: GameView) => void,
     private status: (code: string) => void,
     private closed: (message: string) => void,
+    private host: Host = page,
   ) {
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.wake);
-    if (typeof window !== "undefined") window.addEventListener("online", this.wake);
+    this.unwatch = host.watch(this.wake);
     this.connect();
   }
   private expect(ws: WebSocket, ms: number) {
@@ -78,10 +98,11 @@ export class GameConnection {
   private connect() {
     if (this.stopped) return;
     this.synced = false;
-    const url = new URL("/api/game/socket", location.href);
-    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    url.searchParams.set("code", this.code);
-    const ws = (this.socket = new WebSocket(url, ["giulietto", this.token]));
+    const origin = (this.host.base || location.origin).replace(/^http/, "ws");
+    const ws = (this.socket = new WebSocket(`${origin}/api/game/socket?code=${this.code}`, [
+      "giulietto",
+      this.token,
+    ]));
     this.status(this.attempt ? RECONNECTING : CONNECTING);
     this.expect(ws, CONNECT_MS);
     ws.onopen = () => {
@@ -155,6 +176,7 @@ export class GameConnection {
         this.token,
         { action: "join", code: this.code, name: this.name, resume: true },
         controller,
+        this.host.base,
       );
       if (this.stopped) return;
       this.connect();
@@ -188,9 +210,7 @@ export class GameConnection {
     clearTimeout(this.retry);
     clearInterval(this.heartbeat);
     clearTimeout(this.watchdog);
-    if (typeof document !== "undefined")
-      document.removeEventListener("visibilitychange", this.wake);
-    if (typeof window !== "undefined") window.removeEventListener("online", this.wake);
+    this.unwatch();
     this.joining?.abort();
     this.socket?.close(1000, "Leaving table");
     for (const p of this.pending.values()) {
