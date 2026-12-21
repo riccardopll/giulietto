@@ -46,6 +46,17 @@ the address at build time; without it a release build uses
 `EXPO_PUBLIC_DEV_TOOLS=1` adds the scripted offline demo and its panel. A player
 is a random token in the device's secure store, separate from web players.
 
+EAS makes and signs the builds for devices and stores; the project is
+`@riccardopll/giulietto`. `mobile/eas.json` has three profiles: `simulator` is
+an unsigned release build for the iOS simulator, `preview` installs on
+registered test devices and is an APK on Android, and `production` goes to the
+stores. No profile sets `EXPO_PUBLIC_API_URL` or the dev tools. Build numbers
+live on EAS, not in git, and `production` raises them on every build; `version`
+in `app.json` is the version the stores show. An EAS build gets the tracked
+files of the whole repository but installs only the packages of `mobile/` and
+runs no root script, so the app can import only root files that are in git and
+need no root package.
+
 `mobile/src/session` holds the table session and the stats, in plain TypeScript
 with no React Native import, so the root unit tests cover it. It reuses
 `GameConnection` and `requestGame`; the app passes them a host with the base
