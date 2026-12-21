@@ -20,6 +20,8 @@
     },
     "android": { "package": "online.giulietto.app" },
     "plugins": ["expo-font", ["expo-secure-store", { "faceIDPermission": false }]],
-    "extra": { "eas": { "projectId": "225e17c6-9a60-4437-a86b-44b1df5ab2a7" } }
+    "extra": { "eas": { "projectId": "225e17c6-9a60-4437-a86b-44b1df5ab2a7" } },
+    "runtimeVersion": { "policy": "appVersion" },
+    "updates": { "url": "https://u.expo.dev/225e17c6-9a60-4437-a86b-44b1df5ab2a7" }
   }
 }

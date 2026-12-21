@@ -5,13 +5,16 @@
   },
   "build": {
     "simulator": {
+      "channel": "preview",
       "ios": { "simulator": true, "buildConfiguration": "Release" }
     },
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
     "production": {
+      "channel": "production",
       "distribution": "store",
       "autoIncrement": true
     }
