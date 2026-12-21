@@ -57,6 +57,22 @@ files of the whole repository but installs only the packages of `mobile/` and
 runs no root script, so the app can import only root files that are in git and
 need no root package.
 
+EAS Update replaces the JavaScript and the assets of an installed release build
+without a store release. The build checks when it starts, downloads in the
+background, and runs the update from the next cold start; the app has no code
+for this. `production` builds read the channel `production`; `preview` and
+`simulator` builds read `preview`. An update goes to `preview` first and to
+`production` only after it was tried on a test build. The runtime version is
+`version` in `app.json`, so an update reaches every installed build with the
+same `version`. A change that needs a new native build, such as a package with
+native code, an Expo SDK upgrade, or a native setting in `app.json`, must raise
+`version` and ship as a store build, never as an update. `eas update` needs
+`--environment`, which adds that EAS environment's variables to the shell's. An
+update bakes in whatever `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_DEV_TOOLS` it
+finds there, so keep both out of the EAS environments and unset in the shell
+that publishes. `platforms` in `app.json` names only iOS and Android, because
+`eas update` exports every platform named there and the app has no web build.
+
 `mobile/src/session` holds the table session and the stats, in plain TypeScript
 with no React Native import, so the root unit tests cover it. It reuses
 `GameConnection` and `requestGame`; the app passes them a host with the base
