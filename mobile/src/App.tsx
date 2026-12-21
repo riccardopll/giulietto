@@ -5,9 +5,11 @@ import { Linking, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Easing,
+  LayoutAnimationConfig,
   ReducedMotionConfig,
   ReduceMotion,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -23,7 +25,7 @@ import { t } from "./strings";
 import { colors } from "./theme";
 import { MenuBackdrop } from "./ui/backdrop";
 import { Spinner } from "./ui/button";
-import { CLOSE_MS, Curtain, OPEN_MS } from "./ui/curtain";
+import { CLOSE_MS, Curtain, MOUNT_MS, OPEN_MS } from "./ui/curtain";
 import { useMetrics } from "./ui/metrics";
 import { fadeIn, fadeOut } from "./ui/motion";
 import { Txt } from "./ui/text";
@@ -85,8 +87,10 @@ function Shell() {
 
   useEffect(() => {
     if (!moving) {
-      open.set(withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic) }));
-      const timer = setTimeout(() => setSettled(stage.key), OPEN_MS + 60);
+      open.set(
+        withDelay(MOUNT_MS, withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic) })),
+      );
+      const timer = setTimeout(() => setSettled(stage.key), MOUNT_MS + OPEN_MS + 60);
       return () => clearTimeout(timer);
     }
     open.set(withTiming(0, { duration: CLOSE_MS, easing: Easing.in(Easing.cubic) }));
@@ -96,36 +100,42 @@ function Shell() {
 
   return (
     <View style={styles.root}>
-      {kind !== "match" && kind !== "demo" && <MenuBackdrop width={m.width} height={m.height} />}
-      {kind === "boot" && (
-        <View style={[styles.fill, styles.centre, { gap: 14 * m.s }]}>
-          <Spinner size={64 * m.s} />
-          <Txt size={19 * m.s} color={colors.lilac}>
-            {t.home.returning}
-          </Txt>
-        </View>
-      )}
-      {kind === "menu" && (
-        <Animated.View key={page} entering={fadeIn()} exiting={fadeOut} style={styles.fill}>
-          {page === "home" && (
-            <Home
-              m={m}
-              onProfile={() => setPage("profile")}
-              onLeaderboard={() => setPage("leaderboard")}
-              onDemo={Demo ? () => setDemo(true) : undefined}
-            />
-          )}
-          {page === "profile" && <Profile m={m} onBack={() => setPage("home")} />}
-          {page === "leaderboard" && <Leaderboard m={m} onBack={() => setPage("home")} />}
-        </Animated.View>
-      )}
-      {kind === "lobby" && stage.game && (
-        <Lobby key={stage.key} m={m} game={stage.game} busy={busy} connection={connection} />
-      )}
-      {kind === "match" && stage.game && <Match key={stage.key} m={m} code={stage.game.code} />}
-      {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} />}
+      <View style={styles.fill} collapsable={false} pointerEvents={moving ? "none" : "auto"}>
+        {kind !== "match" && kind !== "demo" && <MenuBackdrop width={m.width} height={m.height} />}
+        <LayoutAnimationConfig key={stage.key} skipExiting>
+          <View style={styles.fill} collapsable={false}>
+            {kind === "boot" && (
+              <View style={[styles.fill, styles.centre, { gap: 14 * m.s }]}>
+                <Spinner size={64 * m.s} />
+                <Txt size={19 * m.s} color={colors.lilac}>
+                  {t.home.returning}
+                </Txt>
+              </View>
+            )}
+            {kind === "menu" && (
+              <Animated.View key={page} entering={fadeIn()} exiting={fadeOut} style={styles.fill}>
+                {page === "home" && (
+                  <Home
+                    m={m}
+                    onProfile={() => setPage("profile")}
+                    onLeaderboard={() => setPage("leaderboard")}
+                    onDemo={Demo ? () => setDemo(true) : undefined}
+                  />
+                )}
+                {page === "profile" && <Profile m={m} onBack={() => setPage("home")} />}
+                {page === "leaderboard" && <Leaderboard m={m} onBack={() => setPage("home")} />}
+              </Animated.View>
+            )}
+            {kind === "lobby" && stage.game && (
+              <Lobby m={m} game={stage.game} busy={busy} connection={connection} />
+            )}
+            {kind === "match" && stage.game && <Match m={m} code={stage.game.code} />}
+            {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} />}
+          </View>
+        </LayoutAnimationConfig>
+      </View>
       {veiled && (
-        <View style={styles.fill} pointerEvents={moving ? "auto" : "none"}>
+        <View style={styles.fill} collapsable={false} pointerEvents="none">
           <Curtain open={open} width={m.width} height={m.height} />
         </View>
       )}

@@ -5,6 +5,7 @@ import { ink, seatColors } from "../theme";
 
 const POINTS = 12;
 export const CLOSE_MS = 300;
+export const MOUNT_MS = 120;
 export const OPEN_MS = 420;
 
 export function Curtain({

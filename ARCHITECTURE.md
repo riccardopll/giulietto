@@ -54,8 +54,10 @@ URL and the foreground signal. Every text the player reads is in
 
 Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
 in one of three worlds: menu, lobby, or table. A change of world closes and
-opens the star wipe; pages inside the menu swap in place. The app root advances
-the one clock.
+opens the star wipe; pages inside the menu swap in place. The wipe is a fixed
+view above one container that holds the backdrop and the screen: when a swap
+moved the wipe to another parent or index, its canvas went blank. The app root
+advances the one clock.
 
 The turn timer counts from the moment a snapshot arrived, not from the moment
 the queue shows it. When the queue is more than `CATCH_UP_MS` behind, it drops
