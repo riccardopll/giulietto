@@ -1,6 +1,12 @@
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { t } from "../strings";
 import { colors } from "../theme";
 import { Button, Spinner } from "../ui/button";
@@ -10,13 +16,53 @@ import { Outlined, Txt } from "../ui/text";
 import type { Geometry } from "./layout";
 import { glyphs, sprites } from "./sprites";
 
+function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count: number }) {
+  const u = g.u;
+  const delta = predicted - count;
+  const pop = useSharedValue(0);
+  const was = useRef(delta);
+
+  useEffect(() => {
+    if (was.current === delta) return;
+    was.current = delta;
+    pop.set(
+      withSequence(
+        withTiming(1, { duration: 110 }),
+        withSpring(0, { duration: 460, dampingRatio: 0.38 }),
+      ),
+    );
+  }, [delta, pop]);
+
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.25 * pop.value }] }));
+  return (
+    <Animated.View
+      entering={popIn()}
+      exiting={popOut}
+      pointerEvents="none"
+      accessible
+      accessibilityLabel={t.table.tally(predicted, delta, count)}
+      style={[styles.abs, styles.row, { right: 20 * u, top: g.hintY - 22 * u, height: 44 * u }]}
+    >
+      <Animated.View style={grow}>
+        <Outlined size={27 * u} color={colors.white} rim={2.8 * u}>
+          {delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : "0"}
+        </Outlined>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 export const Hud = memo(function Hud({
   g,
+  predicted,
+  count,
   spectators,
   connection,
   onLeave,
 }: {
   g: Geometry;
+  predicted: number | null;
+  count: number;
   spectators: number;
   connection: string;
   onLeave: () => void;
@@ -71,6 +117,7 @@ export const Hud = memo(function Hud({
           </Animated.View>
         )}
       </View>
+      {predicted !== null && <Tally g={g} predicted={predicted} count={count} />}
     </>
   );
 });

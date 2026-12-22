@@ -60,6 +60,7 @@ export const t = {
     offline: (name: string) => `${name} is offline`,
     predict: (bid: number) => `Predict ${bid}`,
     tapToPredict: "Tap to predict",
+    tally: en.match.tally,
     aceLow: en.cards.lowOption,
     aceHigh: en.cards.highOption,
     rematchJoin: en.join,

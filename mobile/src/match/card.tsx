@@ -141,6 +141,7 @@ export const Card = memo(function Card({
   const live = useSharedValue(ready);
   const out = useSharedValue(false);
   const first = useRef(true);
+  const last = useRef<Pose["kind"] | null>(null);
   const { kind, delay, gone, face } = pose;
   const [toX, toY, toRot, toScale] = [pose.x, pose.y, pose.rot, pose.scale];
   const [toLift, toGlow, toDim] = [pose.lift, pose.glow, pose.dim];
@@ -148,6 +149,8 @@ export const Card = memo(function Card({
   useEffect(() => {
     const fresh = first.current;
     first.current = false;
+    const back = last.current === "peek";
+    last.current = kind;
     const timers: ReturnType<typeof setTimeout>[] = [];
     if (kind === "deal" && fresh) {
       born.set(withSpring(1, POP));
@@ -162,7 +165,7 @@ export const Card = memo(function Card({
         fade.set(withDelay(delay + DEAL_FLY_MS - 70, withTiming(0, { duration: 70 })));
         timers.push(setTimeout(() => fx.poke(seat), delay + DEAL_FLY_MS - 60));
       }
-    } else if (kind === "play") {
+    } else if (kind === "play" && !back) {
       fx.streak(seat, x.get(), y.get(), toX, toY, FLY_MS);
       x.set(withTiming(toX, FLY));
       y.set(withTiming(toY, FLY));
@@ -398,7 +401,7 @@ export const Card = memo(function Card({
               <Animated.Image
                 entering={popIn()}
                 source={{ uri: mode === "high" ? sprites.high : sprites.low }}
-                style={[styles.mode, { width: width * 0.62, height: width * 0.62 }]}
+                style={[styles.mode, { width: width * 0.5, height: width * 0.5 }]}
               />
             )}
           </Animated.View>
@@ -418,5 +421,5 @@ const styles = StyleSheet.create({
   art: { flex: 1 },
   shade: { backgroundColor: ink, ...smooth },
   ring: { position: "absolute", ...smooth },
-  mode: { position: "absolute", right: "-22%", top: "-16%" },
+  mode: { position: "absolute", right: "-7%", top: "-5%" },
 });

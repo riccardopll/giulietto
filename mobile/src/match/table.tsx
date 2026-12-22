@@ -141,9 +141,13 @@ export function Table({
   const choosing = touch.ace || forced;
   const playable = canPlay(scene) && !touch.pending && !choosing;
   const mine = watcher ? -1 : 0;
-  const [choice, setChoice] = useState<{ round: string; card: number } | null>(null);
+  const [choice, setChoice] = useState<{ round: string; card: number; played: boolean } | null>(
+    null,
+  );
   const [alarm, setAlarm] = useState({ at: "", left: 0 });
-  const picked = choice && choice.round === round ? choice.card : null;
+  const played = (card: number) => game.trick.some((move) => move.card === card);
+  const picked =
+    choice && choice.round === round && choice.played === played(choice.card) ? choice.card : null;
   const bidding = canBid(scene);
   const winnerSeat = seats.indexOf(game.lastWinner ?? "");
   const turnSeat = stage === "table" ? seats.indexOf(order.current ?? "") : -1;
@@ -222,7 +226,7 @@ export function Table({
       return;
     }
     Haptics.selectionAsync();
-    setChoice(picked === card ? null : { round, card });
+    setChoice(picked === card ? null : { round, card, played: played(card) });
   });
   const onDrop = useStable(play);
   const onHold = useStable((card: number | null) => update({ held: card, out: false }));
@@ -248,6 +252,9 @@ export function Table({
   }));
 
   const scored = stage === "result" || stage === "finale";
+  const bids = game.players.flatMap((player) => player.bid ?? []);
+  const predicted =
+    scored || stage === "deal" || !bids.length ? null : bids.reduce((sum, bid) => sum + bid, 0);
   const hope = Math.round(
     (me?.hand ?? []).reduce<number>(
       (sum, card) => sum + (card === null ? 0 : card >= 31 ? 1 : card > 22 ? 0.4 : 0),
@@ -320,6 +327,7 @@ export function Table({
           <Prediction
             key={at}
             g={g}
+            fx={fx}
             count={game.count}
             legal={game.legalBids}
             initial={initial}
@@ -342,7 +350,7 @@ export function Table({
               mode={item.mode}
               fx={fx}
               hand={hand}
-              peek={!item.mine && item.pose.kind === "hand"}
+              peek={!item.mine && ["hand", "play", "peek"].includes(item.pose.kind)}
               ready={hand && playable}
               line={g.floor - 226 * g.u}
               onTap={onTap}
@@ -391,7 +399,14 @@ export function Table({
         />
       )}
       {!finale && (
-        <Hud g={g} spectators={game.spectatorCount} connection={connection} onLeave={onLeave} />
+        <Hud
+          g={g}
+          predicted={predicted}
+          count={game.count}
+          spectators={game.spectatorCount}
+          connection={connection}
+          onLeave={onLeave}
+        />
       )}
       {choosing && (
         <>

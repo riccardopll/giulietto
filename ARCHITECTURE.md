@@ -112,11 +112,11 @@ leaves the hand clears its own drag state. A tap raises a hand card to
 the front, and the cards after it slide aside until it shows in full, so the
 raised card covers no other card and the tap area of every card is the part of
 it that shows. A second tap on the raised card lowers it; a tap never plays a
-face-up card. In the blind round a tap on an opponent's card enlarges it toward
-the middle of the table, and a second tap puts it back.
+face-up card. A tap on a played card, or on an opponent's card in the blind
+round, enlarges it toward the middle of the table, and a second tap puts it back.
 Cards and seats hold still at rest. The viewer predicts with a tap on the big
-number on the table or on the "Tap to predict" text between the viewer's seat
-and the hand; the hand stays clear of the text. Until the tap, the number and
+number on the table, on their own avatar, or on the "Tap to predict" text
+between the viewer's seat and the hand; the hand stays clear of the text. Until the tap, the number and
 the text dip and pop a little together every 2.4 seconds; they hold still while
 the number cannot be picked.
 
@@ -124,13 +124,18 @@ Card faces are the SVGs in `public/cards/neapolitan`. The app draws each one
 once into a bitmap at the screen's pixel density and never draws vectors per
 frame.
 
-A table seats two to six players and must fit every count. A seat shows
+A table seats two to six players and must fit every count. Played cards never
+overlap: each lies on its player's side of the table, in up to two rows of
+three, at the largest size that fits between the seats. The spiked ring of the
+seat to play stays inside the screen at every angle. A seat shows
 up to three hearts; above three it shows the count beside one heart. An
 opponent's hearts and prediction markers stack above the avatar over one dark
 patch that fades out at its edges, so the table rim and the timer ring never
 show through them; the patch draws over the turn burst. The viewer's sit in one row left of the prediction hint,
 hearts first, outside the avatar's motion; the markers fly out from under the
-seat when the viewer predicts. An opponent's prediction and a
+seat when the viewer predicts. A white number at the right of that row shows
+all predictions added up minus the tricks in the round, from the first
+prediction until the round is scored. An opponent's prediction and a
 seat's lost lives show inside the avatar frame, in place of the portrait. The
 prediction stays until four seconds after the last player predicted. The last
 five seconds of a turn count down in the frame of the seat to play, for every

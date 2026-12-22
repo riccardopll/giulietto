@@ -10,7 +10,7 @@ import {
 } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
 import { memo, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -31,6 +31,7 @@ import { t } from "../strings";
 import { colors, ink } from "../theme";
 import { Tap } from "../ui/tap";
 import { Outlined } from "../ui/text";
+import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { useStable } from "./stable";
 
@@ -39,6 +40,7 @@ const STEP = 100;
 const KEY = 17;
 const KEY_GAP = 37;
 const ARC = 170;
+const AVATAR = 80;
 const SNAP = { damping: 17, stiffness: 190, mass: 0.8 };
 const BEAT = 2.4;
 const BEAT_WAIT = 1.4;
@@ -228,6 +230,7 @@ function Key({
 
 export const Prediction = memo(function Prediction({
   g,
+  fx,
   count,
   legal,
   initial,
@@ -235,6 +238,7 @@ export const Prediction = memo(function Prediction({
   onConfirm,
 }: {
   g: Geometry;
+  fx: Fx;
   count: number;
   legal: number[];
   initial: number;
@@ -391,10 +395,7 @@ export const Prediction = memo(function Prediction({
     const idle = !legal.includes(at) || picked.value >= 0 || born.value < 0;
     const press = idle ? 0 : nudge(clock.value - born.value);
     return {
-      transform: [
-        { translateX: denied.value < 0 ? jolt.value * 10 : 0 },
-        { scale: appear.value * (1 - Math.max(0, launch.value)) * (1 - 0.07 * press) },
-      ],
+      transform: [{ scale: appear.value * (1 - Math.max(0, launch.value)) * (1 - 0.07 * press) }],
     };
   });
 
@@ -452,6 +453,22 @@ export const Prediction = memo(function Prediction({
           />
         </View>
       </GestureDetector>
+      <Pressable
+        accessible={false}
+        onPress={() => {
+          if (legal.includes(selected)) fx.poke(0);
+          confirm(selected);
+        }}
+        style={[
+          styles.abs,
+          {
+            left: me.x - (AVATAR / 2) * g.u,
+            top: me.y - (AVATAR / 2) * g.u,
+            width: AVATAR * g.u,
+            height: AVATAR * g.u,
+          },
+        ]}
+      />
       <Animated.View
         pointerEvents="box-none"
         style={[styles.hint, { top: g.hintY - 22 * g.u, height: 44 * g.u }, hint]}

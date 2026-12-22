@@ -313,8 +313,8 @@ export const Seat = memo(function Seat({
   onHurt,
 }: Props) {
   const me = spot.kind === "me";
-  const badge = (me ? 62 : 66) * u;
-  const heart = (me ? 30 : 21) * u;
+  const badge = (me ? 62 : 56) * u;
+  const heart = (me ? 30 : 19) * u;
   const slots = Math.min(maxLives, HEARTS);
   const marks = bid === null ? 0 : Math.max(bid, taken, 1);
   const pip = (me ? 20 : 16) * u;
@@ -323,9 +323,10 @@ export const Seat = memo(function Seat({
   const level = me ? 0 : -near - heart / 2;
   const row = heart * 1.2;
   const step = pip * 1.15;
-  const ray = 52.6 * u;
+  const ray = (me ? 52.6 : 43.5) * u;
+  const digit = (me ? 1 : 0.88) * u;
   const tilt = [{ rotate: `${TILT[seat]}deg` }];
-  const tag = 72 * u;
+  const tag = 68 * u;
   const hang = half - 9 * u;
   const type = Math.max(NAME, 12.5 * u);
 
@@ -539,7 +540,7 @@ export const Seat = memo(function Seat({
           source={{ uri: sprites.sunShade }}
           style={[
             styles.abs,
-            { left: -ray, top: -ray + 5.3 * u, width: ray * 2, height: ray * 2 },
+            { left: -ray, top: -ray * 0.9, width: ray * 2, height: ray * 2 },
             burst,
           ]}
         />
@@ -575,7 +576,7 @@ export const Seat = memo(function Seat({
                 style={[styles.fill, styles.call]}
               >
                 <Animated.Text
-                  style={[styles.callText, { fontSize: 46 * u }, wobble]}
+                  style={[styles.callText, { fontSize: 46 * digit }, wobble]}
                   allowFontScaling={false}
                 >
                   {call}
@@ -584,7 +585,7 @@ export const Seat = memo(function Seat({
             )}
             {hurry && (
               <Animated.View key={countdown} entering={popIn()} style={[styles.fill, styles.call]}>
-                <Stamp text={`${countdown}`} color={colors.warn} u={u} />
+                <Stamp text={`${countdown}`} color={colors.warn} u={digit} />
               </Animated.View>
             )}
             {hurt && (
@@ -593,7 +594,7 @@ export const Seat = memo(function Seat({
                 exiting={ZoomOut.duration(160)}
                 style={[styles.fill, styles.call]}
               >
-                <Stamp text={`-${lost}`} color={colors.warn} u={u} />
+                <Stamp text={`-${lost}`} color={colors.warn} u={digit} />
               </Animated.View>
             )}
             {out && !hurt && (
