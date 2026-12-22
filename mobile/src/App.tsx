@@ -155,7 +155,7 @@ function Shell() {
         )}
         <LayoutAnimationConfig key={stage.key} skipExiting>
           <View style={styles.fill} collapsable={false}>
-            {kind === "splash" && <Splash m={m} returning={loaded && booting} onReady={ready} />}
+            {kind === "splash" && <Splash onReady={ready} />}
             {kind === "menu" && (
               <>
                 <Animated.View

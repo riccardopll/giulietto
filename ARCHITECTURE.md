@@ -40,8 +40,10 @@ run it after changing an SVG and never ship the SVGs. The web client and the
 app's matches and leaderboard share the bitmaps in `public/cards/neapolitan`,
 sized for the largest card there at three pixels per point. The cards on the
 app's home screen are larger and have their own set in `mobile/assets/wheel`.
-The same script draws the logo of the launch screen from `art/logo.svg`, which
-must match the outlines in `mobile/src/ui/logo.tsx`.
+The same script draws the app icon from `art/icon.svg` and the launch picture,
+the ring and star of that icon, from `art/launch.svg`. The icon follows Apple's
+grid: everything is centred, the disc fills the outer circle (80% of the width)
+and the star the middle one (50%).
 
 ## Mobile
 
@@ -98,8 +100,8 @@ in one of three worlds: menu, lobby, or table. A change of world takes a
 picture of the old screen, swaps the screen under it, and opens a star in the
 picture from the player's last tap, or from the middle when they did not tap. It
 never closes to a dark screen first. The launch screen is a world too: the app
-draws the same logo as the system's launch screen in the same place, waits there
-while it rejoins a table, and the first star opens in it.
+draws the same still picture as the system's launch screen in the same place, waits
+there while it rejoins a table, and the first star opens in it.
 The pages of the menu (home, leaderboard, profile) swap under one tab bar. The
 star is a fixed view above one container that holds the backdrop and the screen:
 when a swap moved it to another parent or index, its canvas went blank. A canvas
@@ -115,10 +117,11 @@ and ink outline.
 
 The menu shows people and ranks as playing cards: the top three of the
 leaderboard are the King, Knight, and Jack of Coins, and a profile is the
-player's own card with the level as its rank. The logo is drawn from the outlines
-of the Shrikhand typeface (SIL Open Font License), with a coin and a heart for
-the dots; no other text uses that typeface. A player outside the listed top 20
-sees their own row and place below it, after three dots unless they are next.
+player's own card with the level as its rank. The logo is drawn from the
+outlines of the Shrikhand typeface (SIL Open Font License), with the ring of a
+zero prediction and a heart for the dots; no other text uses that typeface. A
+player outside the listed top 20 sees their own row and place below it, after
+three dots unless they are next.
 
 The app has no field for a lobby code. Invite links open the website until the
 app has a paid Apple team for universal links; until then, the home screen

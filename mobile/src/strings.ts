@@ -28,7 +28,6 @@ export const t = {
     createLobby: "Create a lobby",
     joinCopied: "Join copied invite",
     noInvite: "No Giulietto invite link found. Copy the link again.",
-    returning: "Returning to your table",
   },
   profile: {
     ...en.profile,

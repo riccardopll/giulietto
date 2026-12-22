@@ -42,9 +42,15 @@ async function drawCards(cards, width, folder) {
     );
 }
 
+async function drawSquare(name, size) {
+  const page = await browser.newPage();
+  await draw(page, `art/${name}.svg`, `mobile/assets/${name}.png`, size, size, "image/png");
+}
+
 await Promise.all([
   drawCards(ALL, 440, "public/cards/neapolitan"),
   drawCards(WHEEL, 570, "mobile/assets/wheel"),
-  draw(await browser.newPage(), "art/logo.svg", "mobile/assets/logo.png", 900, 317, "image/png"),
+  drawSquare("icon", 1024),
+  drawSquare("launch", 448),
 ]);
 await browser.close();

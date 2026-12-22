@@ -37,7 +37,6 @@ const WORD = [
 ];
 const HEART =
   "M0 13 C-9 6 -15 0 -15 -6 C-15 -11 -11 -14 -7 -14 C-4 -14 -1 -12 0 -9 C1 -12 4 -14 7 -14 C11 -14 15 -11 15 -6 C15 0 9 6 0 13 Z";
-const STAR = "M0 -8 C1 -3 3 -1 8 0 C3 1 1 3 0 8 C-1 3 -3 1 -8 0 C-3 -1 -1 -3 0 -8 Z";
 
 const SPAN = 461.7;
 const BEND = 560;
@@ -61,7 +60,7 @@ const LETTERS: Letter[] = WORD.map(({ shape, x, width }) => {
     drop: BASE + BEND * (1 - Math.cos(lean)),
   };
 });
-const COIN = 1;
+const NONE = 1;
 const LOVE = 4;
 
 function pop(time: number) {
@@ -87,7 +86,7 @@ function useLetter(index: number, born: SharedValue<number>) {
 function Under({ index, born }: { index: number; born: SharedValue<number> }) {
   const transform = useLetter(index, born);
   const { path } = LETTERS[index];
-  const dot = index === COIN || index === LOVE;
+  const dot = index === NONE || index === LOVE;
   return (
     <Group transform={transform}>
       {[14, 8, 0].map((y) => (
@@ -117,21 +116,19 @@ function Side({ index, born }: { index: number; born: SharedValue<number> }) {
   );
 }
 
-function Coin() {
-  const spin = useDerivedValue(() => {
-    const at = Math.min(1, (clock.value % 5) / 0.9);
-    const eased = at * at * (3 - 2 * at);
+function None() {
+  const shake = useDerivedValue(() => {
+    const at = Math.min(1, (clock.value % 5) / 0.8);
     return [
       { translateX: DOT.x },
       { translateY: DOT.y },
-      { scaleX: Math.cos(eased * Math.PI * 2) },
+      { rotate: Math.sin(at * Math.PI * 6) * (1 - at) * 0.45 },
     ];
   });
   return (
-    <Group transform={spin}>
-      <Circle cx={0} cy={0} r={16} color={seatColors[0]} />
-      <Circle cx={0} cy={0} r={11.5} style="stroke" strokeWidth={2.6} color={ink} />
-      <Path path={STAR} color={ink} />
+    <Group transform={shake}>
+      <Circle cx={0} cy={0} r={13.2} style="stroke" strokeWidth={6} color={seatColors[0]} />
+      <Path path="M-9 9 L9 -9" style="stroke" strokeWidth={5.6} color={seatColors[0]} />
     </Group>
   );
 }
@@ -167,7 +164,7 @@ function Face({ index, born }: { index: number; born: SharedValue<number> }) {
           positions={[0, 0.45, 1]}
         />
       </Path>
-      {index === COIN && <Coin />}
+      {index === NONE && <None />}
       {index === LOVE && <Love />}
     </Group>
   );
