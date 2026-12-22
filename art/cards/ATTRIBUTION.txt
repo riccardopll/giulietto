@@ -1,6 +1,7 @@
 Neapolitan card faces: scans by Despues, Wikimedia Commons, licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
 
 Card faces (1.webp to 40.webp): traced from the scans as SVGs, then rendered to WebP.
+The maker's name, crown, and small print were removed from 24, 31, and 34.
 The SVGs and every rendered size are adaptations and remain under CC BY-SA 3.0.
 
 Sources:
