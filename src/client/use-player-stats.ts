@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { RotateCw } from "lucide-react";
 import { GameError } from "../shared/game-error";
 import { t } from "./i18n";
 import { toast } from "./toast";
@@ -39,13 +38,10 @@ export function usePlayerStats(
       .catch(() => {
         if (controller.signal.aborted || current !== version.current) return;
         setError(true);
-        toast.show(t.errors.statsFailed, {
-          id: "stats-error",
-          action: { label: t.retry, icon: RotateCw, onClick: refresh },
-        });
+        toast.show(t.errors.statsFailed, { id: "stats-error" });
       });
     return () => controller.abort();
-  }, [token, active, attempt, refresh]);
+  }, [token, active, attempt]);
   async function save(profile: Profile) {
     setSaving(true);
     try {

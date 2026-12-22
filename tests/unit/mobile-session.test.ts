@@ -9,7 +9,7 @@ const body = (call: number) => JSON.parse(request.mock.calls[call][1]!.body as s
 
 let request: ReturnType<typeof vi.fn<typeof fetch>>;
 let remember: ReturnType<typeof vi.fn<(key: "name" | "room", value: string) => void>>;
-let notify: ReturnType<typeof vi.fn<(id: string, error: unknown, retry?: () => void) => void>>;
+let notify: ReturnType<typeof vi.fn<(id: string, error: unknown) => void>>;
 let session: Session;
 
 function open(room = "") {
@@ -71,9 +71,8 @@ test("forgets a remembered table that is gone and keeps one it could not reach",
   await open("ABCDEFGH").start();
   expect(remember).not.toHaveBeenCalled();
   expect(session.getState().game).toBeNull();
-  const retry = notify.mock.calls[0][2]!;
-  retry();
-  await vi.advanceTimersByTimeAsync(0);
+  expect(notify).toHaveBeenCalledOnce();
+  await session.start();
   expect(session.getState().game?.code).toBe("ABCDEFGH");
 });
 
@@ -131,7 +130,7 @@ test("sends table commands over the socket and leaves over HTTP", async () => {
   expect(socket.close).toHaveBeenCalledWith(1000, "Leaving table");
 });
 
-test("leaves a lobby even when the request fails but keeps a match and offers a retry", async () => {
+test("leaves a lobby even when the request fails but keeps a match", async () => {
   await open().act({ action: "create" });
   request.mockRejectedValueOnce(new TypeError("Offline"));
   expect(await session.act({ action: "leave" })).toBe(false);
@@ -144,8 +143,8 @@ test("leaves a lobby even when the request fails but keeps a match and offers a 
   expect(await session.act({ action: "leave" })).toBe(false);
   expect(session.getState().game?.phase).toBe("bidding");
   request.mockResolvedValueOnce(Response.json({ ok: true }));
-  notify.mock.calls[0][2]!();
-  await vi.advanceTimersByTimeAsync(0);
+  expect(notify).toHaveBeenCalledOnce();
+  expect(await session.act({ action: "leave" })).toBe(true);
   expect(session.getState().game).toBeNull();
 });
 

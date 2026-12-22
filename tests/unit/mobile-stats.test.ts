@@ -20,7 +20,7 @@ const leaders: Leader[] = [
 const data: StatsResponse = { player, profile: me, leaders };
 
 let request: ReturnType<typeof vi.fn<typeof fetch>>;
-let notify: ReturnType<typeof vi.fn<(id: string, error: unknown, retry?: () => void) => void>>;
+let notify: ReturnType<typeof vi.fn<(id: string, error: unknown) => void>>;
 let profile: ReturnType<typeof vi.fn<(profile: Profile) => void>>;
 let stats: Stats;
 
@@ -48,17 +48,14 @@ test("loads the stats and hands over the saved profile", async () => {
   expect(profile).toHaveBeenCalledWith(me);
 });
 
-test("reports a failed load with a retry that recovers", async () => {
+test("reports a failed load and recovers on the next one", async () => {
   request.mockRejectedValueOnce(new TypeError("Offline"));
   await stats.load();
   expect(stats.getState()).toMatchObject({ data: null, error: true, loading: false });
-  expect(notify.mock.calls[0].slice(0, 2)).toMatchObject([
-    "stats-error",
-    { message: "statsFailed" },
-  ]);
+  expect(notify.mock.calls[0]).toMatchObject(["stats-error", { message: "statsFailed" }]);
 
-  notify.mock.calls[0][2]!();
-  await vi.waitFor(() => expect(stats.getState().data).toEqual(data));
+  await stats.load();
+  expect(stats.getState().data).toEqual(data);
   expect(stats.getState().error).toBe(false);
 });
 

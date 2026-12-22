@@ -12,7 +12,7 @@ export const t = {
   spectators: en.spectators,
   cancel: en.cancel,
   save: en.save,
-  retry: en.retry,
+  retry: "Retry",
   join: en.join,
   back: "Back",
   close: "Close",

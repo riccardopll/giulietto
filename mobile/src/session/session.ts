@@ -17,7 +17,7 @@ export type SessionDeps = {
   room: string;
   host: Host;
   remember: (key: "name" | "room", value: string) => void;
-  notify: (id: string, error: unknown, retry?: () => void) => void;
+  notify: (id: string, error: unknown) => void;
   dismiss: (id: string) => void;
 };
 
@@ -146,7 +146,7 @@ export class Session {
       );
     } catch (error) {
       if (error instanceof GameRequestError && !error.retryable) this.deps.remember("room", "");
-      else this.deps.notify("game-error", error, () => void this.start(code));
+      else this.deps.notify("game-error", error);
     } finally {
       this.release();
     }
@@ -178,7 +178,6 @@ export class Session {
       if (error instanceof GameRequestError && !error.retryable) this.attempt = null;
       if (game && this.state.game?.code !== game.code) return false;
       if (leave && this.state.game?.phase === "lobby") this.reset();
-      else if (leave) this.deps.notify("game-error", error, () => void this.act(input));
       else this.deps.notify("game-error", error);
       return false;
     } finally {
@@ -200,7 +199,7 @@ export class Session {
       this.drop();
       this.accept(next);
     } catch (error) {
-      this.deps.notify("game-error", error, () => void this.moveTo(code));
+      this.deps.notify("game-error", error);
     } finally {
       this.release();
     }

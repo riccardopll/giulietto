@@ -25,7 +25,6 @@ export const en = {
   cancel: "Cancel",
   save: "Save",
   saving: "Saving…",
-  retry: "Retry",
   dismiss: "Dismiss",
   join: "Join",
   backToHome: "Back to home",

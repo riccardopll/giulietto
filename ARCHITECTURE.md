@@ -15,8 +15,8 @@ is close. Pass runtime values through CSS custom properties, not inline styles.
 Callers may only position design-system components; appearance comes from their
 variants and sizes.
 
-Show all errors in the shared toast notifications, with retry actions inside the
-notification. Errors must never shift the page or dialog layout.
+Show all errors in the shared toast notifications, without action buttons. Errors
+must never shift the page or dialog layout.
 
 Always play animations; ignore the reduced-motion preference.
 

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { API_URL } from "../config";
-import { errorMessage, t } from "../strings";
+import { errorMessage } from "../strings";
 import { toast } from "../ui/toast";
 import { host } from "./host";
 import { remember, restore } from "./identity";
@@ -9,11 +9,8 @@ import { Stats } from "./stats";
 
 const identity = restore();
 
-function notify(id: string, error: unknown, retry?: () => void) {
-  toast.show(errorMessage(error), {
-    id,
-    action: retry && { label: t.retry, onPress: retry },
-  });
+function notify(id: string, error: unknown) {
+  toast.show(errorMessage(error), { id });
 }
 
 export const savedRoom = identity.room;

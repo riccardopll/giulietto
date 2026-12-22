@@ -23,7 +23,6 @@ export const it: Messages = {
   cancel: "Annulla",
   save: "Salva",
   saving: "Salvataggio…",
-  retry: "Riprova",
   dismiss: "Chiudi",
   join: "Entra",
   backToHome: "Torna alla home",

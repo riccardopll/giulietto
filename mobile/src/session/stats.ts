@@ -11,7 +11,7 @@ export type StatsState = {
 export type StatsDeps = {
   token: string;
   base: string;
-  notify: (id: string, error: unknown, retry?: () => void) => void;
+  notify: (id: string, error: unknown) => void;
   dismiss: (id: string) => void;
   profile: (profile: Profile) => void;
 };
@@ -65,7 +65,7 @@ export class Stats {
     } catch {
       if (current !== this.version) return;
       this.set({ loading: false, error: true });
-      this.deps.notify("stats-error", new GameError("statsFailed"), () => void this.load());
+      this.deps.notify("stats-error", new GameError("statsFailed"));
     }
   }
 

@@ -47,6 +47,7 @@ export default function App({ preview }: { preview?: PreviewSession }) {
       next === "home" ? "/" : `/?page=${next}`,
     );
     setPage(next);
+    if (account.error) account.refresh();
     window.scrollTo(0, 0);
   }
   useEffect(() => {

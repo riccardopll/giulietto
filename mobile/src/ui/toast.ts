@@ -9,7 +9,6 @@ export type Toast = {
 };
 
 const HOLD_MS = 4500;
-const ACTION_HOLD_MS = 9000;
 let toasts: Toast[] = [];
 const listeners = new Set<() => void>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -29,7 +28,7 @@ export const toast = {
     }: Partial<Pick<Toast, "id" | "action">> & { duration?: number } = {},
   ) {
     clearTimeout(timers.get(id));
-    const hold = duration ?? (action ? ACTION_HOLD_MS : HOLD_MS);
+    const hold = duration ?? HOLD_MS;
     const entry: Toast = {
       id,
       message,
