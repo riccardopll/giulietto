@@ -54,6 +54,7 @@ test("stats use finalized history once, preserve identity, and rank players by w
   };
   expect(await read()).toMatchObject({
     player: { matches: 0, wins: 0, level: 1, xp: 0 },
+    place: null,
     leaders: [],
   });
   const game = gameFixture();
@@ -94,6 +95,7 @@ test("stats use finalized history once, preserve identity, and rank players by w
   const result = await read();
   expect(result.leaders[0]).toMatchObject({ wins: 3, xp: 90, you: true });
   expect(result.leaders.find((p) => p.you)).toMatchObject({ name: "bot_1", matches: 3 });
+  expect(result.place).toBe(1);
   expect((await read(guest(4).token)).player.matches).toBe(0);
   expect(JSON.stringify(result)).not.toContain(id);
   expect(JSON.stringify(result)).not.toContain(host.token);
@@ -440,4 +442,24 @@ test("forfeiture persists during play and counts once as a loss when the match f
     await db.prepare("SELECT outcome,finalized_at FROM match_results WHERE player_id='p0'").first(),
   ).toEqual({ outcome: "forfeited", finalized_at: 200 });
   expect((await playerStats(db, "p0")).player).toMatchObject({ matches: 1, wins: 0 });
+});
+
+test("a player below the listed twenty still gets their place, with ties broken like the list", async () => {
+  for (let index = 0; index < 23; index++) {
+    const id = `p${String(index).padStart(2, "0")}`;
+    await db.batch([
+      db
+        .prepare("INSERT INTO players(id,display_name,created_at,last_seen_at) VALUES(?,?,0,0)")
+        .bind(id, id),
+      db
+        .prepare("INSERT INTO player_stats(player_id,matches,wins) VALUES(?,?,?)")
+        .bind(id, 5, index < 20 ? 2 : 1),
+    ]);
+  }
+  expect((await playerStats(db, "p19")).leaders.findIndex((leader) => leader.you)).toBe(19);
+  expect((await playerStats(db, "p19")).place).toBe(20);
+  const below = await playerStats(db, "p22");
+  expect(below.place).toBe(23);
+  expect(below.leaders).toHaveLength(20);
+  expect(below.leaders.some((leader) => leader.you)).toBe(false);
 });
