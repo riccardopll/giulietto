@@ -124,6 +124,9 @@ Card faces are the SVGs in `public/cards/neapolitan`. The app draws each one
 once into a bitmap at the screen's pixel density and never draws vectors per
 frame.
 
+While the connection is down for more than 0.6 seconds, an animated signal
+symbol covers the middle of the dimmed table; it blocks no touches.
+
 A table seats two to six players and must fit every count. Played cards never
 overlap: each lies on its player's side of the table, in up to two rows of
 three, at the largest size that fits between the seats. The spiked ring of the

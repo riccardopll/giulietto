@@ -26,6 +26,7 @@ export type DemoOptions = {
   lives?: number;
   players?: number;
   spectators?: number;
+  offline?: boolean;
 };
 
 const bot: Bot = (game) => {

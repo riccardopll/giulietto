@@ -9,11 +9,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { t } from "../strings";
 import { colors } from "../theme";
-import { Button, Spinner } from "../ui/button";
+import { Button } from "../ui/button";
 import { popIn, popOut } from "../ui/motion";
-import { Plate } from "../ui/panel";
-import { Outlined, Txt } from "../ui/text";
+import { Outlined } from "../ui/text";
 import type { Geometry } from "./layout";
+import { Signal } from "./signal";
 import { glyphs, sprites } from "./sprites";
 
 function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count: number }) {
@@ -99,25 +99,14 @@ export const Hud = memo(function Hud({
             </View>
           </Animated.View>
         )}
-        {connection !== "" && (
-          <Animated.View entering={popIn()} exiting={popOut}>
-            <Plate
-              color={colors.warn}
-              radius={12 * u}
-              inner={[
-                styles.row,
-                { paddingHorizontal: 8 * u, paddingVertical: 2.5 * u, gap: 5 * u },
-              ]}
-            >
-              <Spinner size={15 * u} />
-              <Txt size={13 * u} caps>
-                {connection === "connecting" ? t.table.connecting : t.table.reconnecting}
-              </Txt>
-            </Plate>
-          </Animated.View>
-        )}
       </View>
       {predicted !== null && <Tally g={g} predicted={predicted} count={count} />}
+      {connection !== "" && (
+        <Signal
+          g={g}
+          label={connection === "connecting" ? t.table.connecting : t.table.reconnecting}
+        />
+      )}
     </>
   );
 });

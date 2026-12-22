@@ -282,6 +282,12 @@ export function DevTools({
               u={u}
               onPick={(spectators) => onChange({ ...options, spectators })}
             />
+            <Toggle
+              label="Offline"
+              on={options.offline ?? false}
+              u={u}
+              onFlip={() => onChange({ ...options, offline: !options.offline })}
+            />
             <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
           </View>
         </Animated.View>

@@ -8,10 +8,12 @@ import { useBack } from "../ui/back";
 function Play({
   options,
   spectators,
+  offline,
   onExit,
 }: {
   options: DemoOptions;
   spectators: number;
+  offline: boolean;
   onExit: () => void;
 }) {
   const [scene, setScene] = useState<Scene | null>(null);
@@ -37,6 +39,7 @@ function Play({
   return (
     <Table
       scene={shown}
+      connection={offline ? "reconnecting" : ""}
       rematch="Play again"
       onBid={demo.bid}
       onPlay={demo.play}
@@ -52,11 +55,17 @@ function Play({
 
 export function Demo({ onExit }: { onExit: () => void }) {
   const [options, setOptions] = useState<DemoOptions>({});
-  const { spectators = 0, ...round } = options;
+  const { spectators = 0, offline = false, ...round } = options;
   useBack(onExit);
   return (
     <>
-      <Play key={JSON.stringify(round)} options={round} spectators={spectators} onExit={onExit} />
+      <Play
+        key={JSON.stringify(round)}
+        options={round}
+        spectators={spectators}
+        offline={offline}
+        onExit={onExit}
+      />
       <DevTools options={options} onChange={setOptions} />
     </>
   );
