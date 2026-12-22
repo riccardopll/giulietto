@@ -1,4 +1,14 @@
-import { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, ZoomOut } from "react-native-reanimated";
+import {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInLeft,
+  FadeInRight,
+  FadeInUp,
+  FadeOut,
+  SlideInDown,
+  ZoomOut,
+} from "react-native-reanimated";
 
 export { popIn } from "../match/pop";
 
@@ -12,8 +22,25 @@ export function dropIn(delay = 0) {
   return FadeInUp.delay(delay).duration(340).easing(BACK);
 }
 
+export function dropUp(delay = 0) {
+  return SlideInDown.delay(delay)
+    .duration(520)
+    .easing(Easing.out(Easing.back(1.1)));
+}
+
+export function pageIn(forward: boolean) {
+  return (forward ? FadeInRight : FadeInLeft).duration(240).easing(Easing.out(Easing.cubic));
+}
+
 export function fadeIn(delay = 0) {
   return FadeIn.delay(delay).duration(200);
+}
+
+export function afterPaint(run: () => void) {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(run);
+  });
+  return () => cancelAnimationFrame(frame);
 }
 
 export const popOut = ZoomOut.duration(140);

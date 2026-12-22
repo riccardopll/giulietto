@@ -1,6 +1,7 @@
+import { makeImageFromView, type SkImage } from "@shopify/react-native-skia";
 import { LilitaOne_400Regular, useFonts } from "@expo-google-fonts/lilita-one";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
@@ -8,8 +9,8 @@ import Animated, {
   LayoutAnimationConfig,
   ReducedMotionConfig,
   ReduceMotion,
+  runOnJS,
   useSharedValue,
-  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -20,45 +21,64 @@ import { Leaderboard } from "./screens/leaderboard";
 import { Lobby } from "./screens/lobby";
 import { Match } from "./screens/match";
 import { Profile } from "./screens/profile";
+import { Splash } from "./screens/splash";
+import { inviteCode } from "./session/invite";
 import { savedRoom, session, stats, useSession } from "./session/store";
-import { t } from "./strings";
 import { colors } from "./theme";
+import { useBack } from "./ui/back";
 import { MenuBackdrop } from "./ui/backdrop";
-import { Spinner } from "./ui/button";
-import { CLOSE_MS, Curtain, MOUNT_MS, OPEN_MS } from "./ui/curtain";
+import { Curtain, OPEN_MS, PAINT_MS } from "./ui/curtain";
 import { useMetrics } from "./ui/metrics";
-import { fadeIn, fadeOut } from "./ui/motion";
-import { Txt } from "./ui/text";
+import { afterPaint, fadeOut, pageIn } from "./ui/motion";
+import { PAGES, TabBar, type Page } from "./ui/tab-bar";
 import { Toaster } from "./ui/toaster";
-
-type Page = "home" | "profile" | "leaderboard";
 
 const Demo: typeof import("./screens/demo").Demo | null =
   process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? require("./screens/demo").Demo : null;
 
-function world(game: GameView | null, booting: boolean, demo: boolean) {
+const TOUCH_MS = 1500;
+
+function world(game: GameView | null, starting: boolean, demo: boolean) {
+  if (starting) return "splash";
   if (demo) return "demo";
   if (game) return `${game.phase === "lobby" ? "lobby" : "match"}:${game.code}`;
-  return booting ? "boot" : "menu";
+  return "menu";
 }
 
 function Shell() {
   const m = useMetrics();
   const { game, busy, connection } = useSession();
   const [booting, setBooting] = useState(savedRoom !== "");
+  const [loaded, setLoaded] = useState(false);
+  const ready = useCallback(() => setLoaded(true), []);
   const [demo, setDemo] = useState(false);
   const [page, setPage] = useState<Page>("home");
-  const target = world(game, booting, demo);
+  const [came, setCame] = useState<Page | null>(null);
+  const target = world(game, !loaded || booting, demo);
   const [stage, setStage] = useState({ key: target, game });
-  const [settled, setSettled] = useState("");
+  const [shot, setShot] = useState<SkImage | null>(null);
+  const [from, setFrom] = useState<{ x: number; y: number } | null>(null);
+  const holder = useRef<never>(null);
+  const touch = useRef({ x: 0, y: 0, at: 0 });
   const open = useSharedValue(0);
   const latest = useRef({ key: target, game });
   const moving = target !== stage.key;
+  const waiting = busy || (moving && !demo);
   const kind = stage.key.split(":")[0];
-  const veiled = moving || settled !== stage.key;
 
   if (game && !moving && game !== stage.game) setStage({ key: target, game });
-  if (kind !== "menu" && page !== "home") setPage("home");
+  if (kind !== "menu" && (page !== "home" || came)) {
+    setPage("home");
+    setCame(null);
+  }
+  const go = useCallback(
+    (next: Page) => {
+      setCame(page);
+      setPage(next);
+    },
+    [page],
+  );
+  useBack(() => go("home"), kind === "menu" && page !== "home");
 
   useEffect(() => {
     latest.current = { key: target, game };
@@ -67,9 +87,8 @@ function Shell() {
   useEffect(() => {
     void session.start().finally(() => setBooting(false));
     const join = (url?: string | null) => {
-      const code = url?.match(/[?&]table=([A-Za-z0-9]{8})(?![A-Za-z0-9])/)?.[1];
-      if (code && !session.getState().game)
-        void session.act({ action: "join" }, code.toUpperCase());
+      const code = inviteCode(url);
+      if (code && !session.getState().game) void session.act({ action: "join" }, code);
     };
     Linking.getInitialURL()
       .then(join)
@@ -85,58 +104,100 @@ function Shell() {
     if (kind === "menu") void stats.load();
   }, [kind]);
 
+  const lift = useCallback(() => {
+    open.set(
+      withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.quad) }, (done) => {
+        if (done) runOnJS(setShot)(null);
+      }),
+    );
+  }, [open]);
+
   useEffect(() => {
-    if (!moving) {
-      open.set(
-        withDelay(MOUNT_MS, withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic) })),
-      );
-      const timer = setTimeout(() => setSettled(stage.key), MOUNT_MS + OPEN_MS + 60);
-      return () => clearTimeout(timer);
-    }
-    open.set(withTiming(0, { duration: CLOSE_MS, easing: Easing.in(Easing.cubic) }));
-    const timer = setTimeout(() => setStage(latest.current), CLOSE_MS + 60);
-    return () => clearTimeout(timer);
-  }, [moving, target, stage.key, open]);
+    if (kind === "menu" || kind === "lobby") return afterPaint(lift);
+  }, [kind, stage.key, lift]);
+
+  useEffect(() => {
+    if (!moving) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void makeImageFromView(holder)
+      .catch(() => null)
+      .then((image) => {
+        if (!live) return;
+        const { x, y, at } = touch.current;
+        const recent = Date.now() - at < TOUCH_MS;
+        open.set(0);
+        setFrom(recent ? { x, y } : null);
+        setShot(image);
+        timer = setTimeout(() => setStage(latest.current), PAINT_MS);
+      });
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [moving, target, open]);
 
   return (
-    <View style={styles.root}>
-      <View style={styles.fill} collapsable={false} pointerEvents={moving ? "none" : "auto"}>
-        {kind !== "match" && kind !== "demo" && <MenuBackdrop width={m.width} height={m.height} />}
+    <View
+      style={styles.root}
+      onTouchStart={({ nativeEvent: { pageX, pageY } }) => {
+        touch.current = { x: pageX, y: pageY, at: Date.now() };
+      }}
+    >
+      <View
+        ref={holder}
+        style={styles.fill}
+        collapsable={false}
+        pointerEvents={moving ? "none" : "auto"}
+      >
+        {(moving || (kind !== "match" && kind !== "demo")) && (
+          <MenuBackdrop width={m.width} height={m.height} />
+        )}
         <LayoutAnimationConfig key={stage.key} skipExiting>
           <View style={styles.fill} collapsable={false}>
-            {kind === "boot" && (
-              <View style={[styles.fill, styles.centre, { gap: 14 * m.s }]}>
-                <Spinner size={64 * m.s} />
-                <Txt size={19 * m.s} color={colors.lilac}>
-                  {t.home.returning}
-                </Txt>
-              </View>
-            )}
+            {kind === "splash" && <Splash m={m} returning={loaded && booting} onReady={ready} />}
             {kind === "menu" && (
-              <Animated.View key={page} entering={fadeIn()} exiting={fadeOut} style={styles.fill}>
-                {page === "home" && (
-                  <Home
-                    m={m}
-                    onProfile={() => setPage("profile")}
-                    onLeaderboard={() => setPage("leaderboard")}
-                    onDemo={Demo ? () => setDemo(true) : undefined}
-                  />
-                )}
-                {page === "profile" && <Profile m={m} onBack={() => setPage("home")} />}
-                {page === "leaderboard" && <Leaderboard m={m} onBack={() => setPage("home")} />}
-              </Animated.View>
+              <>
+                <Animated.View
+                  key={page}
+                  entering={came ? pageIn(PAGES.indexOf(page) > PAGES.indexOf(came)) : undefined}
+                  exiting={fadeOut}
+                  style={styles.fill}
+                >
+                  {page === "home" && (
+                    <Home
+                      m={m}
+                      busy={waiting}
+                      intro={!came}
+                      onDemo={Demo ? () => setDemo(true) : undefined}
+                    />
+                  )}
+                  {page === "leaderboard" && <Leaderboard m={m} />}
+                  {page === "profile" && <Profile m={m} />}
+                </Animated.View>
+                <TabBar m={m} page={page} onChange={go} />
+              </>
             )}
             {kind === "lobby" && stage.game && (
-              <Lobby m={m} game={stage.game} busy={busy} connection={connection} />
+              <Lobby m={m} game={stage.game} busy={waiting} connection={connection} />
             )}
-            {kind === "match" && stage.game && <Match m={m} code={stage.game.code} />}
-            {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} />}
+            {kind === "match" && stage.game && (
+              <Match m={m} code={stage.game.code} onReady={lift} />
+            )}
+            {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} onReady={lift} />}
           </View>
         </LayoutAnimationConfig>
       </View>
-      {veiled && (
+      {shot && (
         <View style={styles.fill} collapsable={false} pointerEvents="none">
-          <Curtain open={open} width={m.width} height={m.height} />
+          <Curtain
+            shot={shot}
+            open={open}
+            x={from?.x ?? m.width / 2}
+            y={from?.y ?? m.height / 2}
+            width={m.width}
+            height={m.height}
+          />
         </View>
       )}
       <Toaster />
@@ -161,5 +222,4 @@ export function App() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
   fill: { ...StyleSheet.absoluteFill },
-  centre: { alignItems: "center", justifyContent: "center" },
 });

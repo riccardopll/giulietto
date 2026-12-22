@@ -1,23 +1,22 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { avatars } from "../../../src/shared/avatars";
 import { glyphs } from "../match/sprites";
 import { stats, useSession, useStats } from "../session/store";
 import { errorMessage, t } from "../strings";
-import { colors, seatColors } from "../theme";
-import { useBack } from "../ui/back";
-import { Badge } from "../ui/badge";
-import { Burst } from "../ui/burst";
+import { colors, ink, seatColors } from "../theme";
 import { Button, Spinner } from "../ui/button";
-import { Header } from "../ui/header";
 import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
 import { NameSheet } from "../ui/name-sheet";
-import { Panel, Plate } from "../ui/panel";
+import { Page } from "../ui/page";
+import { Panel } from "../ui/panel";
+import { PlayerCard } from "../ui/player-card";
+import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
 import { toast } from "../ui/toast";
-import { Rows, Tiles } from "./stats";
+import { Finishes, Rows, Tiles } from "./stats";
 
 export function Failed({ m, message }: { m: Metrics; message: string }) {
   const { loading } = useStats();
@@ -54,12 +53,10 @@ export function Loading({ m, label }: { m: Metrics; label: string }) {
   );
 }
 
-export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
+export function Profile({ m }: { m: Metrics }) {
   const { name } = useSession();
   const { data, error, saving } = useStats();
   const [editing, setEditing] = useState(false);
-  useBack(onBack);
-  const shown = name || t.guest;
 
   const save = async (next: string) => {
     try {
@@ -73,96 +70,77 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
   const progress = data ? data.player.xp % 100 : 0;
 
   return (
-    <View style={[styles.screen, { paddingTop: m.top }]}>
-      <View style={{ paddingHorizontal: m.left }}>
-        <Header m={m} title={t.profile.title} onBack={onBack} />
-      </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: m.left,
-          paddingTop: 8 * m.s,
-          paddingBottom: m.bottom + 12 * m.s,
-          gap: 12 * m.s,
-        }}
-      >
-        <Animated.View entering={popIn(40)} style={[styles.centre, { height: 188 * m.s }]}>
-          <View style={styles.behind}>
-            <Burst size={200 * m.s} color={colors.glow} />
-          </View>
-          <Badge size={112 * m.s} color={seatColors[0]} tilt={-4} />
-        </Animated.View>
-        <Animated.View entering={riseIn(60)}>
-          <Panel
-            radius={24 * m.s}
-            drop={7 * m.s}
-            inner={{ padding: 14 * m.s, paddingTop: 10 * m.s, gap: 9 * m.s }}
+    <View style={styles.screen}>
+      <Page m={m} title={t.tabs.profile}>
+        <Animated.View entering={popIn(40)} style={[styles.hero, { height: 326 * m.s }]}>
+          <PlayerCard width={208 * m.s} level={data?.player.level} />
+          <Tap
+            label={t.editName}
+            onPress={() => setEditing(true)}
+            style={[styles.name, { maxWidth: m.column }]}
           >
-            <View style={[styles.row, { gap: 8 * m.s }]}>
-              <Txt
-                size={27 * m.s}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.6}
-                style={styles.grow}
-              >
-                {shown}
+            <Panel
+              radius={20 * m.s}
+              drop={6 * m.s}
+              tilt={1.5}
+              inner={[
+                styles.row,
+                { gap: 10 * m.s, paddingHorizontal: 18 * m.s, paddingVertical: 8 * m.s },
+              ]}
+            >
+              <Txt size={27 * m.s} numberOfLines={1} style={styles.shrink}>
+                {name || t.guest}
               </Txt>
-              <Button
-                round
-                icon={glyphs.pencil}
-                color={colors.white}
-                height={40 * m.s}
-                onPress={() => setEditing(true)}
-                accessibilityLabel={t.editName}
+              <Image
+                source={{ uri: glyphs.pencil }}
+                style={{ width: 22 * m.s, height: 22 * m.s, tintColor: seatColors[0] }}
               />
-            </View>
-            {data ? (
-              <View style={[styles.row, { gap: 10 * m.s }]}>
-                <Plate
-                  color={seatColors[0]}
-                  radius={11 * m.s}
-                  inner={{ paddingHorizontal: 9 * m.s, paddingVertical: 1.5 * m.s }}
-                >
-                  <Txt size={15 * m.s} caps>
-                    {t.level(data.player.level)}
-                  </Txt>
-                </Plate>
-                <View
-                  accessibilityRole="progressbar"
-                  accessibilityLabel={t.profile.progress}
-                  accessibilityValue={{ min: 0, max: 100, now: progress }}
-                  style={[styles.track, { height: 14 * m.s, borderRadius: 7 * m.s }]}
-                >
-                  {progress > 0 && (
-                    <View
-                      style={[
-                        styles.bar,
-                        { width: `${Math.max(progress, 8)}%`, borderRadius: 7 * m.s },
-                      ]}
-                    />
-                  )}
-                </View>
-                <Txt size={13.5 * m.s} color={colors.lilac}>
-                  {t.profile.xp(progress)}
-                </Txt>
-              </View>
-            ) : null}
-          </Panel>
+            </Panel>
+          </Tap>
         </Animated.View>
         {data ? (
-          <Animated.View entering={riseIn(120)}>
-            <Panel radius={22 * m.s} drop={6 * m.s} inner={{ padding: 14 * m.s, gap: 12 * m.s }}>
-              <Tiles m={m} stats={data.player} />
-              <Rows m={m} stats={data.player} />
-            </Panel>
-          </Animated.View>
+          <>
+            <Animated.View
+              entering={riseIn(80)}
+              style={[styles.row, { gap: 10 * m.s, paddingHorizontal: 4 * m.s }]}
+            >
+              <Txt size={17 * m.s}>{t.level(data.player.level)}</Txt>
+              <View
+                accessibilityRole="progressbar"
+                accessibilityLabel={t.profile.progress}
+                accessibilityValue={{ min: 0, max: 100, now: progress }}
+                style={[
+                  styles.track,
+                  { height: 16 * m.s, borderRadius: 8 * m.s, padding: 3 * m.s },
+                ]}
+              >
+                {progress > 0 && (
+                  <View
+                    style={[
+                      styles.bar,
+                      { width: `${Math.max(progress, 6)}%`, borderRadius: 5 * m.s },
+                    ]}
+                  />
+                )}
+              </View>
+              <Txt size={14 * m.s} color={colors.lilac}>
+                {t.profile.xp(progress)}
+              </Txt>
+            </Animated.View>
+            <Animated.View entering={riseIn(140)}>
+              <Panel radius={22 * m.s} drop={6 * m.s} inner={{ padding: 14 * m.s, gap: 14 * m.s }}>
+                <Tiles m={m} stats={data.player} />
+                <Finishes m={m} stats={data.player} />
+                <Rows m={m} stats={data.player} />
+              </Panel>
+            </Animated.View>
+          </>
         ) : error ? (
           <Failed m={m} message={t.profile.failed} />
         ) : (
           <Loading m={m} label={t.profile.loading} />
         )}
-      </ScrollView>
+      </Page>
       {editing && (
         <NameSheet
           m={m}
@@ -179,9 +157,10 @@ export function Profile({ m, onBack }: { m: Metrics; onBack: () => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center" },
-  grow: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  hero: { alignItems: "center" },
+  name: { position: "absolute", bottom: 0 },
   centre: { alignItems: "center", justifyContent: "center" },
-  behind: { position: "absolute" },
-  track: { flex: 1, backgroundColor: colors.socket },
+  track: { flex: 1, backgroundColor: ink },
   bar: { height: "100%", backgroundColor: seatColors[3] },
 });

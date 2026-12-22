@@ -6,6 +6,9 @@ export type Scene = { game: GameView; stage: Stage; live: boolean; at: number };
 type Step = { stage: Stage; ms: number };
 
 export const DECK_MS = 320;
+export const CARDS_MS = 300;
+export const FIRST_DECK_MS = 100;
+export const FIRST_WAIT_MS = CARDS_MS + FIRST_DECK_MS - DECK_MS + 40;
 export const DEAL_GAP_MS = 55;
 export const DEAL_FLY_MS = 460;
 export const BID_MS = 520;
@@ -27,7 +30,8 @@ function rest(game: GameView): Stage {
 function steps(before: GameView | null, after: GameView, stage: Stage): Step[] {
   const step = (stage: Stage, ms: number): Step => ({ stage, ms });
   const fresh = !before || before.matchId !== after.matchId || before.round !== after.round;
-  if (after.phase === "bidding" && fresh) return [step("deal", dealMs(after)), step("table", 0)];
+  if (after.phase === "bidding" && fresh)
+    return [step("deal", dealMs(after) + (before ? 0 : FIRST_WAIT_MS)), step("table", 0)];
   if (!fresh && before.revision === after.revision && before.phase === after.phase)
     return [step(stage, 0)];
   const scored = !fresh && before.phase === "trick";

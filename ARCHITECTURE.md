@@ -16,7 +16,9 @@ Callers may only position design-system components; appearance comes from their
 variants and sizes.
 
 Show all errors in the shared toast notifications, without action buttons. Errors
-must never shift the page or dialog layout.
+must never shift the page or dialog layout. Only errors a player can meet in
+normal use have their own message; all others show one generic message, and their
+codes exist for the server logs.
 
 Always play animations; ignore the reduced-motion preference.
 
@@ -32,6 +34,14 @@ Invites expire after a minute; the table then accepts a new one.
 Deploy workers before applying remote migrations. Worker changes must run against the
 previous schema until migrations finish. This keeps old finalizers from restoring
 bot-match totals after the statistics rebuild.
+
+Card faces are drawn from the SVGs in `art/cards` by `node scripts/draw-art.mjs`;
+run it after changing an SVG and never ship the SVGs. The web client and the
+app's matches and leaderboard share the bitmaps in `public/cards/neapolitan`,
+sized for the largest card there at three pixels per point. The cards on the
+app's home screen are larger and have their own set in `mobile/assets/wheel`.
+The same script draws the logo of the launch screen from `art/logo.svg`, which
+must match the outlines in `mobile/src/ui/logo.tsx`.
 
 ## Mobile
 
@@ -84,11 +94,37 @@ URL and the foreground signal. Every text the player reads is in
 `mobile/src/strings.ts` and reuses the wording of `src/client/locales/en.ts`.
 
 Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
-in one of three worlds: menu, lobby, or table. A change of world closes and
-opens the star wipe; pages inside the menu swap in place. The wipe is a fixed
-view above one container that holds the backdrop and the screen: when a swap
-moved the wipe to another parent or index, its canvas went blank. The app root
-advances the one clock.
+in one of three worlds: menu, lobby, or table. A change of world takes a
+picture of the old screen, swaps the screen under it, and opens a star in the
+picture from the player's last tap, or from the middle when they did not tap. It
+never closes to a dark screen first. The launch screen is a world too: the app
+draws the same logo as the system's launch screen in the same place, waits there
+while it rejoins a table, and the first star opens in it.
+The pages of the menu (home, leaderboard, profile) swap under one tab bar. The
+star is a fixed view above one container that holds the backdrop and the screen:
+when a swap moved it to another parent or index, its canvas went blank. A canvas
+paints a few frames late, so the star waits for the new screen, and the table
+creates its cards only after the star has started. The app root advances the one
+clock.
+
+The tab bar is Apple's Liquid Glass from `expo-glass-effect`; where the system
+has none it is a plain dark bar. Fading a glass view or its
+parent can make iOS drop the effect, so the bar slides in instead. Glass is only
+for what floats above scrolling content; every other surface keeps its flat fill
+and ink outline.
+
+The menu shows people and ranks as playing cards: the top three of the
+leaderboard are the King, Knight, and Jack of Coins, and a profile is the
+player's own card with the level as its rank. The logo is drawn from the outlines
+of the Shrikhand typeface (SIL Open Font License), with a coin and a heart for
+the dots; no other text uses that typeface. A player outside the listed top 20
+sees their own row and place below it, after three dots unless they are next.
+
+The app has no field for a lobby code. Invite links open the website until the
+app has a paid Apple team for universal links; until then, the home screen
+offers to join when the clipboard holds a link. `mobile/modules/link-detector`
+asks iOS for that without reading the text, which would show the paste prompt;
+the app reads it only after the tap.
 
 The turn timer counts from the moment a snapshot arrived, not from the moment
 the queue shows it. When the queue is more than `CATCH_UP_MS` behind, it drops
@@ -119,10 +155,6 @@ number on the table, on their own avatar, or on the "Tap to predict" text
 between the viewer's seat and the hand; the hand stays clear of the text. Until the tap, the number and
 the text dip and pop a little together every 2.4 seconds; they hold still while
 the number cannot be picked.
-
-Card faces are the SVGs in `public/cards/neapolitan`. The app draws each one
-once into a bitmap at the screen's pixel density and never draws vectors per
-frame.
 
 While the connection is down for more than 0.6 seconds, an animated signal
 symbol covers the middle of the dimmed table; it blocks no touches.

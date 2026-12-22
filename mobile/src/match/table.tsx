@@ -14,6 +14,7 @@ import { standings } from "../../../src/client/standings";
 import { tableOrder } from "../../../src/client/table-order";
 import { findPlayer } from "../../../src/shared/game";
 import { t } from "../strings";
+import { afterPaint } from "../ui/motion";
 import { colors, ink, seatColors } from "../theme";
 import { portrait } from "../ui/badge";
 import { Panel } from "../ui/panel";
@@ -25,7 +26,7 @@ import { createFx } from "./fx";
 import { Hud } from "./hud";
 import { canBid, canPlay, cardSize, geometry, placeCards, type Touch } from "./layout";
 import { Prediction } from "./prediction";
-import type { Scene } from "./scene";
+import { CARDS_MS, DECK_MS, FIRST_DECK_MS, type Scene } from "./scene";
 import { Seat } from "./seat";
 import { popIn } from "./pop";
 import { sprites } from "./sprites";
@@ -95,6 +96,7 @@ export function Table({
   onLeave,
   onHome,
   onRematch,
+  onReady,
 }: {
   scene: Scene;
   connection?: string;
@@ -105,6 +107,7 @@ export function Table({
   onLeave: () => void;
   onHome: () => void;
   onRematch?: () => void;
+  onReady: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -124,7 +127,21 @@ export function Table({
   const order = tableOrder(game);
   const seats = order.seats;
   const [fx] = useState(createFx);
+  const [furnished, setFurnished] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cancel = afterPaint(() => {
+      onReady();
+      timer = setTimeout(() => setFurnished(true), CARDS_MS);
+    });
+    return () => {
+      cancel();
+      clearTimeout(timer);
+    };
+  }, [onReady]);
   const round = `${game.matchId}:${game.round}`;
+  const [opening] = useState(round);
+  const early = round === opening ? DECK_MS - FIRST_DECK_MS : 0;
   const at = `${round}:${game.revision}`;
   const [raw, setRaw] = useState({ at, ...IDLE });
   const touch = raw.at === at ? raw : IDLE;
@@ -335,31 +352,36 @@ export function Table({
             onConfirm={bid}
           />
         )}
-        {placeCards(scene, g, { ...touch, ace: choosing }, picked).map((item) => {
-          const hand = item.mine && item.pose.kind !== "play";
-          return (
-            <Card
-              key={`${round}:${item.key}`}
-              card={item.card}
-              width={size.width}
-              height={size.height}
-              pose={item.pose}
-              spawn={item.spawn}
-              seat={item.seat}
-              color={tints[item.seat]}
-              mode={item.mode}
-              fx={fx}
-              hand={hand}
-              peek={!item.mine && ["hand", "play", "peek"].includes(item.pose.kind)}
-              ready={hand && playable}
-              line={g.floor - 226 * g.u}
-              onTap={onTap}
-              onDrop={onDrop}
-              onHold={onHold}
-              onOut={onOut}
-            />
-          );
-        })}
+        {furnished &&
+          placeCards(scene, g, { ...touch, ace: choosing }, picked).map((item) => {
+            const hand = item.mine && item.pose.kind !== "play";
+            return (
+              <Card
+                key={`${round}:${item.key}`}
+                card={item.card}
+                width={size.width}
+                height={size.height}
+                pose={
+                  item.pose.kind === "deal"
+                    ? { ...item.pose, delay: item.pose.delay - early }
+                    : item.pose
+                }
+                spawn={item.spawn}
+                seat={item.seat}
+                color={tints[item.seat]}
+                mode={item.mode}
+                fx={fx}
+                hand={hand}
+                peek={!item.mine && ["hand", "play", "peek"].includes(item.pose.kind)}
+                ready={hand && playable}
+                line={g.floor - 226 * g.u}
+                onTap={onTap}
+                onDrop={onDrop}
+                onHold={onHold}
+                onOut={onOut}
+              />
+            );
+          })}
         <Sparks fx={fx} />
       </Animated.View>
       {stage === "result" && game.tie && (

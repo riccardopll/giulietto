@@ -1,4 +1,3 @@
-import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
 import { Image, ScrollView, Share, StyleSheet, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
@@ -16,6 +15,7 @@ import { colors, ink, seatColors } from "../theme";
 import { useBack } from "../ui/back";
 import { Badge } from "../ui/badge";
 import { Button, Spinner } from "../ui/button";
+import { copyInvite } from "../ui/clipboard";
 import { Header } from "../ui/header";
 import type { Metrics } from "../ui/metrics";
 import { fadeIn, popIn, popOut, riseIn } from "../ui/motion";
@@ -281,7 +281,7 @@ export function Lobby({
               color={copied ? seatColors[3] : colors.white}
               height={48 * m.s}
               onPress={() => {
-                void Clipboard.setStringAsync(link).then(() => setCopied(true));
+                void copyInvite(game.code).then(() => setCopied(true));
               }}
               accessibilityLabel={copied ? t.lobby.copied : t.lobby.copyLink}
             />

@@ -1,9 +1,7 @@
-import { Image, StyleSheet, View } from "react-native";
-import { useFace } from "../match/faces";
+import { Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 import { colors, ink, smooth } from "../theme";
 
-export function CardFace({ card, width }: { card: number; width: number }) {
-  const picture = useFace(card);
+export function CardFace({ face, width }: { face: ImageSourcePropType; width: number }) {
   const height = width * 1.6;
   const thick = width / 118;
   const radius = width * 0.085;
@@ -23,7 +21,7 @@ export function CardFace({ card, width }: { card: number; width: number }) {
       <View style={[styles.edge, { padding: edge, borderRadius: radius }]}>
         <View style={[styles.paper, { borderRadius: radius - edge }]}>
           <View style={[styles.art, { margin: rim }]}>
-            {picture && <Image source={{ uri: picture }} style={styles.fill} />}
+            <Image source={face} fadeDuration={0} style={styles.fill} />
           </View>
         </View>
       </View>

@@ -1,4 +1,5 @@
 import {
+  BlendMode,
   BlurStyle,
   ClipOp,
   PaintStyle,
@@ -212,6 +213,69 @@ function robot() {
   });
 }
 
+function solid(...shapes: string[]) {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(2.4, 2.4);
+    for (const svg of shapes) {
+      canvas.drawPath(path(svg), line(ink, 9));
+      canvas.drawPath(path(svg), fill(ink));
+    }
+  });
+}
+
+function cards() {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(2.4, 2.4);
+    const card = Skia.RRectXY(Skia.XYWHRect(-22, -34, 44, 68), 8, 8);
+    const gap = line(ink, 9);
+    gap.setBlendMode(BlendMode.Clear);
+    const hole = fill(ink);
+    hole.setBlendMode(BlendMode.Clear);
+    canvas.save();
+    canvas.translate(35, 50);
+    canvas.rotate(-14, 0, 0);
+    canvas.drawRRect(card, fill(ink));
+    canvas.restore();
+    canvas.translate(62, 53);
+    canvas.rotate(12, 0, 0);
+    canvas.drawRRect(card, gap);
+    canvas.drawRRect(card, fill(ink));
+    canvas.translate(-16, -16);
+    canvas.scale(0.32, 0.32);
+    canvas.drawPath(path(SPARK), hole);
+  });
+}
+
+function trophy() {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(2.4, 2.4);
+    canvas.drawPath(
+      path("M28 22 H12 C10 44 20 52 36 54 M72 22 H88 C90 44 80 52 64 54"),
+      line(ink, 8),
+    );
+    for (const svg of [
+      "M28 14 H72 V34 C72 52 62 62 50 62 C38 62 28 52 28 34 Z",
+      "M46 60 H54 V78 H46 Z",
+      "M32 82 H68 V86 H32 Z",
+    ]) {
+      canvas.drawPath(path(svg), line(ink, 8));
+      canvas.drawPath(path(svg), fill(ink));
+    }
+  });
+}
+
+function coin() {
+  return icon((canvas) => {
+    canvas.drawCircle(50, 57, 46, fill(ink));
+    canvas.drawCircle(50, 50, 46, fill(ink));
+    canvas.drawCircle(50, 50, 39, fill(seatColors[0]));
+    canvas.drawCircle(50, 50, 27, line(ink, 5));
+    canvas.translate(50 - 18, 50 - 18);
+    canvas.scale(0.36, 0.36);
+    canvas.drawPath(path(SPARK), fill(ink));
+  });
+}
+
 function flag() {
   return icon((canvas) => {
     chunky(canvas, path("M30 12 L84 28 L30 50 Z"), colors.white);
@@ -266,12 +330,19 @@ function spark(color: string) {
 }
 
 export const glyphs = {
+  cards: cards(),
+  trophy: trophy(),
+  person: solid("M50 12 A19 19 0 1 1 49.9 12 Z", "M16 86 C16 68 30 60 50 60 C70 60 84 68 84 86 Z"),
   back: lines("M60 20 L30 50 L60 80", 17),
   exit: lines("M46 16 H20 V84 H46 M42 50 H86 M68 31 L87 50 L68 69", 13),
   plus: lines("M50 20 V80 M20 50 H80", 17),
   close: lines(CROSS, 17),
   check: lines("M20 54 L42 74 L82 28", 17),
   share: lines("M50 60 V14 M31 32 L50 13 L69 32 M22 50 V84 H78 V50", 13),
+  link: lines(
+    "M44 56 C34 46 36 38 42 32 L54 20 C62 12 72 12 80 20 C88 28 88 38 80 46 L72 54 M56 44 C66 54 64 62 58 68 L46 80 C38 88 28 88 20 80 C12 72 12 62 20 54 L28 46",
+    12,
+  ),
   copy: lines("M38 28 V18 H82 V62 H72 M18 38 H62 V82 H18 Z", 12),
   pencil: lines("M66 18 L82 34 L38 78 L16 84 L22 62 Z M56 28 L72 44", 11),
   lock: lines("M34 46 V34 C34 10 66 10 66 34 V46", 12, (canvas) =>
@@ -295,6 +366,7 @@ export const sprites = {
   heart: heart(colors.heart, true),
   socket: heart(colors.socket, false),
   crown: crown(),
+  coin: coin(),
   suns: Object.fromEntries(seatColors.map((color) => [color, sun(color)])),
   sunShade: sun(ink),
   high: arrow(seatColors[0], false),

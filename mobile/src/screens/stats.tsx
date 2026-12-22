@@ -1,13 +1,13 @@
 import { StyleSheet, View } from "react-native";
 import { winRate, type PlayerStats } from "../../../src/shared/player-stats";
 import { t } from "../strings";
-import { colors, ink } from "../theme";
+import { colors, ink, seatColors } from "../theme";
 import type { Metrics } from "../ui/metrics";
 import { Txt } from "../ui/text";
 
 const decimal = (value: number) => value.toFixed(1);
 
-export function headline(stats: PlayerStats) {
+function headline(stats: PlayerStats) {
   return [
     { label: t.profile.matches, value: `${stats.matches}` },
     { label: t.profile.wins, value: `${stats.wins}` },
@@ -15,9 +15,8 @@ export function headline(stats: PlayerStats) {
   ];
 }
 
-export function details(stats: PlayerStats) {
+function details(stats: PlayerStats) {
   return [
-    { label: t.profile.secondPlaces, value: `${stats.secondPlaces}` },
     { label: t.profile.acesPlayed, value: `${stats.acesOfCoinsPlayed ?? "–"}` },
     {
       label: t.profile.averagePrediction,
@@ -51,11 +50,64 @@ export function Tiles({ m, stats, light }: { m: Metrics; stats: PlayerStats; lig
           <Txt size={27 * m.s} color={light ? ink : colors.white}>
             {item.value}
           </Txt>
-          <Txt size={12.5 * m.s} color={light ? colors.muted : colors.lilac} caps>
+          <Txt size={13 * m.s} color={light ? colors.muted : colors.lilac}>
             {item.label}
           </Txt>
         </View>
       ))}
+    </View>
+  );
+}
+
+export function Finishes({ m, stats, light }: { m: Metrics; stats: PlayerStats; light?: boolean }) {
+  const parts = [
+    { label: t.profile.won, count: stats.wins, color: seatColors[0] },
+    { label: t.profile.second, count: stats.secondPlaces, color: seatColors[2] },
+    {
+      label: t.profile.other,
+      count: Math.max(0, stats.matches - stats.wins - stats.secondPlaces),
+      color: colors.muted,
+    },
+  ];
+  if (!stats.matches) return null;
+  return (
+    <View style={{ gap: 7 * m.s }}>
+      <Txt size={16 * m.s} color={light ? ink : colors.lilac}>
+        {t.profile.finishes}
+      </Txt>
+      <View style={[styles.row, { height: 18 * m.s, gap: 3 * m.s }]}>
+        {parts.map(
+          (part) =>
+            part.count > 0 && (
+              <View
+                key={part.label}
+                style={{
+                  flexGrow: part.count,
+                  minWidth: 10 * m.s,
+                  borderRadius: 6 * m.s,
+                  backgroundColor: part.color,
+                }}
+              />
+            ),
+        )}
+      </View>
+      <View style={[styles.row, { gap: 14 * m.s }]}>
+        {parts.map((part) => (
+          <View key={part.label} style={[styles.key, { gap: 6 * m.s }]}>
+            <View
+              style={{
+                width: 11 * m.s,
+                height: 11 * m.s,
+                borderRadius: 4 * m.s,
+                backgroundColor: part.color,
+              }}
+            />
+            <Txt size={14 * m.s} color={light ? ink : colors.white}>
+              {`${part.label} ${part.count}`}
+            </Txt>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -79,6 +131,7 @@ export function Rows({ m, stats, light }: { m: Metrics; stats: PlayerStats; ligh
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row" },
+  key: { flexDirection: "row", alignItems: "center" },
   tile: { flex: 1, alignItems: "center" },
   line: { flexDirection: "row", alignItems: "center" },
   label: { flex: 1 },

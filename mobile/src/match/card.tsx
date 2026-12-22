@@ -11,8 +11,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { cardFaces } from "../assets";
 import { colors, ink, smooth } from "../theme";
-import { useFace } from "./faces";
 import type { Fx } from "./fx";
 import type { Pose, Spawn } from "./layout";
 import { DEAL_FLY_MS } from "./scene";
@@ -118,7 +118,6 @@ export const Card = memo(function Card({
   onHold,
   onOut,
 }: Props) {
-  const picture = useFace(card);
   const dealt = pose.kind === "deal";
   const thick = width / 118;
   const x = useSharedValue(spawn.x);
@@ -388,8 +387,12 @@ export const Card = memo(function Card({
               <View style={[styles.paper, { borderRadius: radius - edge }]}>
                 <View style={[styles.art, { margin: rim }]}>
                   <Animated.Image source={{ uri: sprites.back }} style={[styles.fill, rear]} />
-                  {picture && (
-                    <Animated.Image source={{ uri: picture }} style={[styles.fill, front]} />
+                  {card !== null && (
+                    <Animated.Image
+                      source={cardFaces[card]}
+                      fadeDuration={0}
+                      style={[styles.fill, front]}
+                    />
                   )}
                 </View>
                 <Animated.View

@@ -4,7 +4,7 @@
     "slug": "giulietto",
     "owner": "riccardopll",
     "scheme": "giulietto",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "platforms": ["ios", "android"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -20,7 +20,19 @@
       }
     },
     "android": { "package": "online.giulietto.app" },
-    "plugins": ["expo-font", ["expo-secure-store", { "faceIDPermission": false }]],
+    "plugins": [
+      "expo-font",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#120833",
+          "image": "./assets/logo.png",
+          "imageWidth": 300,
+          "android": { "imageWidth": 180 }
+        }
+      ]
+    ],
     "extra": { "eas": { "projectId": "225e17c6-9a60-4437-a86b-44b1df5ab2a7" } },
     "runtimeVersion": { "policy": "appVersion" },
     "updates": { "url": "https://u.expo.dev/225e17c6-9a60-4437-a86b-44b1df5ab2a7" }

@@ -11,7 +11,7 @@ import { LeaveSheet } from "./leave";
 
 const INVITE = "rematch-invite";
 
-export function Match({ m, code }: { m: Metrics; code: string }) {
+export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady: () => void }) {
   const { busy, connection } = useSession();
   const [scene, setScene] = useState<Scene | null>(null);
   const [queue] = useState(() => createSceneQueue(setScene));
@@ -66,6 +66,7 @@ export function Match({ m, code }: { m: Metrics; code: string }) {
         scene={scene}
         connection={connection}
         busy={busy}
+        onReady={onReady}
         rematch={invite ? t.table.rematchJoin : t.results.rematch}
         onBid={(bid) => session.act({ action: "bid", bid })}
         onPlay={(card, mode) => session.act({ action: "play", card, ...(mode ? { mode } : {}) })}

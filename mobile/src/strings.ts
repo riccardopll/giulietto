@@ -18,24 +18,32 @@ export const t = {
   close: "Close",
   editName: en.editName,
   namePlaceholder: "Your name",
+  tabs: {
+    play: "Play",
+    leaderboard: en.leaderboard.title,
+    profile: "Profile",
+  },
   home: {
     findGame: en.home.findGame,
     createLobby: "Create a lobby",
-    haveCode: en.home.haveCode,
-    code: en.home.code,
-    codePlaceholder: "Lobby code",
-    leaderboard: en.home.leaderboard,
-    profile: en.home.profile,
+    joinCopied: "Join copied invite",
+    noInvite: "No Giulietto invite link found. Copy the link again.",
     returning: "Returning to your table",
   },
   profile: {
     ...en.profile,
     xp: (xp: number) => `${xp} / 100 XP`,
     failed: en.errors.statsFailed,
+    finishes: "How matches ended",
+    won: "Won",
+    second: "Second",
+    other: "Lower",
     seconds: (value: string) => `${value} s`,
   },
   leaderboard: {
     ...en.leaderboard,
+    unranked: "Not ranked",
+    matches: (count: number) => `${count} ${count === 1 ? "match" : "matches"}`,
     empty: "Nobody is ranked yet",
     emptyHint: "Win a match against other players to take first place.",
     failed: "Could not load the leaderboard.",
@@ -72,7 +80,7 @@ export const t = {
   },
   errors: {
     ...en.errors,
-    noSession: "Could not create your guest session. Restart the app.",
+    tableNotFound: "Table not found or expired. Ask for a new invite link.",
     otherTab: "Your seat is connected on another device.",
   },
 };
@@ -81,5 +89,5 @@ export function errorMessage(error: unknown) {
   const code = error instanceof Error ? error.message : error;
   return typeof code === "string" && Object.hasOwn(t.errors, code)
     ? t.errors[code as keyof typeof t.errors]
-    : t.errors.unreachable;
+    : t.errors.unknown;
 }

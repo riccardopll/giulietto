@@ -4,6 +4,7 @@ import {
   CATCH_UP_MS,
   createSceneQueue,
   dealMs,
+  FIRST_WAIT_MS,
   LAND_MS,
   PLAY_MS,
   RESULT_MS,
@@ -51,7 +52,7 @@ test("plays a burst of snapshots in order and lets each animation finish", () =>
   const { game, shown, at, send } = record();
 
   send();
-  const deal = dealMs(view(game, "p0"));
+  const deal = dealMs(view(game, "p0")) + FIRST_WAIT_MS;
   bid(game, "p0", 0, 100);
   send();
   bid(game, "p1", 0, 100);

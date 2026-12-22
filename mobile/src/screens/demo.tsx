@@ -10,11 +10,13 @@ function Play({
   spectators,
   offline,
   onExit,
+  onReady,
 }: {
   options: DemoOptions;
   spectators: number;
   offline: boolean;
   onExit: () => void;
+  onReady: () => void;
 }) {
   const [scene, setScene] = useState<Scene | null>(null);
   const [{ queue, demo }] = useState(() => {
@@ -41,6 +43,7 @@ function Play({
       scene={shown}
       connection={offline ? "reconnecting" : ""}
       rematch="Play again"
+      onReady={onReady}
       onBid={demo.bid}
       onPlay={demo.play}
       onLeave={onExit}
@@ -53,7 +56,7 @@ function Play({
   );
 }
 
-export function Demo({ onExit }: { onExit: () => void }) {
+export function Demo({ onExit, onReady }: { onExit: () => void; onReady: () => void }) {
   const [options, setOptions] = useState<DemoOptions>({});
   const { spectators = 0, offline = false, ...round } = options;
   useBack(onExit);
@@ -65,6 +68,7 @@ export function Demo({ onExit }: { onExit: () => void }) {
         spectators={spectators}
         offline={offline}
         onExit={onExit}
+        onReady={onReady}
       />
       <DevTools options={options} onChange={setOptions} />
     </>
