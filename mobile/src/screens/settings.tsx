@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { glyphs } from "../match/sprites";
+import { LANGUAGES, setLocale, t, useLocale } from "../strings";
+import { colors, ink, seatColors } from "../theme";
+import { Button } from "../ui/button";
+import type { Metrics } from "../ui/metrics";
+import { riseIn } from "../ui/motion";
+import { Page } from "../ui/page";
+import { Panel } from "../ui/panel";
+import { Sheet } from "../ui/sheet";
+import { Tap } from "../ui/tap";
+import { Txt } from "../ui/text";
+
+const COLUMNS = 2;
+
+function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
+  const locale = useLocale();
+  const gap = 6 * m.s;
+  const cell = 46 * m.s;
+  const width = (m.column - 10 - 40 * m.s - gap * (COLUMNS - 1)) / COLUMNS;
+  const room = m.height * 0.55;
+  const rows = Math.ceil(LANGUAGES.length / COLUMNS);
+  const row = Math.floor(LANGUAGES.findIndex((each) => each.locale === locale) / COLUMNS);
+  const last = Math.max(0, rows * (cell + gap) - gap - room);
+  const start = Math.min(last, Math.max(0, row * (cell + gap) - (room - cell) / 2));
+  return (
+    <Sheet m={m} title={t.settings.language} onClose={onClose}>
+      <ScrollView
+        style={[styles.flipped, { maxHeight: room }]}
+        contentContainerStyle={[styles.flipped, styles.grid, { gap }]}
+        contentOffset={{ x: 0, y: last - start }}
+        alwaysBounceVertical={false}
+        indicatorStyle="white"
+      >
+        {LANGUAGES.map((language) => {
+          const selected = language.locale === locale;
+          return (
+            <Tap
+              key={language.locale}
+              label={language.name}
+              selected={selected}
+              onPress={() => {
+                setLocale(language.locale);
+                onClose();
+              }}
+              inner={[
+                styles.row,
+                {
+                  width,
+                  height: cell,
+                  gap: 9 * m.s,
+                  paddingHorizontal: 10 * m.s,
+                  borderRadius: 14 * m.s,
+                  backgroundColor: selected ? seatColors[0] : colors.tile,
+                },
+              ]}
+            >
+              <Txt size={24 * m.s}>{language.flag}</Txt>
+              <Txt
+                size={17 * m.s}
+                style={styles.grow}
+                color={selected ? ink : colors.white}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {language.name}
+              </Txt>
+            </Tap>
+          );
+        })}
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+export function Settings({ m, onBack }: { m: Metrics; onBack: () => void }) {
+  const locale = useLocale();
+  const [choosing, setChoosing] = useState(false);
+  const current = LANGUAGES.find((language) => language.locale === locale) ?? LANGUAGES[0];
+  return (
+    <View style={styles.screen}>
+      <Page
+        m={m}
+        title={t.settings.title}
+        left={
+          <Button
+            round
+            icon={glyphs.back}
+            color={colors.white}
+            height={44 * m.s}
+            onPress={onBack}
+            accessibilityLabel={t.back}
+          />
+        }
+      >
+        <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s }}>
+          <Tap label={`${t.settings.language}, ${current.name}`} onPress={() => setChoosing(true)}>
+            <Panel
+              color={colors.tile}
+              radius={18 * m.s}
+              drop={5 * m.s}
+              rim={3}
+              inner={[
+                styles.row,
+                { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s },
+              ]}
+            >
+              <Image
+                source={{ uri: glyphs.globe }}
+                style={{ width: 26 * m.s, height: 26 * m.s, tintColor: colors.white }}
+              />
+              <Txt size={19 * m.s} style={styles.grow}>
+                {t.settings.language}
+              </Txt>
+              <Txt size={22 * m.s}>{current.flag}</Txt>
+              <Txt size={17 * m.s} color={seatColors[0]}>
+                {current.name}
+              </Txt>
+              <Image
+                source={{ uri: glyphs.back }}
+                style={[
+                  styles.forward,
+                  { width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] },
+                ]}
+              />
+            </Panel>
+          </Tap>
+        </Animated.View>
+      </Page>
+      {choosing && <Languages m={m} onClose={() => setChoosing(false)} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  row: { flexDirection: "row", alignItems: "center" },
+  grow: { flex: 1 },
+  forward: { transform: [{ scaleX: -1 }] },
+  grid: { flexDirection: "row", flexWrap: "wrap" },
+  flipped: { transform: [{ scaleY: -1 }] },
+});

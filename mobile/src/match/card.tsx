@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { cardFaces } from "../assets";
+import { cardLabel, t } from "../strings";
 import { colors, ink, smooth } from "../theme";
 import type { Fx } from "./fx";
 import type { Pose, Spawn } from "./layout";
@@ -360,7 +361,9 @@ export const Card = memo(function Card({
         pointerEvents={hand || peek ? "box-none" : "none"}
         accessible={hand || peek}
         accessibilityRole="button"
-        accessibilityLabel={`${ready ? "Play" : "Card"} ${card ?? "hidden"}`}
+        accessibilityLabel={
+          card == null ? t.cards.hidden : ready ? t.cards.play(cardLabel(card)) : cardLabel(card)
+        }
       >
         <Animated.View
           style={[styles.shadow, frame, { borderRadius: radius }, shadow]}

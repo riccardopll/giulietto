@@ -10,7 +10,7 @@ import { pasteInvite, useCopiedLink } from "../ui/clipboard";
 import { Logo } from "../ui/logo";
 import type { Metrics } from "../ui/metrics";
 import { popIn, popOut, riseIn } from "../ui/motion";
-import { barSpace } from "../ui/tab-bar";
+import { barSpace, RISE } from "../ui/tab-bar";
 import { toast } from "../ui/toast";
 import { Wheel } from "../ui/wheel";
 
@@ -28,7 +28,7 @@ export function Home({
   onDemo?: () => void;
 }) {
   const [pending, setPending] = useState<"match" | "create" | "join">("match");
-  const foot = barSpace(m) + 26 * m.s;
+  const foot = barSpace(m) + RISE + 14 * m.s;
   const actions = 180 * m.s;
   const hero = m.height - m.top - foot - actions;
   const u = Math.min(m.width / 402, hero / HERO);

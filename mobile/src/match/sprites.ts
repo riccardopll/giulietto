@@ -246,6 +246,18 @@ function cards() {
   });
 }
 
+function gear() {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(2.4, 2.4);
+    canvas.translate(50, 50);
+    canvas.drawCircle(0, 0, 22, line(ink, 17));
+    for (let tooth = 0; tooth < 8; tooth++) {
+      canvas.drawLine(0, -30, 0, -36, line(ink, 13));
+      canvas.rotate(45, 0, 0);
+    }
+  });
+}
+
 function trophy() {
   return sprite(240, 240, (canvas) => {
     canvas.scale(2.4, 2.4);
@@ -261,18 +273,6 @@ function trophy() {
       canvas.drawPath(path(svg), line(ink, 8));
       canvas.drawPath(path(svg), fill(ink));
     }
-  });
-}
-
-function coin() {
-  return icon((canvas) => {
-    canvas.drawCircle(50, 57, 46, fill(ink));
-    canvas.drawCircle(50, 50, 46, fill(ink));
-    canvas.drawCircle(50, 50, 39, fill(seatColors[0]));
-    canvas.drawCircle(50, 50, 27, line(ink, 5));
-    canvas.translate(50 - 18, 50 - 18);
-    canvas.scale(0.36, 0.36);
-    canvas.drawPath(path(SPARK), fill(ink));
   });
 }
 
@@ -333,6 +333,7 @@ export const glyphs = {
   cards: cards(),
   trophy: trophy(),
   person: solid("M50 12 A19 19 0 1 1 49.9 12 Z", "M16 86 C16 68 30 60 50 60 C70 60 84 68 84 86 Z"),
+  gear: gear(),
   back: lines("M60 20 L30 50 L60 80", 17),
   exit: lines("M46 16 H20 V84 H46 M42 50 H86 M68 31 L87 50 L68 69", 13),
   plus: lines("M50 20 V80 M20 50 H80", 17),
@@ -366,8 +367,7 @@ export const sprites = {
   heart: heart(colors.heart, true),
   socket: heart(colors.socket, false),
   crown: crown(),
-  coin: coin(),
-  suns: Object.fromEntries(seatColors.map((color) => [color, sun(color)])),
+  suns: Object.fromEntries([...seatColors, colors.tile].map((color) => [color, sun(color)])),
   sunShade: sun(ink),
   high: arrow(seatColors[0], false),
   low: arrow(seatColors[2], true),

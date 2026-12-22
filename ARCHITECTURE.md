@@ -91,9 +91,14 @@ that publishes. `platforms` in `app.json` names only iOS and Android, because
 
 `mobile/src/session` holds the table session and the stats, in plain TypeScript
 with no React Native import, so the root unit tests cover it. It reuses
-`GameConnection` and `requestGame`; the app passes them a host with the base
-URL and the foreground signal. Every text the player reads is in
-`mobile/src/strings.ts` and reuses the wording of `src/client/locales/en.ts`.
+`GameConnection` and `requestGame`; the app passes them a host with the base URL
+and the foreground signal. Every text the player reads is in
+`mobile/src/strings.ts`, which adds the app's own texts to the website's
+`src/client/locales`. The app starts in the phone's language and keeps the one
+chosen in the settings. Read `t` while rendering, never at module load, because
+it changes with the language. The list of languages is flipped twice because iOS
+sometimes blurs the top of a scroll view, and React Native turns that off only
+for a flipped one.
 
 Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
 in one of three worlds: menu, lobby, or table. A change of world takes a
@@ -102,7 +107,8 @@ picture from the player's last tap, or from the middle when they did not tap. It
 never closes to a dark screen first. The launch screen is a world too: the app
 draws the same still picture as the system's launch screen in the same place, waits
 there while it rejoins a table, and the first star opens in it.
-The pages of the menu (home, leaderboard, profile) swap under one tab bar. The
+The pages of the menu swap under one tab bar: leaderboard, home behind the
+raised Play button in the middle, and profile, which opens the settings. The
 star is a fixed view above one container that holds the backdrop and the screen:
 when a swap moved it to another parent or index, its canvas went blank. A canvas
 paints a few frames late, so the star waits for the new screen, and the table
@@ -116,12 +122,14 @@ for what floats above scrolling content; every other surface keeps its flat fill
 and ink outline.
 
 The menu shows people and ranks as playing cards: the top three of the
-leaderboard are the King, Knight, and Jack of Coins, and a profile is the
-player's own card with the level as its rank. The logo is drawn from the
+leaderboard are the King, Knight, and Jack of Coins. The logo is drawn from the
 outlines of the Shrikhand typeface (SIL Open Font License), with the ring of a
-zero prediction and a heart for the dots; no other text uses that typeface. A
-player outside the listed top 20 sees their own row and place below it, after
-three dots unless they are next.
+zero prediction and a heart for the dots; no other text uses that typeface. The
+app lists the top 10 of the 20 the server sends. A player outside it sees their
+own row and place below it, after three dots unless they are next. The player's
+row stays above the tab bar until the list reaches its place; it is the real row
+moved inside the list, because a floating copy blocks scrolls that start on it.
+The app does not show levels or XP.
 
 The app has no field for a lobby code. Invite links open the website until the
 app has a paid Apple team for universal links; until then, the home screen

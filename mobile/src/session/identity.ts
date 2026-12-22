@@ -5,10 +5,11 @@ const KEYS = {
   token: "giulietto-token",
   name: "giulietto-name",
   room: "giulietto-room",
+  locale: "giulietto-locale",
 };
 const NONE = "-";
 
-function read(key: keyof typeof KEYS) {
+export function recall(key: keyof typeof KEYS) {
   try {
     const value = SecureStore.getItem(KEYS[key]);
     return value && value !== NONE ? value : "";
@@ -24,12 +25,12 @@ export function remember(key: keyof typeof KEYS, value: string) {
 }
 
 export function restore() {
-  const saved = read("token");
+  const saved = recall("token");
   const token = /^[0-9a-f-]{36,80}$/i.test(saved)
     ? saved
     : Array.from(getRandomValues(new Uint8Array(32)), (byte) =>
         byte.toString(16).padStart(2, "0"),
       ).join("");
   if (token !== saved) remember("token", token);
-  return { token, name: read("name").trim().slice(0, 20), room: read("room") };
+  return { token, name: recall("name").trim().slice(0, 20), room: recall("room") };
 }

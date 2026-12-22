@@ -8,6 +8,7 @@ export const colors = {
   violet: "#3d20ab",
   floor: "#34199a",
   floorLight: "#5230d6",
+  tile: "#5f39ea",
   glow: "#8a5cff",
   lilac: "#b9a6ff",
   white: "#ffffff",

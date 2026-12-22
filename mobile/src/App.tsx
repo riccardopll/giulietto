@@ -21,9 +21,11 @@ import { Leaderboard } from "./screens/leaderboard";
 import { Lobby } from "./screens/lobby";
 import { Match } from "./screens/match";
 import { Profile } from "./screens/profile";
+import { Settings } from "./screens/settings";
 import { Splash } from "./screens/splash";
 import { inviteCode } from "./session/invite";
 import { savedRoom, session, stats, useSession } from "./session/store";
+import { useLocale } from "./strings";
 import { colors } from "./theme";
 import { useBack } from "./ui/back";
 import { MenuBackdrop } from "./ui/backdrop";
@@ -46,6 +48,7 @@ function world(game: GameView | null, starting: boolean, demo: boolean) {
 }
 
 function Shell() {
+  useLocale();
   const m = useMetrics();
   const { game, busy, connection } = useSession();
   const [booting, setBooting] = useState(savedRoom !== "");
@@ -78,7 +81,7 @@ function Shell() {
     },
     [page],
   );
-  useBack(() => go("home"), kind === "menu" && page !== "home");
+  useBack(() => go(page === "settings" ? "profile" : "home"), kind === "menu" && page !== "home");
 
   useEffect(() => {
     latest.current = { key: target, game };
@@ -173,7 +176,8 @@ function Shell() {
                     />
                   )}
                   {page === "leaderboard" && <Leaderboard m={m} />}
-                  {page === "profile" && <Profile m={m} />}
+                  {page === "profile" && <Profile m={m} onSettings={() => go("settings")} />}
+                  {page === "settings" && <Settings m={m} onBack={() => go("profile")} />}
                 </Animated.View>
                 <TabBar m={m} page={page} onChange={go} />
               </>

@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from "react-native-reanimated";
 import type { Leader } from "../../../src/shared/player-stats";
 import { cardFaces } from "../assets";
 import { sprites } from "../match/sprites";
@@ -11,13 +15,13 @@ import { Button } from "../ui/button";
 import { CardFace } from "../ui/card-face";
 import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
-import { Page } from "../ui/page";
-import { Plate } from "../ui/panel";
+import { Page, pinLine } from "../ui/page";
+import { Panel } from "../ui/panel";
 import { Sheet } from "../ui/sheet";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
 import { Failed, Loading } from "./profile";
-import { Finishes, Rows, Tiles } from "./stats";
+import { Finishes, Highlights } from "./stats";
 
 const COURT = [
   {
@@ -55,28 +59,15 @@ const COURT = [
   },
 ];
 const COURT_HEIGHT = 306;
+const SHOWN = 10;
+const PALE = "#d8ccff";
 
 function Seal({ size, place, color }: { size: number; place: number | string; color: string }) {
   return (
     <View style={[styles.middle, { width: size, height: size }]}>
       <Image source={{ uri: sprites.suns[color] }} style={StyleSheet.absoluteFill} />
-      <Txt size={size * 0.44} color={ink}>
+      <Txt size={size * 0.44} color={color === colors.tile ? colors.white : ink}>
         {place}
-      </Txt>
-    </View>
-  );
-}
-
-function You({ m }: { m: Metrics }) {
-  return (
-    <View
-      style={[
-        styles.you,
-        { borderRadius: 7 * m.s, paddingHorizontal: 6 * m.s, paddingVertical: 1 * m.s },
-      ]}
-    >
-      <Txt size={12 * m.s} color={ink}>
-        {t.you}
       </Txt>
     </View>
   );
@@ -127,7 +118,18 @@ function Royal({
         <Txt size={14.5 * m.s} color={spot.color}>
           {t.leaderboard.wins(leader.wins)}
         </Txt>
-        {leader.you && <You m={m} />}
+        {leader.you && (
+          <View
+            style={[
+              styles.you,
+              { borderRadius: 7 * m.s, paddingHorizontal: 6 * m.s, paddingVertical: 1 * m.s },
+            ]}
+          >
+            <Txt size={12 * m.s} color={ink}>
+              {t.you}
+            </Txt>
+          </View>
+        )}
       </Tap>
     </Animated.View>
   );
@@ -144,52 +146,55 @@ function Row({
   place: number | null;
   onOpen: () => void;
 }) {
+  const [count, unit] = t.leaderboard.wins(leader.wins).split(" ");
   return (
-    <Animated.View entering={riseIn(Math.min(520, 160 + (place ?? 20) * 35))}>
+    <Animated.View entering={riseIn(Math.min(520, 160 + (place ?? SHOWN + 1) * 35))}>
       <Tap
         label={`${place ? t.leaderboard.place(place) : t.leaderboard.unranked}, ${t.leaderboard.stats(leader.name)}`}
         onPress={onOpen}
       >
-        <Plate
-          color={leader.you ? seatColors[0] : colors.violet}
+        <Panel
+          color={leader.you ? seatColors[0] : colors.tile}
           radius={18 * m.s}
+          drop={5 * m.s}
           rim={3}
           inner={[
             styles.row,
             {
-              minHeight: 54 * m.s,
-              paddingLeft: 8 * m.s,
-              paddingRight: 15 * m.s,
+              minHeight: 46 * m.s,
+              paddingLeft: 9 * m.s,
+              paddingRight: 14 * m.s,
               gap: 10 * m.s,
-              backgroundColor: leader.you ? ink : colors.dusk,
             },
           ]}
         >
           <Txt
-            size={21 * m.s}
-            color={leader.you ? seatColors[0] : colors.lilac}
+            size={20 * m.s}
+            color={leader.you ? ink : colors.white}
             center
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={{ width: 38 * m.s }}
+            style={{ width: 30 * m.s }}
           >
             {place ?? "–"}
           </Txt>
-          <View style={styles.grow}>
-            <View style={[styles.row, { gap: 6 * m.s }]}>
-              <Txt size={18 * m.s} numberOfLines={1} style={styles.shrink}>
-                {leader.name}
-              </Txt>
-              {leader.you && <You m={m} />}
-            </View>
-            <Txt size={13 * m.s} color={colors.lilac}>
-              {`${t.level(leader.level)}, ${t.leaderboard.matches(leader.matches)}`}
+          <Txt
+            size={19 * m.s}
+            color={leader.you ? ink : colors.white}
+            numberOfLines={1}
+            style={styles.grow}
+          >
+            {leader.name}
+          </Txt>
+          <View style={[styles.wins, { gap: 4 * m.s }]}>
+            <Txt size={23 * m.s} color={leader.you ? ink : seatColors[0]}>
+              {count}
+            </Txt>
+            <Txt size={13 * m.s} color={leader.you ? ink : PALE}>
+              {unit}
             </Txt>
           </View>
-          <Txt size={18 * m.s} color={seatColors[0]}>
-            {t.leaderboard.wins(leader.wins)}
-          </Txt>
-        </Plate>
+        </Panel>
       </Tap>
     </Animated.View>
   );
@@ -234,17 +239,29 @@ export function Leaderboard({ m }: { m: Metrics }) {
   const { data, error } = useStats();
   const { name } = useSession();
   const [open, setOpen] = useState<{ leader: Leader; place: number | null } | null>(null);
-  const leaders = data?.leaders ?? [];
+  const leaders = data?.leaders.slice(0, SHOWN) ?? [];
   const tint = COURT.find((spot) => spot.place === open?.place)?.color;
   const own = data && {
     leader: { ...data.player, ...data.profile, name: name || t.guest, you: true },
     place: data.place ?? null,
   };
   const listed = leaders.some((leader) => leader.you);
+  const scroll = useSharedValue(0);
+  const list = useSharedValue(0);
+  const foot = useSharedValue(0);
+  const line = pinLine(m);
+  const lift = useDerivedValue(() => Math.min(0, scroll.value + line - list.value - foot.value));
+  const pin = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
+  const cover = useAnimatedStyle(() => ({ opacity: lift.value < 0 ? 1 : 0 }));
+  const backing = <Animated.View style={[styles.backing, { bottom: line - m.height }, cover]} />;
+  const locate = (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    foot.set(y + height);
+  };
 
   return (
     <View style={styles.screen}>
-      <Page m={m} title={t.leaderboard.title}>
+      <Page m={m} title={t.leaderboard.title} scroll={scroll}>
         {!data ? (
           error ? (
             <Failed m={m} message={t.leaderboard.failed} />
@@ -269,20 +286,32 @@ export function Leaderboard({ m }: { m: Metrics }) {
                   ),
               )}
             </View>
-            <View style={{ gap: 8 * m.s }}>
+            <View
+              style={{ gap: 7 * m.s }}
+              onLayout={(event) => list.set(event.nativeEvent.layout.y)}
+            >
               {leaders.slice(3).map((leader, index) => (
-                <Row
+                <Animated.View
                   key={`${index}:${leader.name}`}
-                  m={m}
-                  leader={leader}
-                  place={index + 4}
-                  onOpen={() => setOpen({ leader, place: index + 4 })}
-                />
+                  onLayout={leader.you ? locate : undefined}
+                  style={leader.you && [styles.pinned, pin]}
+                >
+                  {leader.you && backing}
+                  <Row
+                    m={m}
+                    leader={leader}
+                    place={index + 4}
+                    onOpen={() => setOpen({ leader, place: index + 4 })}
+                  />
+                </Animated.View>
               ))}
               {own && !listed && (
                 <>
                   {own.place !== leaders.length + 1 && <Gap m={m} />}
-                  <Row m={m} {...own} onOpen={() => setOpen(own)} />
+                  <Animated.View onLayout={locate} style={[styles.pinned, pin]}>
+                    {backing}
+                    <Row m={m} {...own} onOpen={() => setOpen(own)} />
+                  </Animated.View>
                 </>
               )}
             </View>
@@ -290,16 +319,14 @@ export function Leaderboard({ m }: { m: Metrics }) {
         )}
       </Page>
       {open && (
-        <Sheet m={m} title={open.leader.name} onClose={() => setOpen(null)}>
-          <View style={[styles.row, styles.middle, { gap: 12 * m.s }]}>
-            <Seal size={58 * m.s} place={open.place ?? "–"} color={tint ?? seatColors[5]} />
-            <Txt size={21 * m.s} color={ink}>
-              {t.level(open.leader.level)}
-            </Txt>
-          </View>
-          <Tiles m={m} stats={open.leader} light />
-          <Finishes m={m} stats={open.leader} light />
-          <Rows m={m} stats={open.leader} light />
+        <Sheet
+          m={m}
+          title={open.leader.name}
+          crest={<Seal size={82 * m.s} place={open.place ?? "–"} color={tint ?? colors.tile} />}
+          onClose={() => setOpen(null)}
+        >
+          <Finishes m={m} stats={open.leader} />
+          <Highlights m={m} stats={open.leader} tight />
           <Button
             label={t.close}
             color={colors.lilac}
@@ -320,7 +347,9 @@ const styles = StyleSheet.create({
   middle: { alignItems: "center", justifyContent: "center" },
   column: { alignItems: "center" },
   grow: { flex: 1 },
-  shrink: { flexShrink: 1 },
+  pinned: { zIndex: 1 },
+  backing: { position: "absolute", top: "50%", left: 0, right: 0, backgroundColor: colors.night },
   you: { backgroundColor: seatColors[0] },
+  wins: { flexDirection: "row", alignItems: "baseline" },
   dot: { backgroundColor: colors.muted },
 });
