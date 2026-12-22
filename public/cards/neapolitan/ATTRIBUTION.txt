@@ -1,8 +1,7 @@
 Neapolitan card faces: scans by Despues, Wikimedia Commons, licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
 
-WebP faces (1.webp to 40.webp): the scans, cropped, cleaned up, resized, and converted to WebP.
-SVG faces (1.svg to 40.svg): traced from the same scans.
-Both sets are adaptations and remain under CC BY-SA 3.0.
+Card faces (1.webp to 40.webp): traced from the scans as SVGs, then rendered to WebP.
+The SVGs and every rendered size are adaptations and remain under CC BY-SA 3.0.
 
 Sources:
 https://commons.wikimedia.org/wiki/File:Carte_da_gioco_napoletane_bastoni.jpg

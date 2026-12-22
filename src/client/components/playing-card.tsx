@@ -30,8 +30,8 @@ function CardFace({ card }: { card: number | null }) {
         src={`/cards/neapolitan/${card ?? "back"}.webp`}
         alt=""
         draggable={false}
-        width={300}
-        height={480}
+        width={440}
+        height={704}
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(false)}
       />
