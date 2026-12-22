@@ -20,7 +20,7 @@ import {
   findPlayer,
 } from "../shared/game";
 
-const botNames = ["Vannacci", "Tutorial", "Perso", "Pippa", "Netanyahu", "Slayer 1.90"];
+const botNames = ["Bender", "Marvin", "Rosie", "Sonny", "Robby", "Johnny 5"];
 
 function integer(value: unknown, code: ErrorCode) {
   if (typeof value !== "number" || !Number.isInteger(value)) throw new GameError(code);
