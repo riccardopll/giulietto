@@ -1,3 +1,4 @@
+import { Canvas, LinearGradient, Rect, vec } from "@shopify/react-native-skia";
 import { useState } from "react";
 import { Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
@@ -60,6 +61,7 @@ const COURT = [
 ];
 const COURT_HEIGHT = 306;
 const SHOWN = 10;
+const FADE = 36;
 const PALE = "#d8ccff";
 
 function Seal({ size, place, color }: { size: number; place: number | string; color: string }) {
@@ -252,8 +254,27 @@ export function Leaderboard({ m }: { m: Metrics }) {
   const line = pinLine(m);
   const lift = useDerivedValue(() => Math.min(0, scroll.value + line - list.value - foot.value));
   const pin = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
-  const cover = useAnimatedStyle(() => ({ opacity: lift.value < 0 ? 1 : 0 }));
-  const backing = <Animated.View style={[styles.backing, { bottom: line - m.height }, cover]} />;
+  const cover = useAnimatedStyle(() => ({ opacity: Math.min(1, -lift.value / FADE) }));
+  const backing = (
+    <Animated.View
+      style={[
+        styles.backing,
+        { top: -FADE, left: -m.left, width: m.width, bottom: line - m.height },
+        cover,
+      ]}
+      pointerEvents="none"
+    >
+      <Canvas style={StyleSheet.absoluteFill}>
+        <Rect x={0} y={0} width={m.width} height={m.height}>
+          <LinearGradient
+            start={vec(0, 0)}
+            end={vec(0, FADE * 1.5)}
+            colors={["rgba(21,10,61,0)", colors.night]}
+          />
+        </Rect>
+      </Canvas>
+    </Animated.View>
+  );
   const locate = (event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
     foot.set(y + height);
@@ -348,7 +369,7 @@ const styles = StyleSheet.create({
   column: { alignItems: "center" },
   grow: { flex: 1 },
   pinned: { zIndex: 1 },
-  backing: { position: "absolute", top: "50%", left: 0, right: 0, backgroundColor: colors.night },
+  backing: { position: "absolute" },
   you: { backgroundColor: seatColors[0] },
   wins: { flexDirection: "row", alignItems: "baseline" },
   dot: { backgroundColor: colors.muted },
