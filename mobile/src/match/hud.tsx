@@ -37,7 +37,7 @@ function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count:
   return (
     <Animated.View
       entering={popIn()}
-      exiting={popOut}
+      exiting={popOut()}
       pointerEvents="none"
       accessible
       accessibilityLabel={t.table.tally(predicted, delta, count)}
@@ -87,7 +87,7 @@ export const Hud = memo(function Hud({
         {spectators > 0 && (
           <Animated.View
             entering={popIn()}
-            exiting={popOut}
+            exiting={popOut()}
             accessible
             accessibilityLabel={t.spectators(spectators)}
           >

@@ -26,7 +26,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { clock } from "../clock";
+import { ambient } from "../clock";
 import { t } from "../strings";
 import { colors, ink } from "../theme";
 import { Tap } from "../ui/tap";
@@ -96,7 +96,7 @@ function Numeral({
     const others = picked.value >= 0 && picked.value !== value ? launch.value : 0;
     const shake = denied.value < 0 ? near * jolt.value : 0;
     const idle = blocked || picked.value >= 0 || born.value < 0;
-    const press = idle ? 0 : near * nudge(clock.value - born.value);
+    const press = idle ? 0 : near * nudge(ambient.value - born.value);
     const x =
       centre.x + Math.sign(offset) * zoom * interpolate(far, [0, 1, 2], [0, STEP, STEP + 62]);
     const scale =
@@ -295,7 +295,7 @@ export const Prediction = memo(function Prediction({
   useEffect(() => {
     appear.set(withSpring(1, { duration: 520, dampingRatio: 0.55 }));
     pos.set(withDelay(80, withSpring(initial, { damping: 13, stiffness: 120, mass: 0.9 })));
-    born.set(clock.get() + BEAT_WAIT);
+    born.set(ambient.get() + BEAT_WAIT);
   }, [appear, pos, born, initial]);
 
   const tick = (value: number) => {
@@ -393,7 +393,7 @@ export const Prediction = memo(function Prediction({
   const hint = useAnimatedStyle(() => {
     const at = Math.max(0, Math.min(count, Math.round(pos.value)));
     const idle = !legal.includes(at) || picked.value >= 0 || born.value < 0;
-    const press = idle ? 0 : nudge(clock.value - born.value);
+    const press = idle ? 0 : nudge(ambient.value - born.value);
     return {
       transform: [{ scale: appear.value * (1 - Math.max(0, launch.value)) * (1 - 0.07 * press) }],
     };

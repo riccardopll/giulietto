@@ -16,12 +16,11 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
-  ZoomOut,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_STARTING_LIVES } from "../../src/shared/game";
 import { DEFAULT_PLAYERS, type DemoOptions } from "./demo";
-import { popIn } from "./match/pop";
+import { popIn, popOut } from "./match/pop";
 import { colors, font, ink, seatColors } from "./theme";
 
 const SNAP = { duration: 420, dampingRatio: 0.7 };
@@ -249,7 +248,7 @@ export function DevTools({
       {open && (
         <Animated.View
           entering={popIn()}
-          exiting={ZoomOut.duration(140)}
+          exiting={popOut()}
           style={[styles.abs, side, level, { width: sheet }]}
         >
           <View style={[styles.shade, { top: 6 * u, borderRadius: 20 * u }]} />

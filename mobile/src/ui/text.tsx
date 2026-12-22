@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { colors, font, ink } from "../theme";
 
+const SMALLEST = 11;
 const RIM = Array.from({ length: 16 }, (_, index) => ({
   x: Math.cos((index * Math.PI) / 8),
   y: Math.sin((index * Math.PI) / 8),
@@ -27,7 +28,7 @@ export function Txt({
       {...props}
       style={[
         styles.text,
-        { fontSize: size, color },
+        { fontSize: Math.max(SMALLEST, size), color },
         caps && styles.caps,
         center && styles.center,
         style,

@@ -38,7 +38,7 @@ export function Sheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.close} />
       </Animated.View>
       <Animated.View style={[styles.centre, lift]} pointerEvents="box-none">
-        <Animated.View entering={popIn()} exiting={popOut} style={{ width: m.column }}>
+        <Animated.View entering={popIn()} exiting={popOut()} style={{ width: m.column }}>
           <Panel
             radius={26 * m.s}
             drop={8 * m.s}

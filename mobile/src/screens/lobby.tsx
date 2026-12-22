@@ -72,7 +72,7 @@ function SeatRow({
   onKick: () => void;
 }) {
   return (
-    <Animated.View entering={popIn()} exiting={popOut} layout={LinearTransition.duration(180)}>
+    <Animated.View entering={popIn()} exiting={popOut()} layout={LinearTransition.duration(180)}>
       <Plate
         color={color}
         radius={17 * m.s}
@@ -168,7 +168,7 @@ function OpenSeat({
             <Image source={{ uri: glyphs.plus }} style={{ width: 18 * m.s, height: 18 * m.s }} />
           ))}
       </View>
-      <Txt size={17 * m.s} color={add ? colors.white : colors.muted} caps={add}>
+      <Txt size={17 * m.s} color={add ? colors.white : colors.faint} caps={add}>
         {add ? t.lobby.addBot : t.lobby.openSeat}
       </Txt>
     </View>
@@ -239,7 +239,7 @@ export function Lobby({
               source={{ uri: game.public ? glyphs.globe : glyphs.lock }}
               style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
             />
-            <Txt size={11 * m.s} color={colors.lilac} caps>
+            <Txt size={11 * m.s} color={colors.lilac} caps center style={{ width: 64 * m.s }}>
               {game.public ? t.lobby.public : t.lobby.private}
             </Txt>
           </View>
@@ -329,9 +329,9 @@ export function Lobby({
           <Panel
             radius={22 * m.s}
             drop={6 * m.s}
-            inner={{ padding: 14 * m.s, paddingTop: 10 * m.s, gap: 8 * m.s }}
+            inner={{ padding: 14 * m.s, paddingTop: 6 * m.s, gap: 4 * m.s }}
           >
-            <View style={[styles.row, { minHeight: 40 * m.s }]}>
+            <View style={styles.row}>
               <Txt size={15 * m.s} color={colors.lilac} caps style={styles.grow}>
                 {t.lobby.startingLives}
               </Txt>
@@ -351,7 +351,7 @@ export function Lobby({
                       label={t.lobby.lifeCount(index + 1)}
                       selected={index + 1 === game.startingLives}
                       disabled={busy}
-                      inner={{ paddingVertical: 5 * m.s }}
+                      inner={{ paddingVertical: 5 * m.s, paddingHorizontal: 2 * m.s }}
                       onPress={() =>
                         void run("lives", {
                           action: "settings",
@@ -382,7 +382,7 @@ export function Lobby({
                     <View
                       style={{
                         width: chip,
-                        height: 40 * m.s,
+                        height: 44 * m.s,
                         padding: 3,
                         borderRadius: 13 * m.s,
                         backgroundColor: on ? ink : colors.socket,
@@ -397,7 +397,7 @@ export function Lobby({
                           },
                         ]}
                       >
-                        <Txt size={18 * m.s} color={on ? ink : host ? colors.lilac : colors.muted}>
+                        <Txt size={18 * m.s} color={on ? ink : host ? colors.lilac : colors.faint}>
                           {seconds}
                         </Txt>
                       </View>

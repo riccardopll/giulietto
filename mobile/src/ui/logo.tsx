@@ -11,7 +11,7 @@ import {
 import { memo, useEffect } from "react";
 import { View } from "react-native";
 import { useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { clock } from "../clock";
+import { ambient, clock, isCalm } from "../clock";
 import { t } from "../strings";
 import { colors, ink, seatColors } from "../theme";
 
@@ -118,7 +118,7 @@ function Side({ index, born }: { index: number; born: SharedValue<number> }) {
 
 function None() {
   const shake = useDerivedValue(() => {
-    const at = Math.min(1, (clock.value % 5) / 0.8);
+    const at = Math.min(1, (ambient.value % 5) / 0.8);
     return [
       { translateX: DOT.x },
       { translateY: DOT.y },
@@ -135,7 +135,7 @@ function None() {
 
 function Love() {
   const beat = useDerivedValue(() => {
-    const at = clock.value % 1.6;
+    const at = ambient.value % 1.6;
     const thump = Math.max(0, 1 - Math.abs(at - 0.12) / 0.12, 0.7 - Math.abs(at - 0.42) / 0.16);
     return [
       { translateX: DOT.x },
@@ -174,7 +174,7 @@ export const Logo = memo(function Logo({ width, intro }: { width: number; intro:
   const scale = width / WIDTH;
   const born = useSharedValue(intro ? Infinity : -10);
   useEffect(() => {
-    if (intro) born.set(clock.get() + 0.25);
+    if (intro) born.set(isCalm() ? -10 : clock.get() + 0.25);
   }, [born, intro]);
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={t.name}>

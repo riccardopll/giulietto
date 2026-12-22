@@ -57,7 +57,7 @@ export function Home({
         {copied && (
           <Animated.View
             entering={popIn(intro ? 560 : 0)}
-            exiting={popOut}
+            exiting={popOut()}
             style={[styles.copied, { bottom: actions + 14 * m.s }]}
           >
             <Button

@@ -357,20 +357,22 @@ export const Card = memo(function Card({
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
-        style={[styles.card, { zIndex: pose.z }, outer]}
+        style={[styles.card, frame, { zIndex: pose.z }, outer]}
         pointerEvents={hand || peek ? "box-none" : "none"}
         accessible={hand || peek}
         accessibilityRole="button"
         accessibilityLabel={
           card == null ? t.cards.hidden : ready ? t.cards.play(cardLabel(card)) : cardLabel(card)
         }
+        accessibilityActions={[{ name: "activate" }]}
+        onAccessibilityAction={() => onTap(card)}
       >
         <Animated.View
-          style={[styles.shadow, frame, { borderRadius: radius }, shadow]}
+          style={[styles.fill, styles.shade, { borderRadius: radius }, shadow]}
           pointerEvents="none"
         />
-        <Animated.View style={[styles.card, turn]}>
-          <Animated.View style={[styles.body, frame, { borderRadius: radius }, body]}>
+        <Animated.View style={[styles.fill, turn]}>
+          <Animated.View style={[styles.fill, { borderRadius: radius }, body]}>
             <Animated.View
               style={[
                 styles.ring,
@@ -418,10 +420,8 @@ export const Card = memo(function Card({
 }, same);
 
 const styles = StyleSheet.create({
-  card: { position: "absolute", left: 0, top: 0 },
+  card: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
-  shadow: { position: "absolute", backgroundColor: ink },
-  body: { position: "absolute" },
   edge: { flex: 1, backgroundColor: ink, ...smooth },
   paper: { flex: 1, backgroundColor: colors.paper, ...smooth },
   art: { flex: 1 },

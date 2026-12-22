@@ -14,7 +14,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { wheelFaces } from "../assets";
-import { clock } from "../clock";
+import { ambient, isCalm } from "../clock";
 import { CardFace } from "./card-face";
 
 const STEP = 360 / wheelFaces.length;
@@ -35,7 +35,7 @@ function Spoke({
   radius: number;
 }) {
   const place = useAnimatedStyle(() => {
-    const raw = index * STEP + turn.value + clock.value * DRIFT;
+    const raw = index * STEP + turn.value + ambient.value * DRIFT;
     const angle = (((raw % 360) + 540) % 360) - 180;
     return {
       opacity: Math.abs(angle) < HIDE ? 1 : 0,
@@ -69,7 +69,7 @@ export const Wheel = memo(function Wheel({
   intro: boolean;
 }) {
   const turn = useSharedValue(0);
-  const open = useSharedValue(intro ? 0 : 1);
+  const open = useSharedValue(intro && !isCalm() ? 0 : 1);
   useEffect(() => {
     open.set(withTiming(1, { duration: 900, easing: Easing.out(Easing.back(1.1)) }));
   }, [open]);

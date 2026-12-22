@@ -20,7 +20,8 @@ must never shift the page or dialog layout. Only errors a player can meet in
 normal use have their own message; all others show one generic message, and their
 codes exist for the server logs.
 
-Always play animations; ignore the reduced-motion preference.
+The website always plays animations and ignores the reduced-motion preference. The
+app follows it, as Apple asks.
 
 Read player statistics and rankings from `player_stats`, never from history
 scans. Update totals and `matches.stats_counted` in the same finalization batch
@@ -40,10 +41,14 @@ run it after changing an SVG and never ship the SVGs. The web client and the
 app's matches and leaderboard share the bitmaps in `public/cards/neapolitan`,
 sized for the largest card there at three pixels per point. The cards on the
 app's home screen are larger and have their own set in `mobile/assets/wheel`.
-The same script draws the app icon from `art/icon.svg` and the launch picture,
-the ring and star of that icon, from `art/launch.svg`. The icon follows Apple's
+The same script draws the app icon from `art/icon.svg`. The icon follows Apple's
 grid: everything is centred, the disc fills the outer circle (80% of the width)
 and the star the middle one (50%).
+
+On iOS the icon is `mobile/assets/giulietto.icon`, layers from which the system
+makes the light, dark, tinted, and clear versions. On Android it is three squares
+drawn from `art/android-*.svg`; the phone cuts its own shape, so only their middle
+two thirds are safe. A change to the icon must reach all of them.
 
 ## Mobile
 
@@ -100,13 +105,21 @@ it changes with the language. The list of languages is flipped twice because iOS
 sometimes blurs the top of a scroll view, and React Native turns that off only
 for a flipped one.
 
+Text is never smaller than 11 points and buttons take taps on about 44, Apple's
+limits. With Reduce Motion on, screens and pieces fade instead of moving and
+effects that only decorate stand still; cards still travel, because their path
+tells who played them. Reanimated's own handling stays off, since it would skip
+those too.
+
 Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
 in one of three worlds: menu, lobby, or table. A change of world takes a
 picture of the old screen, swaps the screen under it, and opens a star in the
 picture from the player's last tap, or from the middle when they did not tap. It
-never closes to a dark screen first. The launch screen is a world too: the app
-draws the same still picture as the system's launch screen in the same place, waits
-there while it rejoins a table, and the first star opens in it.
+never closes to a dark screen first. The iOS launch screen is a still picture of
+the menu's sky, `art/launch.svg`, without a logo, as Apple asks, and fades into the
+menu; change it together with the backdrop. Android shows the icon there, its own
+standard. While the app rejoins a table it shows only the sky, then a spinner if
+that takes long.
 The pages of the menu swap under one tab bar: leaderboard, home behind the
 raised Play button in the middle, and profile, which opens the settings. The
 star is a fixed view above one container that holds the backdrop and the screen:

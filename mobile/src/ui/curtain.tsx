@@ -1,5 +1,6 @@
 import {
   Canvas,
+  Image,
   ImageShader,
   Path,
   rect,
@@ -7,7 +8,8 @@ import {
   type SkImage,
 } from "@shopify/react-native-skia";
 import { StyleSheet } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
+import { useDerivedValue, type SharedValue } from "react-native-reanimated";
+import { isCalm } from "../clock";
 import { seatColors } from "../theme";
 
 const POINTS = 12;
@@ -30,6 +32,8 @@ export function Curtain({
   width: number;
   height: number;
 }) {
+  const plain = isCalm();
+  const fade = useDerivedValue(() => 1 - open.value);
   const corner = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
   const reach = (corner + 12) / (INNER * Math.cos(Math.PI / POINTS / 2));
   const star = (shape: Parameters<Parameters<typeof usePathValue>[0]>[0], scale: number) => {
@@ -54,6 +58,12 @@ export function Curtain({
     "worklet";
     star(shape, open.value);
   });
+  if (plain)
+    return (
+      <Canvas style={StyleSheet.absoluteFill}>
+        <Image image={shot} fit="fill" x={0} y={0} width={width} height={height} opacity={fade} />
+      </Canvas>
+    );
   return (
     <Canvas style={StyleSheet.absoluteFill}>
       <Path path={veil} fillType="evenOdd">

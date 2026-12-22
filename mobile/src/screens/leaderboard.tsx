@@ -62,7 +62,7 @@ const COURT = [
 const COURT_HEIGHT = 306;
 const SHOWN = 10;
 const FADE = 36;
-const PALE = "#d8ccff";
+const PALE = "#e6deff";
 
 function Seal({ size, place, color }: { size: number; place: number | string; color: string }) {
   return (

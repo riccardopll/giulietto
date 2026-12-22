@@ -10,13 +10,13 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
-  ZoomOut,
 } from "react-native-reanimated";
 import { colors, font, ink, smooth } from "../theme";
 import { portrait } from "../ui/badge";
 import type { Fx } from "./fx";
 import type { SeatSpot } from "./layout";
-import { popIn } from "./pop";
+import { popIn, popOut } from "./pop";
+import { isCalm } from "../clock";
 import { sprites } from "./sprites";
 
 const WOBBLE = { duration: 460, dampingRatio: 0.38 };
@@ -184,7 +184,7 @@ function Pip({
   const round = over ? size * 0.22 : size / 2;
   return (
     <Animated.View
-      exiting={ZoomOut.duration(160)}
+      exiting={popOut(160)}
       style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
       <Animated.View style={[styles.fill, arrive]}>
@@ -221,7 +221,7 @@ function Dots({ x, y, color, size }: { x: number; y: number; color: string; size
   return (
     <Animated.View
       entering={popIn()}
-      exiting={ZoomOut.duration(120)}
+      exiting={popOut(120)}
       style={[styles.abs, styles.dots, { left: x, top: y - size / 2 }]}
     >
       {[0, 1, 2].map((index) => (
@@ -234,6 +234,7 @@ function Dots({ x, y, color, size }: { x: number; y: number; color: string; size
 function Dot({ index, color, size }: { index: number; color: string; size: number }) {
   const hop = useSharedValue(0);
   useEffect(() => {
+    if (isCalm()) return;
     hop.set(
       withDelay(
         index * 140,
@@ -572,7 +573,7 @@ export const Seat = memo(function Seat({
             {call !== null && (
               <Animated.View
                 entering={popIn()}
-                exiting={ZoomOut.duration(180)}
+                exiting={popOut(180)}
                 style={[styles.fill, styles.call]}
               >
                 <Animated.Text
@@ -591,7 +592,7 @@ export const Seat = memo(function Seat({
             {hurt && (
               <Animated.View
                 entering={popIn()}
-                exiting={ZoomOut.duration(160)}
+                exiting={popOut(160)}
                 style={[styles.fill, styles.call]}
               >
                 <Stamp text={`-${lost}`} color={colors.warn} u={digit} />
@@ -609,7 +610,7 @@ export const Seat = memo(function Seat({
         {away && (
           <Animated.Image
             entering={popIn()}
-            exiting={ZoomOut.duration(140)}
+            exiting={popOut()}
             source={{ uri: sprites.offline }}
             style={[
               styles.abs,

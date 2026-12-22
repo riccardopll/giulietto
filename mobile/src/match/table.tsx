@@ -7,7 +7,6 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
-  ZoomOut,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { standings } from "../../../src/client/standings";
@@ -28,7 +27,7 @@ import { canBid, canPlay, cardSize, geometry, placeCards, type Touch } from "./l
 import { Prediction } from "./prediction";
 import { CARDS_MS, DECK_MS, FIRST_DECK_MS, type Scene } from "./scene";
 import { Seat } from "./seat";
-import { popIn } from "./pop";
+import { popIn, popOut } from "./pop";
 import { sprites } from "./sprites";
 import { useStable } from "./stable";
 import { remaining, secondsUntil } from "./timer";
@@ -62,7 +61,7 @@ function Chunk({
   return (
     <Animated.View
       entering={popIn(delay)}
-      exiting={ZoomOut.duration(140)}
+      exiting={popOut()}
       style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
       <View style={[styles.chunkShade, { borderRadius: size / 2 }]} />
@@ -387,7 +386,7 @@ export function Table({
       {stage === "result" && game.tie && (
         <Animated.View
           entering={popIn(300)}
-          exiting={ZoomOut.duration(140)}
+          exiting={popOut()}
           pointerEvents="none"
           style={[styles.abs, styles.tie, { top: g.cy - 62 * g.u }]}
         >

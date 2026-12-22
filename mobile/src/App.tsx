@@ -1,5 +1,6 @@
 import { makeImageFromView, type SkImage } from "@shopify/react-native-skia";
 import { LilitaOne_400Regular, useFonts } from "@expo-google-fonts/lilita-one";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
@@ -22,16 +23,16 @@ import { Lobby } from "./screens/lobby";
 import { Match } from "./screens/match";
 import { Profile } from "./screens/profile";
 import { Settings } from "./screens/settings";
-import { Splash } from "./screens/splash";
 import { inviteCode } from "./session/invite";
 import { savedRoom, session, stats, useSession } from "./session/store";
 import { useLocale } from "./strings";
 import { colors } from "./theme";
 import { useBack } from "./ui/back";
 import { MenuBackdrop } from "./ui/backdrop";
+import { Spinner } from "./ui/button";
 import { Curtain, OPEN_MS, PAINT_MS } from "./ui/curtain";
 import { useMetrics } from "./ui/metrics";
-import { afterPaint, fadeOut, pageIn } from "./ui/motion";
+import { afterPaint, fadeIn, fadeOut, pageIn } from "./ui/motion";
 import { PAGES, TabBar, type Page } from "./ui/tab-bar";
 import { Toaster } from "./ui/toaster";
 
@@ -39,9 +40,13 @@ const Demo: typeof import("./screens/demo").Demo | null =
   process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? require("./screens/demo").Demo : null;
 
 const TOUCH_MS = 1500;
+const WAIT_MS = 500;
+
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ fade: true, duration: 200 });
 
 function world(game: GameView | null, starting: boolean, demo: boolean) {
-  if (starting) return "splash";
+  if (starting) return "start";
   if (demo) return "demo";
   if (game) return `${game.phase === "lobby" ? "lobby" : "match"}:${game.code}`;
   return "menu";
@@ -52,12 +57,10 @@ function Shell() {
   const m = useMetrics();
   const { game, busy, connection } = useSession();
   const [booting, setBooting] = useState(savedRoom !== "");
-  const [loaded, setLoaded] = useState(false);
-  const ready = useCallback(() => setLoaded(true), []);
   const [demo, setDemo] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [came, setCame] = useState<Page | null>(null);
-  const target = world(game, !loaded || booting, demo);
+  const target = world(game, booting, demo);
   const [stage, setStage] = useState({ key: target, game });
   const [shot, setShot] = useState<SkImage | null>(null);
   const [from, setFrom] = useState<{ x: number; y: number } | null>(null);
@@ -86,6 +89,8 @@ function Shell() {
   useEffect(() => {
     latest.current = { key: target, game };
   });
+
+  useEffect(() => afterPaint(() => setTimeout(SplashScreen.hide, PAINT_MS)), []);
 
   useEffect(() => {
     void session.start().finally(() => setBooting(false));
@@ -158,7 +163,11 @@ function Shell() {
         )}
         <LayoutAnimationConfig key={stage.key} skipExiting>
           <View style={styles.fill} collapsable={false}>
-            {kind === "splash" && <Splash onReady={ready} />}
+            {kind === "start" && (
+              <Animated.View entering={fadeIn(WAIT_MS)} style={styles.wait}>
+                <Spinner size={64 * m.s} />
+              </Animated.View>
+            )}
             {kind === "menu" && (
               <>
                 <Animated.View
@@ -226,4 +235,5 @@ export function App() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
   fill: { ...StyleSheet.absoluteFill },
+  wait: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
 });

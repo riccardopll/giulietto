@@ -85,7 +85,7 @@ export function geometry(
   const floor = height - Math.max(bottom, 14) + 14;
   const hintY = floor - 254 * u;
   const meY = floor - 324 * u;
-  const topY = top + 88 * u;
+  const topY = Math.max(top + 88 * u, meY - width * 0.896 - 60 * u);
   const radius = Math.min(width * 0.448, (meY - topY - 20 * u) / 2);
   const cy = (meY + topY) / 2;
   const edge = 51 * u;

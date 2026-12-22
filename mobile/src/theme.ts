@@ -17,6 +17,8 @@ export const colors = {
   warn: "#ff3355",
   socket: "#24115f",
   muted: "#7a69c4",
+  faint: "#ad9ef0",
+  hint: "#6f5dbb",
   scrim: "rgba(18,8,51,0.78)",
 };
 

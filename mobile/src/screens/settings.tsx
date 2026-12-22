@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { runOnJS } from "react-native-reanimated";
 import { glyphs } from "../match/sprites";
 import { LANGUAGES, setLocale, t, useLocale } from "../strings";
 import { colors, ink, seatColors } from "../theme";
@@ -14,6 +15,7 @@ import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
 
 const COLUMNS = 2;
+const EDGE = 28;
 
 function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
   const locale = useLocale();
@@ -79,59 +81,75 @@ function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
 export function Settings({ m, onBack }: { m: Metrics; onBack: () => void }) {
   const locale = useLocale();
   const [choosing, setChoosing] = useState(false);
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .hitSlop({ left: 0, width: EDGE })
+        .activeOffsetX(12)
+        .failOffsetY([-16, 16])
+        .onEnd((event) => {
+          if (event.translationX > 70 || event.velocityX > 600) runOnJS(onBack)();
+        }),
+    [onBack],
+  );
   const current = LANGUAGES.find((language) => language.locale === locale) ?? LANGUAGES[0];
   return (
-    <View style={styles.screen}>
-      <Page
-        m={m}
-        title={t.settings.title}
-        left={
-          <Button
-            round
-            icon={glyphs.back}
-            color={colors.white}
-            height={44 * m.s}
-            onPress={onBack}
-            accessibilityLabel={t.back}
-          />
-        }
-      >
-        <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s }}>
-          <Tap label={`${t.settings.language}, ${current.name}`} onPress={() => setChoosing(true)}>
-            <Panel
-              color={colors.tile}
-              radius={18 * m.s}
-              drop={5 * m.s}
-              rim={3}
-              inner={[
-                styles.row,
-                { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s },
-              ]}
+    <GestureDetector gesture={swipe}>
+      <View style={styles.screen}>
+        <Page
+          m={m}
+          title={t.settings.title}
+          left={
+            <Button
+              round
+              icon={glyphs.back}
+              color={colors.white}
+              height={44 * m.s}
+              onPress={onBack}
+              accessibilityLabel={t.back}
+            />
+          }
+        >
+          <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s }}>
+            <Tap
+              label={`${t.settings.language}, ${current.name}`}
+              onPress={() => setChoosing(true)}
             >
-              <Image
-                source={{ uri: glyphs.globe }}
-                style={{ width: 26 * m.s, height: 26 * m.s, tintColor: colors.white }}
-              />
-              <Txt size={19 * m.s} style={styles.grow}>
-                {t.settings.language}
-              </Txt>
-              <Txt size={22 * m.s}>{current.flag}</Txt>
-              <Txt size={17 * m.s} color={seatColors[0]}>
-                {current.name}
-              </Txt>
-              <Image
-                source={{ uri: glyphs.back }}
-                style={[
-                  styles.forward,
-                  { width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] },
+              <Panel
+                color={colors.tile}
+                radius={18 * m.s}
+                drop={5 * m.s}
+                rim={3}
+                inner={[
+                  styles.row,
+                  { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s },
                 ]}
-              />
-            </Panel>
-          </Tap>
-        </Animated.View>
-      </Page>
-      {choosing && <Languages m={m} onClose={() => setChoosing(false)} />}
-    </View>
+              >
+                <Image
+                  source={{ uri: glyphs.globe }}
+                  style={{ width: 26 * m.s, height: 26 * m.s, tintColor: colors.white }}
+                />
+                <Txt size={19 * m.s} style={styles.grow}>
+                  {t.settings.language}
+                </Txt>
+                <Txt size={22 * m.s}>{current.flag}</Txt>
+                <Txt size={17 * m.s} color={seatColors[0]}>
+                  {current.name}
+                </Txt>
+                <Image
+                  source={{ uri: glyphs.back }}
+                  style={[
+                    styles.forward,
+                    { width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] },
+                  ]}
+                />
+              </Panel>
+            </Tap>
+          </Animated.View>
+        </Page>
+        {choosing && <Languages m={m} onClose={() => setChoosing(false)} />}
+      </View>
+    </GestureDetector>
   );
 }
 

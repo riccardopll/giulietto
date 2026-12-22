@@ -18,7 +18,7 @@ export function Field({
           autoCorrect={false}
           spellCheck={false}
           autoComplete="off"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.hint}
           selectionColor={colors.violet}
           keyboardAppearance="dark"
           {...props}

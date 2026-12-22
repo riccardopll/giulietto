@@ -9,6 +9,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { PRESS_IN, PRESS_OUT } from "./motion";
 
+const REACH = 3;
+
 export function Tap({
   children,
   label,
@@ -32,6 +34,7 @@ export function Tap({
     <Animated.View style={[style, squash]}>
       <Pressable
         style={inner}
+        hitSlop={REACH}
         disabled={disabled}
         onPressIn={() => pressed.set(withTiming(1, PRESS_IN))}
         onPressOut={() => pressed.set(withSpring(0, PRESS_OUT))}
