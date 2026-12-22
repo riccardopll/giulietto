@@ -35,6 +35,8 @@ export async function requestGame(
       headers: { "Content-Type": "application/json", "x-player-token": token },
       signal: controller.signal,
       body: JSON.stringify({ ...command, commandId: command.commandId ?? crypto.randomUUID() }),
+    }).catch(() => {
+      throw new GameError(unreachable);
     });
     const data = (await response.json().catch(() => null)) as
       | (GameView & { error?: string })

@@ -46,7 +46,7 @@ export function errorMessage(error: unknown) {
   const code = error instanceof Error ? error.message : error;
   return typeof code === "string" && Object.hasOwn(t.errors, code)
     ? t.errors[code as keyof typeof t.errors]
-    : t.errors.unreachable;
+    : t.errors.unknown;
 }
 
 export function formatDecimal(value: number) {

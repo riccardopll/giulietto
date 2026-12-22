@@ -49,9 +49,12 @@ export function usePlayerStats(
         method: "POST",
         headers: { "Content-Type": "application/json", "x-player-token": token },
         body: JSON.stringify(profile),
-      });
-      const next = (await response.json()) as Profile & { error?: string };
-      if (!response.ok) throw next.error ? Error(next.error) : new GameError("profileFailed");
+      }).catch(() => null);
+      const next = (await response?.json().catch(() => null)) as
+        | (Profile & { error?: string })
+        | null;
+      if (!response?.ok || !next)
+        throw next?.error ? Error(next.error) : new GameError("profileFailed");
       ++version.current;
       setData((current) =>
         current
