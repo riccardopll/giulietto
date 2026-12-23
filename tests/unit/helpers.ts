@@ -16,7 +16,7 @@ export function seedRandom(seed: number) {
 
 export function lobbyFixture(people = 3): Game {
   const players = Array.from({ length: people }, (_, i) =>
-    makePlayer(`p${i}`, `bot_${i + 1}`, 100),
+    makePlayer(`p${i}`, `bot_${i + 1}`, 100, i),
   );
   return { ...makeGame("ABCDEFGH", players[0], false), players };
 }

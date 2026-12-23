@@ -15,7 +15,7 @@ export type TableCommand =
   | { action: "rename"; name: string }
   | { action: "settings"; option: LobbyOption; value: number }
   | { action: "start" }
-  | { action: "addBot" }
+  | { action: "addBot"; seat?: number }
   | { action: "kick"; playerId: string }
   | { action: "bid"; bid: number }
   | { action: "play"; card: number; mode?: "high" | "low" }

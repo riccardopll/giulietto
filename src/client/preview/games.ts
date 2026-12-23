@@ -92,6 +92,7 @@ export function makePreview(input: PreviewOptions, bot: Bot): Game {
           : "就挨餓的那".repeat(4)
         : `bot_${i + 1}`,
       Date.now(),
+      i,
     ),
   );
   const seatOrder = players.map((p) => p.id);

@@ -107,7 +107,7 @@ export function createDemo(emit: (game: GameView) => void, options: DemoOptions 
       const now = Date.now();
       const count = Math.max(2, Math.min(NAMES.length, options.players ?? DEFAULT_PLAYERS));
       const seats = NAMES.slice(0, count).map((name, index) =>
-        makePlayer(`demo-${index}`, name, now),
+        makePlayer(`demo-${index}`, name, now, index),
       );
       const round = 6 + Math.max(1, Math.min(6, options.round ?? 1));
       const first = (seats.length + 1 - ((round - 1) % seats.length)) % seats.length;
