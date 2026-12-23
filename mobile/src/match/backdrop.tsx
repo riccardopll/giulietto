@@ -1,32 +1,35 @@
 import {
+  Atlas,
   Canvas,
   Circle,
+  FilterMode,
   Group,
+  Image,
   LinearGradient,
+  MipmapMode,
   Path,
   RadialGradient,
   Rect,
+  rect,
   Skia,
-  usePathValue,
+  SweepGradient,
+  useRSXformBuffer,
   vec,
 } from "@shopify/react-native-skia";
 import { memo, useMemo } from "react";
 import { StyleSheet } from "react-native";
-import { useDerivedValue, type SharedValue } from "react-native-reanimated";
-import { ambient as clock } from "../clock";
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+import { drift, slow } from "../clock";
 import { chairColors, colors, fade, ink } from "../theme";
 import { CROWN_MS, type Fx } from "./fx";
 import type { Geometry } from "./layout";
-
-function star(points: number, outer: number, inner: number) {
-  let path = "";
-  for (let index = 0; index < points * 2; index++) {
-    const angle = (index * Math.PI) / points;
-    const radius = index % 2 ? inner : outer;
-    path += `${index ? "L" : "M"}${(Math.cos(angle) * radius).toFixed(1)} ${(Math.sin(angle) * radius).toFixed(1)}`;
-  }
-  return `${path}Z`;
-}
+import { MOTE, textures } from "./sprites";
 
 function Arc({
   g,
@@ -34,14 +37,12 @@ function Arc({
   seats,
   color,
   turn,
-  clock,
 }: {
   g: Geometry;
   spot: Geometry["seats"][number];
   seats: number;
   color: string;
   turn: SharedValue<number>;
-  clock: SharedValue<number>;
 }) {
   const path = useMemo(() => {
     const middle = Math.atan2(spot.dy, spot.dx);
@@ -51,7 +52,7 @@ function Arc({
     return `M${at(middle - span / 2)} A${g.radius} ${g.radius} 0 0 1 ${at(middle + span / 2)}`;
   }, [g, spot, seats]);
   const opacity = useDerivedValue(() => 0.55 + 0.45 * turn.value);
-  const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(clock.value * 6)));
+  const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(drift.value * 6)));
   return (
     <Path
       path={path}
@@ -149,41 +150,78 @@ const STARS = Array.from({ length: 12 }, (_, index) => ({
   spin: (index % 2 ? 1 : -1) * (1.2 + (index % 3) * 0.7),
 }));
 
-function Win({
-  g,
-  color,
-  progress,
-}: {
-  g: Geometry;
-  color: string;
-  progress: SharedValue<number>;
-}) {
-  const stars = useDerivedValue(() => {
-    const p = progress.value;
-    if (p >= 1) return "M0 0";
+function Star({ g, star, win }: { g: Geometry; star: (typeof STARS)[number]; win: Fx["win"] }) {
+  const path = useMemo(() => {
+    const corners = Array.from({ length: 8 }, (_, corner) => {
+      const angle = (corner * Math.PI) / 4;
+      const size = star.size * g.u * (corner % 2 ? 0.4 : 1);
+      return `${Math.cos(angle) * size} ${Math.sin(angle) * size}`;
+    });
+    return `M${corners.join("L")}Z`;
+  }, [g.u, star]);
+  const move = useDerivedValue(() => {
+    const p = win.p.value;
     const left = 1 - Math.min(1, (p * CROWN_MS) / 520);
     const out = 1 - left * left * left;
-    const scale = rise(p) * fall(p) * g.u;
-    let path = "";
-    for (const star of STARS) {
-      const far = 60 * g.u + (star.reach * g.radius - 60 * g.u) * out + 14 * g.u * p;
-      const x = Math.cos(star.angle) * far;
-      const y = Math.sin(star.angle) * far;
-      const turn = star.spin * (0.5 + p * 1.6);
-      for (let corner = 0; corner < 8; corner++) {
-        const angle = turn + (corner * Math.PI) / 4;
-        const size = star.size * scale * (corner % 2 ? 0.4 : 1);
-        path += `${corner ? "L" : "M"}${x + Math.cos(angle) * size} ${y + Math.sin(angle) * size}`;
-      }
-      path += "Z";
-    }
-    return path;
+    const far = 60 * g.u + (star.reach * g.radius - 60 * g.u) * out + 14 * g.u * p;
+    return [
+      { translateX: Math.cos(star.angle) * far },
+      { translateY: Math.sin(star.angle) * far },
+      { rotate: star.spin * (0.5 + p * 1.6) },
+      { scale: rise(p) * fall(p) },
+    ];
   });
-  const edge = useDerivedValue(() => 6 * fall(progress.value));
+  const edge = useDerivedValue(() => 6 / Math.max(0.1, rise(win.p.value)));
   return (
-    <Group transform={[{ translateX: g.cx }, { translateY: g.cy }]}>
-      <Path path={stars} style="stroke" strokeWidth={edge} strokeJoin="round" color={ink} />
-      <Path path={stars} color={color} />
+    <Group transform={move}>
+      <Path path={path} style="stroke" strokeWidth={edge} strokeJoin="round" color={ink} />
+      <Path path={path} />
+    </Group>
+  );
+}
+
+function Win({ g, tints, win }: { g: Geometry; tints: string[]; win: Fx["win"] }) {
+  const color = useDerivedValue(() => tints[win.seat.value]);
+  const shown = useDerivedValue(() => (win.p.value < 1 ? 1 : 0));
+  return (
+    <Group transform={[{ translateX: g.cx }, { translateY: g.cy }]} color={color} opacity={shown}>
+      {STARS.map((star, index) => (
+        <Star key={index} g={g} star={star} win={win} />
+      ))}
+    </Group>
+  );
+}
+
+const CLEAR = fade(ink, 0);
+
+function Sweep({
+  g,
+  left,
+  color,
+  width,
+}: {
+  g: Geometry;
+  left: SharedValue<number>;
+  color: SharedValue<string>;
+  width: SharedValue<number>;
+}) {
+  const radius = g.radius - 26 * g.u;
+  const shown = useDerivedValue(() => (left.value > 0 ? 1 : 0));
+  const colors = useDerivedValue(() => [color.value, color.value, CLEAR, CLEAR]);
+  const positions = useDerivedValue(() => [0, left.value, left.value, 1]);
+  const cap = useDerivedValue(() => width.value / 2);
+  const x = useDerivedValue(() => radius * Math.cos(left.value * 2 * Math.PI));
+  const y = useDerivedValue(() => radius * Math.sin(left.value * 2 * Math.PI));
+  return (
+    <Group
+      transform={[{ translateX: g.cx }, { translateY: g.cy }, { rotate: -Math.PI / 2 }]}
+      opacity={shown}
+    >
+      <Circle cx={0} cy={0} r={radius} style="stroke" strokeWidth={width}>
+        <SweepGradient c={vec(0, 0)} colors={colors} positions={positions} />
+      </Circle>
+      <Circle cx={radius} cy={0} r={cap} color={color} />
+      <Circle cx={x} cy={y} r={cap} color={color} />
     </Group>
   );
 }
@@ -196,23 +234,19 @@ const MOTES = Array.from({ length: 26 }, (_, index) => ({
   phase: index * 1.7,
 }));
 
+const MOTE_SPRITES = MOTES.map(() => rect(0, 0, MOTE, MOTE));
+const SMOOTH = { filter: FilterMode.Linear, mipmap: MipmapMode.Linear };
+
 export function Sky({ width, height }: { width: number; height: number }) {
-  const sparks = usePathValue((path) => {
+  const motes = useRSXformBuffer(MOTES.length, (form, index) => {
     "worklet";
-    const time = clock.value;
+    const mote = MOTES[index];
+    const time = drift.value;
     const span = height + 40;
-    for (const mote of MOTES) {
-      const y = height + 20 - ((mote.y * span + time * mote.speed) % span);
-      const x = mote.x * width + Math.sin(time * 0.5 + mote.phase) * 14;
-      const size = mote.size * (0.55 + 0.45 * Math.sin(time * 1.6 + mote.phase));
-      path
-        .moveTo(x, y - size)
-        .quadTo(x, y, x + size, y)
-        .quadTo(x, y, x, y + size)
-        .quadTo(x, y, x - size, y)
-        .quadTo(x, y, x, y - size)
-        .close();
-    }
+    const x = mote.x * width + Math.sin(time * 0.5 + mote.phase) * 14;
+    const y = height + 20 - ((mote.y * span + time * mote.speed) % span);
+    const size = mote.size * (0.55 + 0.45 * Math.sin(time * 1.6 + mote.phase));
+    form.set((size * 2) / MOTE, 0, x - size, y - size);
   });
   return (
     <>
@@ -240,7 +274,13 @@ export function Sky({ width, height }: { width: number; height: number }) {
           positions={[0, 0.42, 1]}
         />
       </Circle>
-      <Path path={sparks} color={colors.lilac} opacity={0.6} />
+      <Atlas
+        image={textures.mote}
+        sprites={MOTE_SPRITES}
+        transforms={motes}
+        sampling={SMOOTH}
+        opacity={0.6}
+      />
     </>
   );
 }
@@ -255,27 +295,28 @@ export const Backdrop = memo(function Backdrop({
   chairs: string;
 }) {
   const tints = useMemo(() => chairColors(chairs), [chairs]);
-  const mark = useMemo(() => star(4, g.radius * 0.5, g.radius * 0.13), [g.radius]);
-  const timerPath = useMemo(() => {
-    const radius = g.radius - 26 * g.u;
-    return `M${g.cx} ${g.cy - radius}A${radius} ${radius} 0 1 1 ${g.cx - 0.01} ${g.cy - radius}`;
-  }, [g]);
-
+  const mark = g.radius * 0.5;
   const markSpin = useDerivedValue(() => [
     { translateX: g.cx },
     { translateY: g.cy },
-    { rotate: Math.sin(clock.value * 0.4) * 0.2 },
-    { scale: 1 + 0.04 * Math.sin(clock.value * 1.3) },
+    { rotate: Math.sin(drift.value * 0.4) * 0.2 },
+    { scale: 1 + 0.04 * Math.sin(drift.value * 1.3) },
   ]);
+  const timer = useSharedValue(0);
+  useAnimatedReaction(
+    () => slow.value,
+    () => timer.set(fx.timer.get()),
+  );
   const timerColor = useDerivedValue(() =>
     fx.urgent.value ? colors.warn : (tints[fx.timerSeat.value] ?? PAUSE),
   );
   const timerWidth = useDerivedValue(
-    () => (11 + 5 * fx.urgent.value * Math.abs(Math.sin(clock.value * 7))) * g.u,
+    () => (11 + 5 * fx.urgent.value * Math.abs(Math.sin(drift.value * 7))) * g.u,
   );
+  const rim = useSharedValue(ink);
   const timerRim = useDerivedValue(() => timerWidth.value + 7 * g.u);
-  const timerTrack = useDerivedValue(() => (fx.timer.value > 0 ? 0.6 : 0));
-  const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(clock.value * 1.1) + 0.3 * fx.hot.value);
+  const timerTrack = useDerivedValue(() => (timer.value > 0 ? 0.6 : 0));
+  const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(drift.value * 1.1) + 0.3 * fx.hot.value);
   const hot = useDerivedValue(() => 0.16 * fx.hot.value);
   const centre = vec(g.cx, g.cy);
   const floor = useMemo(() => {
@@ -286,7 +327,7 @@ export const Backdrop = memo(function Backdrop({
   }, [g]);
 
   return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Canvas opaque style={StyleSheet.absoluteFill} pointerEvents="none">
       <Sky width={g.width} height={g.height} />
       <Rect x={0} y={g.floor - 262 * g.u} width={g.width} height={g.height}>
         <LinearGradient
@@ -331,7 +372,15 @@ export const Backdrop = memo(function Backdrop({
         />
       </Group>
       <Group transform={markSpin}>
-        <Path path={mark} color={fade(colors.white, 0.07)} />
+        <Image
+          image={textures.mark}
+          x={-mark}
+          y={-mark}
+          width={mark * 2}
+          height={mark * 2}
+          sampling={SMOOTH}
+          opacity={0.07}
+        />
       </Group>
       <Circle c={centre} r={g.radius - 9 * g.u} color={colors.white} opacity={hot} />
       {g.seats.map((spot, seat) => (
@@ -342,7 +391,6 @@ export const Backdrop = memo(function Backdrop({
           seats={g.seats.length}
           color={tints[seat]}
           turn={fx.turn[seat]}
-          clock={clock}
         />
       ))}
       <Circle
@@ -353,27 +401,9 @@ export const Backdrop = memo(function Backdrop({
         color={ink}
         opacity={timerTrack}
       />
-      <Path
-        path={timerPath}
-        style="stroke"
-        strokeWidth={timerRim}
-        strokeCap="round"
-        color={ink}
-        start={0}
-        end={fx.timer}
-      />
-      <Path
-        path={timerPath}
-        style="stroke"
-        strokeWidth={timerWidth}
-        strokeCap="round"
-        color={timerColor}
-        start={0}
-        end={fx.timer}
-      />
-      {g.seats.map((_, seat) => (
-        <Win key={seat} g={g} color={tints[seat]} progress={fx.win[seat]} />
-      ))}
+      <Sweep g={g} left={timer} color={rim} width={timerRim} />
+      <Sweep g={g} left={timer} color={timerColor} width={timerWidth} />
+      <Win g={g} tints={tints} win={fx.win} />
       {g.seats.map((_, seat) => (
         <Trail key={seat} slot={fx.trail[seat]} color={tints[seat]} width={g.trickW * 0.42} />
       ))}
@@ -432,11 +462,16 @@ function Shards({ slot }: { slot: Fx["shards"][number] }) {
 }
 
 export const Sparks = memo(function Sparks({ fx }: { fx: Fx }) {
+  const { shards } = fx;
+  const flying = useDerivedValue(() => (shards.some((slot) => slot.p.value < 1) ? 1 : 0));
+  const show = useAnimatedStyle(() => ({ opacity: flying.value }));
   return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      {fx.shards.map((slot, index) => (
-        <Shards key={index} slot={slot} />
-      ))}
-    </Canvas>
+    <Animated.View style={[StyleSheet.absoluteFill, show]} pointerEvents="none">
+      <Canvas style={StyleSheet.absoluteFill}>
+        {shards.map((slot, index) => (
+          <Shards key={index} slot={slot} />
+        ))}
+      </Canvas>
+    </Animated.View>
   );
 });

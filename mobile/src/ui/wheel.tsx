@@ -8,6 +8,7 @@ import Animated, {
   runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDecay,
   withTiming,
@@ -24,29 +25,29 @@ const HIDE = 70;
 
 function Spoke({
   index,
-  turn,
+  spin,
   open,
   card,
   radius,
 }: {
   index: number;
-  turn: SharedValue<number>;
+  spin: SharedValue<number>;
   open: SharedValue<number>;
   card: number;
   radius: number;
 }) {
-  const place = useAnimatedStyle(() => {
-    const raw = index * STEP + turn.value + ambient.value * DRIFT;
-    const angle = (((raw % 360) + 540) % 360) - 180;
-    return {
-      opacity: Math.abs(angle) < HIDE ? 1 : 0,
-      zIndex: Math.round((angle + 180) / STEP),
-      transform: [
-        { rotate: `${angle * open.value}deg` },
-        { translateY: -radius * (0.55 + 0.45 * open.value) },
-      ],
-    };
-  });
+  const lap = useDerivedValue(() => Math.floor((index * STEP + spin.value + 180) / 360));
+  const shown = useDerivedValue(() =>
+    Math.abs(index * STEP + spin.value - lap.value * 360) < HIDE ? 1 : 0,
+  );
+  const place = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    zIndex: index - lap.value * wheelFaces.length,
+    transform: [
+      { rotate: `${(index * STEP - lap.value * 360) * open.value}deg` },
+      { translateY: -radius * (0.55 + 0.45 * open.value) },
+    ],
+  }));
   return (
     <Animated.View style={[box.abs, { left: -card / 2, top: -card * 0.8 }, place]}>
       <CardFace face={wheelFaces[index]} width={card} />
@@ -71,6 +72,10 @@ export const Wheel = memo(function Wheel({
 }) {
   const turn = useSharedValue(0);
   const open = useSharedValue(intro && !isCalm() ? 0 : 1);
+  const spin = useDerivedValue(() => turn.value + ambient.value * DRIFT);
+  const hub = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${spin.value * open.value}deg` }],
+  }));
   useEffect(() => {
     open.set(withTiming(1, { duration: 900, easing: Easing.out(Easing.back(0.6)) }));
   }, [open]);
@@ -95,11 +100,11 @@ export const Wheel = memo(function Wheel({
   return (
     <GestureDetector gesture={pan}>
       <View style={StyleSheet.absoluteFill}>
-        <View style={[styles.hub, { bottom: -sink }]} pointerEvents="none">
+        <Animated.View style={[styles.hub, { bottom: -sink }, hub]} pointerEvents="none">
           {wheelFaces.map((_, index) => (
-            <Spoke key={index} index={index} turn={turn} open={open} card={card} radius={radius} />
+            <Spoke key={index} index={index} spin={spin} open={open} card={card} radius={radius} />
           ))}
-        </View>
+        </Animated.View>
       </View>
     </GestureDetector>
   );

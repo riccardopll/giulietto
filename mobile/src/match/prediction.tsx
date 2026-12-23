@@ -52,7 +52,6 @@ type Shared = {
   denied: SharedValue<number>;
   launch: SharedValue<number>;
   picked: SharedValue<number>;
-  born: SharedValue<number>;
 };
 
 function Numeral({
@@ -74,7 +73,7 @@ function Numeral({
   target: { x: number; y: number };
   shared: Shared;
 }) {
-  const { pos, appear, jolt, denied, launch, picked, born } = shared;
+  const { pos, appear, jolt, denied, launch, picked } = shared;
   const text = String(value);
   const origin = useMemo(() => {
     const bounds = font.measureText(text);
@@ -88,8 +87,6 @@ function Numeral({
     const chosen = picked.value === value ? launch.value : 0;
     const others = picked.value >= 0 && picked.value !== value ? launch.value : 0;
     const shake = denied.value < 0 ? near * jolt.value : 0;
-    const idle = blocked || picked.value >= 0 || born.value < 0;
-    const press = idle ? 0 : near * nudge(ambient.value - born.value);
     const x =
       centre.x + Math.sign(offset) * zoom * interpolate(far, [0, 1, 2], [0, STEP, STEP + 62]);
     const scale =
@@ -97,8 +94,7 @@ function Numeral({
       zoom *
       appear.value *
       (1 - others) *
-      (1 - 0.86 * chosen) *
-      (1 - 0.07 * press);
+      (1 - 0.86 * chosen);
     return [
       { translateX: x + shake * 16 + chosen * (target.x - x) },
       { translateY: centre.y + chosen * chosen * (target.y - centre.y) },
@@ -258,9 +254,15 @@ export const Prediction = memo(function Prediction({
   const picked = useSharedValue(-1);
   const start = useSharedValue(0);
   const born = useSharedValue(-1);
+  const beat = useDerivedValue(() => {
+    const at = Math.max(0, Math.min(count, Math.round(pos.value)));
+    const idle = !legal.includes(at) || picked.value >= 0 || born.value < 0;
+    return idle ? 0 : 0.07 * nudge(ambient.value - born.value);
+  });
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: 1 - beat.value }] }));
   const shared = useMemo(
-    () => ({ pos, appear, jolt, denied, launch, picked, born }),
-    [pos, appear, jolt, denied, launch, picked, born],
+    () => ({ pos, appear, jolt, denied, launch, picked }),
+    [pos, appear, jolt, denied, launch, picked],
   );
   const blind = count === 1;
   const zoom = blind ? 0.6 : 1;
@@ -385,14 +387,9 @@ export const Prediction = memo(function Prediction({
     return Gesture.Race(pan, tap);
   }, [count, legal, step, keys, centre, reachX, reachY, pos, start, deny, confirm]);
 
-  const hint = useAnimatedStyle(() => {
-    const at = Math.max(0, Math.min(count, Math.round(pos.value)));
-    const idle = !legal.includes(at) || picked.value >= 0 || born.value < 0;
-    const press = idle ? 0 : nudge(ambient.value - born.value);
-    return {
-      transform: [{ scale: appear.value * (1 - Math.max(0, launch.value)) * (1 - 0.07 * press) }],
-    };
-  });
+  const hint = useAnimatedStyle(() => ({
+    transform: [{ scale: appear.value * (1 - Math.max(0, launch.value)) * (1 - beat.value) }],
+  }));
 
   if (!font || !small) return null;
   const numbers = Array.from({ length: count + 1 }, (_, value) => value);
@@ -401,20 +398,26 @@ export const Prediction = memo(function Prediction({
     <>
       <GestureDetector gesture={gesture}>
         <View style={[styles.stage, { top, height: g.radius * 2 }]}>
+          <Animated.View
+            style={[StyleSheet.absoluteFill, { transformOrigin: [centre.x, centre.y, 0] }, press]}
+          >
+            <Canvas style={StyleSheet.absoluteFill}>
+              {numbers.map((value) => (
+                <Numeral
+                  key={value}
+                  value={value}
+                  font={font}
+                  color={color}
+                  blocked={!legal.includes(value)}
+                  centre={centre}
+                  zoom={zoom}
+                  target={target}
+                  shared={shared}
+                />
+              ))}
+            </Canvas>
+          </Animated.View>
           <Canvas style={StyleSheet.absoluteFill}>
-            {numbers.map((value) => (
-              <Numeral
-                key={value}
-                value={value}
-                font={font}
-                color={color}
-                blocked={!legal.includes(value)}
-                centre={centre}
-                zoom={zoom}
-                target={target}
-                shared={shared}
-              />
-            ))}
             {numbers.map((value) => (
               <Key
                 key={value}

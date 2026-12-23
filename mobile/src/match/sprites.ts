@@ -39,11 +39,15 @@ function path(svg: string) {
   return Skia.Path.MakeFromSVGString(svg)!;
 }
 
-function sprite(width: number, height: number, draw: (canvas: SkCanvas) => void) {
+function image(width: number, height: number, draw: (canvas: SkCanvas) => void) {
   const surface = Skia.Surface.Make(width, height)!;
   draw(surface.getCanvas());
   surface.flush();
-  return `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`;
+  return surface.makeImageSnapshot();
+}
+
+function sprite(width: number, height: number, draw: (canvas: SkCanvas) => void) {
+  return `data:image/png;base64,${image(width, height, draw).encodeToBase64()}`;
 }
 
 function chunky(canvas: SkCanvas, shape: SkPath, color: string, outline = 13, drop = 7) {
@@ -348,6 +352,20 @@ function shade() {
 function spark(color: string) {
   return icon((canvas) => chunky(canvas, path(SPARK), color, 11, 5));
 }
+
+export const MOTE = 64;
+
+export const textures = {
+  mote: image(MOTE, MOTE, (canvas) => {
+    canvas.scale(MOTE / 2, MOTE / 2);
+    canvas.translate(1, 1);
+    canvas.drawPath(path("M0 -1Q0 0 1 0Q0 0 0 1Q0 0 -1 0Q0 0 0 -1Z"), fill(colors.lilac));
+  }),
+  mark: image(540, 540, (canvas) => {
+    canvas.translate(270, 270);
+    canvas.drawPath(path(star(4, 270, 70)), fill(colors.white));
+  }),
+};
 
 export const glyphs = {
   cards: cards(),

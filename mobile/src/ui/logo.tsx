@@ -9,9 +9,16 @@ import {
   type SkPath,
 } from "@shopify/react-native-skia";
 import { memo, useEffect } from "react";
-import { View } from "react-native";
-import { useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { ambient, clock, isCalm } from "../clock";
+import { StyleSheet, View } from "react-native";
+import {
+  Easing,
+  useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import { ambient, isCalm } from "../clock";
 import { t } from "../strings";
 import { colors, ink, seatColors } from "../theme";
 
@@ -46,6 +53,7 @@ const HEIGHT = 178;
 const BASE = 108;
 const DOT = { x: 34, y: -73 };
 const LETTER_GAP = 0.045;
+const INTRO = 0.34 + WORD.length * LETTER_GAP;
 
 type Letter = { path: SkPath; x: number; middle: number; lean: number; drop: number };
 
@@ -69,10 +77,10 @@ function pop(time: number) {
   return 1 + 2.3 * at * at * at + 1.3 * at * at;
 }
 
-function useLetter(index: number, born: SharedValue<number>) {
+function useLetter(index: number, age: SharedValue<number>) {
   const { x, middle, lean, drop } = LETTERS[index];
   return useDerivedValue(() => {
-    const grow = pop(clock.value - born.value - index * LETTER_GAP);
+    const grow = pop(age.value - index * LETTER_GAP);
     return [
       { translateX: x },
       { translateY: drop },
@@ -83,8 +91,8 @@ function useLetter(index: number, born: SharedValue<number>) {
   });
 }
 
-function Under({ index, born }: { index: number; born: SharedValue<number> }) {
-  const transform = useLetter(index, born);
+function Under({ index, age }: { index: number; age: SharedValue<number> }) {
+  const transform = useLetter(index, age);
   const { path } = LETTERS[index];
   const dot = index === NONE || index === LOVE;
   return (
@@ -100,8 +108,8 @@ function Under({ index, born }: { index: number; born: SharedValue<number> }) {
   );
 }
 
-function Side({ index, born }: { index: number; born: SharedValue<number> }) {
-  const transform = useLetter(index, born);
+function Side({ index, age }: { index: number; age: SharedValue<number> }) {
+  const transform = useLetter(index, age);
   return (
     <Group transform={transform}>
       {[8, 6, 4, 2].map((y) => (
@@ -117,14 +125,15 @@ function Side({ index, born }: { index: number; born: SharedValue<number> }) {
 }
 
 function None() {
-  const shake = useDerivedValue(() => {
+  const lean = useDerivedValue(() => {
     const at = Math.min(1, (ambient.value % 5) / 0.8);
-    return [
-      { translateX: DOT.x },
-      { translateY: DOT.y },
-      { rotate: Math.sin(at * Math.PI * 6) * (1 - at) * 0.45 },
-    ];
+    return Math.sin(at * Math.PI * 6) * (1 - at) * 0.45;
   });
+  const shake = useDerivedValue(() => [
+    { translateX: DOT.x },
+    { translateY: DOT.y },
+    { rotate: lean.value },
+  ]);
   return (
     <Group transform={shake}>
       <Circle cx={0} cy={0} r={13.2} style="stroke" strokeWidth={6} color={seatColors[0]} />
@@ -134,16 +143,16 @@ function None() {
 }
 
 function Love() {
-  const beat = useDerivedValue(() => {
+  const thump = useDerivedValue(() => {
     const at = ambient.value % 1.6;
-    const thump = Math.max(0, 1 - Math.abs(at - 0.12) / 0.12, 0.7 - Math.abs(at - 0.42) / 0.16);
-    return [
-      { translateX: DOT.x },
-      { translateY: DOT.y + 1 },
-      { rotate: 0.12 },
-      { scale: 1 + 0.12 * thump },
-    ];
+    return Math.max(0, 1 - Math.abs(at - 0.12) / 0.12, 0.7 - Math.abs(at - 0.42) / 0.16);
   });
+  const beat = useDerivedValue(() => [
+    { translateX: DOT.x },
+    { translateY: DOT.y + 1 },
+    { rotate: 0.12 },
+    { scale: 1 + 0.12 * thump.value },
+  ]);
   return (
     <Group transform={beat}>
       <Path path={HEART} color={colors.heart} />
@@ -152,8 +161,8 @@ function Love() {
   );
 }
 
-function Face({ index, born }: { index: number; born: SharedValue<number> }) {
-  const transform = useLetter(index, born);
+function Face({ index, age }: { index: number; age: SharedValue<number> }) {
+  const transform = useLetter(index, age);
   return (
     <Group transform={transform}>
       <Path path={LETTERS[index].path}>
@@ -164,31 +173,41 @@ function Face({ index, born }: { index: number; born: SharedValue<number> }) {
           positions={[0, 0.45, 1]}
         />
       </Path>
-      {index === NONE && <None />}
-      {index === LOVE && <Love />}
     </Group>
   );
 }
 
+function Dot({ index, age }: { index: number; age: SharedValue<number> }) {
+  const transform = useLetter(index, age);
+  return <Group transform={transform}>{index === NONE ? <None /> : <Love />}</Group>;
+}
+
 export const Logo = memo(function Logo({ width, intro }: { width: number; intro: boolean }) {
   const scale = width / WIDTH;
-  const born = useSharedValue(intro ? Infinity : -10);
+  const age = useSharedValue(intro ? 0 : INTRO);
   useEffect(() => {
-    if (intro) born.set(isCalm() ? -10 : clock.get() + 0.25);
-  }, [born, intro]);
+    const land = { duration: INTRO * 1000, easing: Easing.linear };
+    age.set(isCalm() ? INTRO : withDelay(250, withTiming(INTRO, land)));
+  }, [age]);
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={t.name}>
       <Canvas style={{ width, height: HEIGHT * scale }} pointerEvents="none">
         <Group transform={[{ scale }]}>
           {LETTERS.map((_, index) => (
-            <Under key={index} index={index} born={born} />
+            <Under key={index} index={index} age={age} />
           ))}
           {LETTERS.map((_, index) => (
-            <Side key={index} index={index} born={born} />
+            <Side key={index} index={index} age={age} />
           ))}
           {LETTERS.map((_, index) => (
-            <Face key={index} index={index} born={born} />
+            <Face key={index} index={index} age={age} />
           ))}
+        </Group>
+      </Canvas>
+      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Group transform={[{ scale }]}>
+          <Dot index={NONE} age={age} />
+          <Dot index={LOVE} age={age} />
         </Group>
       </Canvas>
     </View>

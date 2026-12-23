@@ -1,10 +1,11 @@
-import { Canvas, Path, RadialGradient, Rect, usePathValue, vec } from "@shopify/react-native-skia";
-import { memo, useEffect, useMemo } from "react";
+import { Canvas, RadialGradient, Rect, vec } from "@shopify/react-native-skia";
+import { memo, useEffect } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -34,30 +35,31 @@ const FLAKES = Array.from({ length: 44 }, (_, index) => ({
   tint: index % 4,
 }));
 
-function Confetti({ g, fx, tint }: { g: Geometry; fx: Fx; tint: number }) {
+function Flake({ g, fx, flake }: { g: Geometry; fx: Fx; flake: (typeof FLAKES)[number] }) {
   const { clock } = fx;
   const { width, height } = g;
-  const flakes = useMemo(() => FLAKES.filter((flake) => flake.tint === tint), [tint]);
-  const path = usePathValue((shape) => {
-    "worklet";
+  const move = useDerivedValue(() => {
     const time = clock.value;
     const span = height + 60;
-    for (const flake of flakes) {
-      const y = ((flake.y * span + time * flake.speed) % span) - 30;
-      const x = flake.x * width + Math.sin(time * 1.4 + flake.y * 9) * flake.sway;
-      const angle = time * flake.spin + flake.x * 6;
-      const wide = flake.size * Math.cos(angle);
-      const tall = flake.size * 0.55;
-      const lean = Math.sin(angle) * 3;
-      shape
-        .moveTo(x - wide, y - tall + lean)
-        .lineTo(x + wide, y - tall - lean)
-        .lineTo(x + wide, y + tall - lean)
-        .lineTo(x - wide, y + tall + lean)
-        .close();
-    }
+    const angle = time * flake.spin + flake.x * 6;
+    return [
+      { translateX: flake.x * width + Math.sin(time * 1.4 + flake.y * 9) * flake.sway },
+      { translateY: ((flake.y * span + time * flake.speed) % span) - 30 },
+      { scaleX: Math.cos(angle) },
+      { skewY: Math.atan((-3 * Math.sin(angle)) / flake.size) },
+    ];
   });
-  return <Path path={path} color={seatColors[tint]} />;
+  const tall = flake.size * 0.55;
+  return (
+    <Rect
+      x={-flake.size}
+      y={-tall}
+      width={flake.size * 2}
+      height={tall * 2}
+      color={seatColors[flake.tint]}
+      transform={move}
+    />
+  );
 }
 
 const LIFT = { duration: 260, easing: Easing.out(Easing.cubic) };
@@ -174,7 +176,7 @@ export const Finale = memo(function Finale({
           />
         </Rect>
         {champion.you &&
-          [0, 1, 2, 3].map((tint) => <Confetti key={tint} g={g} fx={fx} tint={tint} />)}
+          FLAKES.map((flake, index) => <Flake key={index} g={g} fx={fx} flake={flake} />)}
       </Canvas>
       <Animated.View
         style={[box.abs, styles.stage, { top: g.top, height: buttons - 16 * u - g.top }, raised]}

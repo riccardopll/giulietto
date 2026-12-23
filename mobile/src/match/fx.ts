@@ -26,7 +26,7 @@ export function createFx() {
     urgent: makeMutable(0),
     turn: each(SEATS, () => makeMutable(0)),
     bump: each(SEATS, () => makeMutable(0)),
-    win: each(SEATS, () => makeMutable(1)),
+    win: { seat: makeMutable(0), p: makeMutable(1) },
     burst: each(SEATS, () => ({ x: makeMutable(0), y: makeMutable(0), p: makeMutable(1) })),
     trail: each(SEATS, () => ({
       hx: makeMutable(0),
@@ -79,8 +79,9 @@ export function createFx() {
     },
     crown(seat: number) {
       if (isCalm()) return;
-      values.win[seat].set(0);
-      values.win[seat].set(withTiming(1, { duration: CROWN_MS, easing: Easing.linear }));
+      values.win.seat.set(seat);
+      values.win.p.set(0);
+      values.win.p.set(withTiming(1, { duration: CROWN_MS, easing: Easing.linear }));
     },
     shatter(x: number, y: number, size = 1) {
       if (isCalm()) return;

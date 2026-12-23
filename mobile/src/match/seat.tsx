@@ -5,6 +5,7 @@ import Animated, {
   Easing,
   FadeOut,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -481,14 +482,11 @@ export const Seat = memo(function Seat({
 
   const rattle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * 7 }] }));
 
-  const burst = useAnimatedStyle(() => {
-    const size = glow.value;
-    const live = size > 0.01;
-    return {
-      opacity: live ? 1 : 0,
-      transform: [{ rotate: `${live ? clock.value * 0.8 : 0}rad` }, { scale: live ? size : 0.01 }],
-    };
-  });
+  const spin = useDerivedValue(() => (glow.value > 0.01 ? clock.value * 0.8 : 0));
+  const burst = useAnimatedStyle(() => ({
+    opacity: glow.value > 0.01 ? 1 : 0,
+    transform: [{ rotate: `${spin.value}rad` }, { scale: Math.max(0.01, glow.value) }],
+  }));
   const away = offline && !out;
   const fade = useAnimatedStyle(() => ({
     opacity: (out ? 0.35 : away ? 0.45 : 1) * (1 - veil.value),

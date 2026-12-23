@@ -205,6 +205,16 @@ snapshot; animation moves cards to their targets.
 Continuous motion reads one clock that advances by frame deltas, and the table's
 children are memoised, so a re-render never restarts or stalls an animation.
 
+A canvas redraws completely whenever one of its values changes, and Skia draws a
+concave path on the CPU, in a mask as large as the path. So nothing that moves
+all the time is a large path: the motes and the star on the table are textures,
+each piece of confetti is its own rectangle, and the timer is a circle with a
+sweep gradient. Slow background motion reads `drift`, which advances about 30
+times a second. A value that rests must stay equal, so derive a number first and
+build the transform from it: a new array counts as a change every frame. A
+canvas that is usually empty sits in a view with no opacity until it is needed.
+Measure on a release build.
+
 The hand is one flat row inside the safe area. Hand cards are one size for
 every hand; a full hand overlaps, and the player drags a card out to see it.
 A hand card drags at any time and draws over everything on the table; a drop
