@@ -17,7 +17,7 @@ export function LeaveSheet({
   const forfeits =
     game.phase !== "lobby" &&
     game.phase !== "finished" &&
-    game.players.some((player) => player.id === game.you && !player.forfeited);
+    game.players.some((player) => player.id === game.you && player.lives > 0);
   return (
     <Sheet
       m={m}

@@ -113,7 +113,7 @@ export default function App({ preview }: { preview?: PreviewSession }) {
           title={t.table.leaveTitle}
           description={
             !waiting &&
-            game?.players.some((player) => player.id === game.you && !player.forfeited) &&
+            game?.players.some((player) => player.id === game.you && player.lives > 0) &&
             phase !== "finished"
               ? t.table.leaveForfeit
               : undefined
