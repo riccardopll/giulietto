@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { createDemo, type DemoOptions } from "../demo";
 import { DevTools } from "../devtools";
+
+export { DevButton } from "../devtools";
 import { createSceneQueue, type Scene } from "../match/scene";
 import { Table } from "../match/table";
 import { useBack } from "../ui/back";

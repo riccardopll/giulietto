@@ -3,7 +3,7 @@ import Animated from "react-native-reanimated";
 import { glyphs } from "../match/sprites";
 import { session } from "../session/store";
 import { t } from "../strings";
-import { colors, seatColors } from "../theme";
+import { seatColors } from "../theme";
 import { Button } from "../ui/button";
 import { pasteInvite, useCopiedLink } from "../ui/clipboard";
 import { Logo } from "../ui/logo";
@@ -15,7 +15,7 @@ import { Wheel } from "../ui/wheel";
 
 const HERO = 521;
 
-export function Home({ m, intro, onDemo }: { m: Metrics; intro: boolean; onDemo?: () => void }) {
+export function Home({ m, intro }: { m: Metrics; intro: boolean }) {
   const foot = barSpace(m) + RISE + 30 * m.s;
   const actions = 180 * m.s;
   const hero = m.height - m.top - foot - actions;
@@ -71,11 +71,6 @@ export function Home({ m, intro, onDemo }: { m: Metrics; intro: boolean; onDemo?
           />
         </Animated.View>
       </View>
-      {onDemo && (
-        <View style={[styles.dev, { top: m.top, right: m.left }]}>
-          <Button label="Dev" color={colors.lilac} height={40 * m.s} onPress={onDemo} />
-        </View>
-      )}
     </View>
   );
 }
@@ -86,5 +81,4 @@ const styles = StyleSheet.create({
   logo: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   actions: { position: "absolute" },
   copied: { position: "absolute", alignSelf: "center" },
-  dev: { position: "absolute" },
 });

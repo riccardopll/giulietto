@@ -34,8 +34,8 @@ import { afterPaint, fadeIn, fadeOut, pageIn } from "./ui/motion";
 import { PAGES, TabBar, type Page } from "./ui/tab-bar";
 import { Toaster } from "./ui/toaster";
 
-const Demo: typeof import("./screens/demo").Demo | null =
-  process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? require("./screens/demo").Demo : null;
+const dev: typeof import("./screens/demo") | null =
+  process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? require("./screens/demo") : null;
 
 const PAINT_MS = 50;
 const WAIT_MS = 400;
@@ -157,7 +157,10 @@ function Shell() {
                   style={styles.fill}
                 >
                   {page === "home" && (
-                    <Home m={m} intro={!came} onDemo={Demo ? () => setDemo(true) : undefined} />
+                    <>
+                      <Home m={m} intro={!came} />
+                      {dev && <dev.DevButton onPress={() => setDemo(true)} />}
+                    </>
                   )}
                   {page === "leaderboard" && <Leaderboard m={m} />}
                   {page === "profile" && <Profile m={m} onSettings={() => go("settings")} />}
@@ -172,7 +175,7 @@ function Shell() {
             {kind === "match" && stage.game && (
               <Match m={m} code={stage.game.code} onReady={onReady} />
             )}
-            {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} onReady={onReady} />}
+            {kind === "demo" && dev && <dev.Demo onExit={() => setDemo(false)} onReady={onReady} />}
           </View>
         </LayoutAnimationConfig>
       </View>

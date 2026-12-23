@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_STARTING_LIVES } from "../../src/shared/game";
 import { DEFAULT_PLAYERS, type DemoOptions } from "./demo";
 import { popIn, popOut } from "./match/pop";
+import { useStable } from "./match/stable";
 import { colors, font, ink, seatColors } from "./theme";
 
 const SNAP = { duration: 420, dampingRatio: 0.7 };
@@ -174,29 +175,50 @@ function Fps({ u, style }: { u: number; style: ViewStyle }) {
   );
 }
 
-export function DevTools({
-  options,
-  onChange,
-}: {
-  options: DemoOptions;
-  onChange: (options: DemoOptions) => void;
-}) {
+type Dock = { right: boolean; y: number };
+let resting: Dock | null = null;
+
+function useFrame() {
   const { width, height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const u = Math.min(width / 402, height / 874);
   const size = 46 * u;
+  return {
+    width,
+    height,
+    top,
+    u,
+    size,
+    low: top + size / 2 + 4 * u,
+    high: height - bottom - size / 2 - 4 * u,
+  };
+}
+
+export function DevButton({
+  open = false,
+  onPress,
+  onGrab,
+  onDock,
+}: {
+  open?: boolean;
+  onPress: () => void;
+  onGrab?: () => void;
+  onDock?: (dock: Dock) => void;
+}) {
+  const { width, u, size, low, high } = useFrame();
   const edge = 8 * u + size / 2;
-  const low = top + size / 2 + 4 * u;
-  const high = height - bottom - size / 2 - 4 * u;
-  const [open, setOpen] = useState(false);
-  const [fps, setFps] = useState(false);
-  const [dock, setDock] = useState({ right: true, y: low });
-  const x = useSharedValue(width - edge);
-  const y = useSharedValue(low);
+  const [start] = useState<Dock>(() => resting ?? { right: true, y: low });
+  const tapped = useStable(onPress);
+  const grabbed = useStable(() => onGrab?.());
+  const docked = useStable((dock: Dock) => {
+    resting = dock;
+    onDock?.(dock);
+  });
+  const x = useSharedValue(start.right ? width - edge : edge);
+  const y = useSharedValue(start.y);
   const fromX = useSharedValue(0);
   const fromY = useSharedValue(0);
   const held = useSharedValue(0);
-  const toggle = useCallback(() => setOpen((before) => !before), []);
 
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
@@ -205,7 +227,7 @@ export function DevTools({
         fromX.set(x.get());
         fromY.set(y.get());
         held.set(withTiming(1, { duration: 120 }));
-        runOnJS(setOpen)(false);
+        runOnJS(grabbed)();
       })
       .onUpdate((event) => {
         x.set(fromX.get() + event.translationX);
@@ -217,18 +239,53 @@ export function DevTools({
         x.set(withSpring(right ? width - edge : edge, SNAP));
         y.set(withSpring(rest, SNAP));
         held.set(withTiming(0, { duration: 160 }));
-        runOnJS(setDock)({ right, y: rest });
+        runOnJS(docked)({ right, y: rest });
       });
     const tap = Gesture.Tap().onEnd(() => {
-      runOnJS(toggle)();
+      runOnJS(tapped)();
     });
     return Gesture.Race(pan, tap);
-  }, [width, edge, low, high, x, y, fromX, fromY, held, toggle]);
+  }, [width, edge, low, high, x, y, fromX, fromY, held, tapped, grabbed, docked]);
 
   const place = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: 1 + 0.12 * held.value }],
   }));
 
+  return (
+    <GestureDetector gesture={gesture}>
+      <Animated.View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel="Dev tools"
+        style={[styles.abs, { left: -size / 2, top: -size / 2, width: size, height: size }, place]}
+      >
+        <View style={[styles.shade, { top: 5 * u, borderRadius: size / 2 }]} />
+        <View
+          style={[
+            styles.face,
+            { borderRadius: size / 2, backgroundColor: open ? seatColors[0] : colors.white },
+          ]}
+        >
+          <Text style={[styles.text, { fontSize: 15 * u }]} allowFontScaling={false}>
+            DEV
+          </Text>
+        </View>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+export function DevTools({
+  options,
+  onChange,
+}: {
+  options: DemoOptions;
+  onChange: (options: DemoOptions) => void;
+}) {
+  const { width, height, top, u, size, low } = useFrame();
+  const [open, setOpen] = useState(false);
+  const [fps, setFps] = useState(false);
+  const [dock, setDock] = useState<Dock>(() => resting ?? { right: true, y: low });
   const sheet = Math.min(332 * u, width - 16 * u);
   const reach = size / 2 + 12 * u;
   const side = dock.right ? { right: 8 * u } : { left: 8 * u };
@@ -291,30 +348,12 @@ export function DevTools({
           </View>
         </Animated.View>
       )}
-      <GestureDetector gesture={gesture}>
-        <Animated.View
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel="Dev tools"
-          style={[
-            styles.abs,
-            { left: -size / 2, top: -size / 2, width: size, height: size },
-            place,
-          ]}
-        >
-          <View style={[styles.shade, { top: 5 * u, borderRadius: size / 2 }]} />
-          <View
-            style={[
-              styles.face,
-              { borderRadius: size / 2, backgroundColor: open ? seatColors[0] : colors.white },
-            ]}
-          >
-            <Text style={[styles.text, { fontSize: 15 * u }]} allowFontScaling={false}>
-              DEV
-            </Text>
-          </View>
-        </Animated.View>
-      </GestureDetector>
+      <DevButton
+        open={open}
+        onPress={() => setOpen(!open)}
+        onGrab={() => setOpen(false)}
+        onDock={setDock}
+      />
     </>
   );
 }
