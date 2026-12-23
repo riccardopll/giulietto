@@ -1,9 +1,10 @@
 import * as Clipboard from "expo-clipboard";
 import { requireOptionalNativeModule } from "expo";
 import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Share } from "react-native";
 import { INVITE_URL } from "../config";
 import { inviteCode } from "../session/invite";
+import { t } from "../strings";
 
 const detector = requireOptionalNativeModule<{ hasLinkAsync(): Promise<boolean> }>("LinkDetector");
 let spent = false;
@@ -12,9 +13,9 @@ AppState.addEventListener("change", (state) => {
   if (state === "background") spent = false;
 });
 
-export function copyInvite(code: string) {
+export async function shareInvite(code: string) {
   spent = true;
-  return Clipboard.setStringAsync(`${INVITE_URL}${code}`);
+  await Share.share({ message: t.lobby.share(`${INVITE_URL}${code}`) }).catch(() => {});
 }
 
 export async function pasteInvite() {

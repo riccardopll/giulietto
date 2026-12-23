@@ -11,10 +11,10 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { standings } from "../../../src/client/standings";
 import { tableOrder } from "../../../src/client/table-order";
-import { findPlayer } from "../../../src/shared/game";
+import { findPlayer, SEATS } from "../../../src/shared/game";
 import { t } from "../strings";
 import { afterPaint } from "../ui/motion";
-import { colors, ink, seatColors } from "../theme";
+import { chairColors, colors, ink } from "../theme";
 import { portrait } from "../ui/badge";
 import { Panel } from "../ui/panel";
 import { Txt } from "../ui/text";
@@ -85,10 +85,14 @@ function Chunk({
   );
 }
 
+function chairsOf(game: Scene["game"], seats: string[]) {
+  const places = seats.map((id) => findPlayer(game, id)!.seat);
+  return places.map((seat) => (seat - places[0] + SEATS) % SEATS).join("");
+}
+
 export function Table({
   scene,
   connection = "",
-  busy = false,
   rematch = t.results.rematch,
   onBid,
   onPlay,
@@ -99,7 +103,6 @@ export function Table({
 }: {
   scene: Scene;
   connection?: string;
-  busy?: boolean;
   rematch?: string;
   onBid: (bid: number) => Outcome;
   onPlay: (card: number, mode?: "high" | "low") => Outcome;
@@ -119,12 +122,10 @@ export function Table({
     () => geometry(width, height, top, bottom, players, watcher),
     [width, height, top, bottom, players, watcher],
   );
-  const tints = useMemo(
-    () => Array.from({ length: players }, (_, seat) => seatColors[seat % seatColors.length]),
-    [players],
-  );
   const order = tableOrder(game);
   const seats = order.seats;
+  const chairs = chairsOf(game, seats);
+  const tints = chairColors(chairs);
   const [fx] = useState(createFx);
   const [furnished, setFurnished] = useState(false);
   useEffect(() => {
@@ -307,7 +308,7 @@ export function Table({
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.fill, shake]}>
-        <Backdrop g={g} fx={fx} tints={tints} />
+        <Backdrop g={g} fx={fx} chairs={chairs} />
         {seats.map((id, seat) => {
           const player = findPlayer(game, id)!;
           const result = scored ? game.results.find((entry) => entry.id === id) : undefined;
@@ -467,7 +468,6 @@ export function Table({
           champion={champion}
           mine={champion?.you === true}
           rows={rows}
-          busy={busy}
           rematch={rematch}
           onRematch={onRematch}
           onHome={onHome}

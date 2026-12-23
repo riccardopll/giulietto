@@ -12,7 +12,7 @@ import { LeaveSheet } from "./leave";
 const INVITE = "rematch-invite";
 
 export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady: () => void }) {
-  const { busy, connection } = useSession();
+  const { connection } = useSession();
   const [scene, setScene] = useState<Scene | null>(null);
   const [queue] = useState(() => createSceneQueue(setScene));
   const [leaving, setLeaving] = useState(false);
@@ -65,7 +65,6 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
       <Table
         scene={scene}
         connection={connection}
-        busy={busy}
         onReady={onReady}
         rematch={invite ? t.table.rematchJoin : t.results.rematch}
         onBid={(bid) => session.act({ action: "bid", bid })}
@@ -76,7 +75,7 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
           seated ? () => void (invite ? session.moveTo(invite.code) : session.rematch()) : undefined
         }
       />
-      {leaving && <LeaveSheet m={m} game={game} busy={busy} onClose={() => setLeaving(false)} />}
+      {leaving && <LeaveSheet m={m} game={game} onClose={() => setLeaving(false)} />}
     </>
   );
 }

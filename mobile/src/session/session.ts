@@ -8,6 +8,7 @@ export type SessionState = {
   game: GameView | null;
   at: number;
   busy: boolean;
+  travelling: boolean;
   connection: string;
 };
 
@@ -21,6 +22,7 @@ export type SessionDeps = {
   dismiss: (id: string) => void;
 };
 
+const TRIPS = ["create", "match", "join", "start", "leave"];
 const LIVE = ["", "connecting", "reconnecting"];
 
 export class Session {
@@ -31,10 +33,18 @@ export class Session {
   private link: object | null = null;
   private attempt: { payload: string; commandId: string } | null = null;
   private pending = 0;
+  private trips = 0;
   private leaving = false;
 
   constructor(private deps: SessionDeps) {
-    this.state = { name: deps.name, game: null, at: 0, busy: false, connection: "" };
+    this.state = {
+      name: deps.name,
+      game: null,
+      at: 0,
+      busy: false,
+      travelling: false,
+      connection: "",
+    };
   }
 
   subscribe = (listener: () => void) => {
@@ -62,6 +72,17 @@ export class Session {
   private release() {
     this.pending--;
     this.set({ busy: this.pending > 0 });
+  }
+
+  private async travel<T>(run: () => Promise<T>) {
+    this.trips++;
+    this.set({ travelling: true });
+    try {
+      return await run();
+    } finally {
+      this.trips--;
+      this.set({ travelling: this.trips > 0 });
+    }
   }
 
   private request(command: Parameters<typeof requestGame>[1]) {
@@ -153,8 +174,13 @@ export class Session {
   }
 
   async act(input: EntryCommand | TableCommand, code = "") {
+    if (this.pending && input.action !== "leave") return false;
+    const send = () => this.send(input, code);
+    return TRIPS.includes(input.action) ? this.travel(send) : send();
+  }
+
+  private async send(input: EntryCommand | TableCommand, code: string) {
     const leave = input.action === "leave";
-    if (this.pending && !leave) return false;
     this.hold();
     this.leaving = leave;
     this.deps.dismiss("game-error");
@@ -187,7 +213,10 @@ export class Session {
   }
 
   async moveTo(code: string) {
-    if (this.pending) return;
+    if (!this.pending) await this.travel(() => this.move(code));
+  }
+
+  private async move(code: string) {
     this.hold();
     this.deps.dismiss("game-error");
     try {
@@ -206,9 +235,12 @@ export class Session {
   }
 
   async rematch() {
-    if (!(await this.act({ action: "rematch" }))) return;
-    const code = this.state.game?.rematch?.code;
-    if (code) await this.moveTo(code);
+    if (this.pending) return;
+    await this.travel(async () => {
+      if (!(await this.act({ action: "rematch" }))) return;
+      const code = this.state.game?.rematch?.code;
+      if (code) await this.moveTo(code);
+    });
   }
 
   async renameSeat(name: string) {

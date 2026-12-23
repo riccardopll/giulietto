@@ -14,7 +14,7 @@ import { memo, useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 import { ambient as clock } from "../clock";
-import { colors, ink } from "../theme";
+import { chairColors, colors, ink } from "../theme";
 import { CROWN_MS, type Fx } from "./fx";
 import type { Geometry } from "./layout";
 
@@ -246,12 +246,13 @@ export function Sky({ width, height }: { width: number; height: number }) {
 export const Backdrop = memo(function Backdrop({
   g,
   fx,
-  tints,
+  chairs,
 }: {
   g: Geometry;
   fx: Fx;
-  tints: string[];
+  chairs: string;
 }) {
+  const tints = useMemo(() => chairColors(chairs), [chairs]);
   const mark = useMemo(() => star(4, g.radius * 0.5, g.radius * 0.13), [g.radius]);
   const timerPath = useMemo(() => {
     const radius = g.radius - 26 * g.u;

@@ -23,3 +23,5 @@ export const colors = {
 };
 
 export const seatColors = ["#ffe23a", "#ff6b5e", "#3bd9ff", "#3df0a6", "#ff9a2e", "#ff7de6"];
+export const chairColors = (chairs: string) =>
+  [...chairs].map((chair) => seatColors[Number(chair)]);

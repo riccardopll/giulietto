@@ -9,12 +9,10 @@ import { Sheet, SheetActions } from "../ui/sheet";
 export function LeaveSheet({
   m,
   game,
-  busy,
   onClose,
 }: {
   m: Metrics;
   game: GameView;
-  busy: boolean;
   onClose: () => void;
 }) {
   const forfeits =
@@ -43,9 +41,8 @@ export function LeaveSheet({
           color={colors.heart}
           height={54 * m.s}
           text={20 * m.s}
-          busy={busy}
           onPress={() => {
-            void session.act({ action: "leave" }).then(onClose);
+            void session.act({ action: "leave" }).then((left) => !left && onClose());
           }}
         />
       </SheetActions>

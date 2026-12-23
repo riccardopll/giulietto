@@ -315,6 +315,15 @@ function eye() {
   });
 }
 
+function dial() {
+  return icon((canvas) => {
+    canvas.drawCircle(50, 55, 46, fill(ink));
+    canvas.drawCircle(50, 48, 46, fill(ink));
+    canvas.drawCircle(50, 48, 34, fill(colors.paper));
+    canvas.drawPath(path("M50 28 V50 L63 58"), line(ink, 10));
+  });
+}
+
 function shade() {
   return sprite(300, 222, (canvas) => {
     canvas.scale(3, 3);
@@ -337,14 +346,13 @@ export const glyphs = {
   back: lines("M60 20 L30 50 L60 80", 17),
   exit: lines("M46 16 H20 V84 H46 M42 50 H86 M68 31 L87 50 L68 69", 13),
   plus: lines("M50 20 V80 M20 50 H80", 17),
+  minus: lines("M20 50 H80", 17),
   close: lines(CROSS, 17),
-  check: lines("M20 54 L42 74 L82 28", 17),
   share: lines("M50 60 V14 M31 32 L50 13 L69 32 M22 50 V84 H78 V50", 13),
   link: lines(
     "M44 56 C34 46 36 38 42 32 L54 20 C62 12 72 12 80 20 C88 28 88 38 80 46 L72 54 M56 44 C66 54 64 62 58 68 L46 80 C38 88 28 88 20 80 C12 72 12 62 20 54 L28 46",
     12,
   ),
-  copy: lines("M38 28 V18 H82 V62 H72 M18 38 H62 V82 H18 Z", 12),
   pencil: lines("M66 18 L82 34 L38 78 L16 84 L22 62 Z M56 28 L72 44", 11),
   lock: lines("M34 46 V34 C34 10 66 10 66 34 V46", 12, (canvas) =>
     canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(18, 44, 64, 44), 9, 9), fill(ink)),
@@ -366,6 +374,7 @@ export const sprites = {
   avatar: bust(),
   heart: heart(colors.heart, true),
   socket: heart(colors.socket, false),
+  dial: dial(),
   crown: crown(),
   suns: Object.fromEntries([...seatColors, colors.tile].map((color) => [color, sun(color)])),
   sunShade: sun(ink),

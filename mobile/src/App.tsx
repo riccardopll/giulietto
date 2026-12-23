@@ -1,4 +1,3 @@
-import { makeImageFromView, type SkImage } from "@shopify/react-native-skia";
 import { LilitaOne_400Regular, useFonts } from "@expo-google-fonts/lilita-one";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -6,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
-  Easing,
   LayoutAnimationConfig,
   ReducedMotionConfig,
   ReduceMotion,
@@ -30,7 +28,7 @@ import { colors } from "./theme";
 import { useBack } from "./ui/back";
 import { MenuBackdrop } from "./ui/backdrop";
 import { Spinner } from "./ui/button";
-import { Curtain, OPEN_MS, PAINT_MS } from "./ui/curtain";
+import { CLOSE, Curtain, OPEN } from "./ui/curtain";
 import { useMetrics } from "./ui/metrics";
 import { afterPaint, fadeIn, fadeOut, pageIn } from "./ui/motion";
 import { PAGES, TabBar, type Page } from "./ui/tab-bar";
@@ -39,8 +37,8 @@ import { Toaster } from "./ui/toaster";
 const Demo: typeof import("./screens/demo").Demo | null =
   process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? require("./screens/demo").Demo : null;
 
-const TOUCH_MS = 1500;
-const WAIT_MS = 500;
+const PAINT_MS = 50;
+const WAIT_MS = 400;
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 200 });
@@ -55,27 +53,25 @@ function world(game: GameView | null, starting: boolean, demo: boolean) {
 function Shell() {
   useLocale();
   const m = useMetrics();
-  const { game, busy, connection } = useSession();
+  const { game, busy, travelling, connection } = useSession();
   const [booting, setBooting] = useState(savedRoom !== "");
   const [demo, setDemo] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [came, setCame] = useState<Page | null>(null);
   const target = world(game, booting, demo);
   const [stage, setStage] = useState({ key: target, game });
-  const [shot, setShot] = useState<SkImage | null>(null);
-  const [from, setFrom] = useState<{ x: number; y: number } | null>(null);
-  const holder = useRef<never>(null);
-  const touch = useRef({ x: 0, y: 0, at: 0 });
-  const open = useSharedValue(0);
+  const [covered, setCovered] = useState(booting);
+  const [ready, setReady] = useState("");
+  const phase = useSharedValue(booting ? 1 : 0);
   const latest = useRef({ key: target, game });
   const moving = target !== stage.key;
-  const waiting = busy || (moving && !demo);
+  const away = travelling || moving;
   const kind = stage.key.split(":")[0];
 
   if (game && !moving && game !== stage.game) setStage({ key: target, game });
-  if (kind !== "menu" && (page !== "home" || came)) {
+  if (kind !== "menu" && (page !== "home" || came !== "home")) {
     setPage("home");
-    setCame(null);
+    setCame("home");
   }
   const go = useCallback(
     (next: Page) => {
@@ -112,77 +108,56 @@ function Shell() {
     if (kind === "menu") void stats.load();
   }, [kind]);
 
-  const lift = useCallback(() => {
-    open.set(
-      withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.quad) }, (done) => {
-        if (done) runOnJS(setShot)(null);
+  const onReady = useCallback(() => setReady(stage.key), [stage.key]);
+  useEffect(() => {
+    if (kind === "menu" || kind === "lobby") return afterPaint(onReady);
+  }, [kind, onReady]);
+
+  useEffect(() => {
+    if (!away) return;
+    if (phase.get() > 1) phase.set(2 - phase.get());
+    phase.set(
+      withTiming(1, CLOSE, (done) => {
+        if (done) runOnJS(setCovered)(true);
       }),
     );
-  }, [open]);
+  }, [away, phase]);
 
   useEffect(() => {
-    if (kind === "menu" || kind === "lobby") return afterPaint(lift);
-  }, [kind, stage.key, lift]);
-
-  useEffect(() => {
-    if (!moving) return;
-    let live = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    void makeImageFromView(holder)
-      .catch(() => null)
-      .then((image) => {
-        if (!live) return;
-        const { x, y, at } = touch.current;
-        const recent = Date.now() - at < TOUCH_MS;
-        open.set(0);
-        setFrom(recent ? { x, y } : null);
-        setShot(image);
-        timer = setTimeout(() => setStage(latest.current), PAINT_MS);
-      });
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [moving, target, open]);
+    if (!covered || travelling) return;
+    if (moving) setStage(latest.current);
+    else if (ready === stage.key) {
+      setCovered(false);
+      phase.set(withTiming(2, OPEN));
+    }
+  }, [covered, travelling, moving, ready, stage.key, phase]);
 
   return (
-    <View
-      style={styles.root}
-      onTouchStart={({ nativeEvent: { pageX, pageY } }) => {
-        touch.current = { x: pageX, y: pageY, at: Date.now() };
-      }}
-    >
+    <View style={styles.root}>
       <View
-        ref={holder}
         style={styles.fill}
         collapsable={false}
-        pointerEvents={moving ? "none" : "auto"}
+        pointerEvents={away || covered ? "none" : "auto"}
       >
         {(moving || (kind !== "match" && kind !== "demo")) && (
           <MenuBackdrop width={m.width} height={m.height} />
         )}
         <LayoutAnimationConfig key={stage.key} skipExiting>
           <View style={styles.fill} collapsable={false}>
-            {kind === "start" && (
-              <Animated.View entering={fadeIn(WAIT_MS)} style={styles.wait}>
-                <Spinner size={64 * m.s} />
-              </Animated.View>
-            )}
             {kind === "menu" && (
               <>
                 <Animated.View
                   key={page}
-                  entering={came ? pageIn(PAGES.indexOf(page) > PAGES.indexOf(came)) : undefined}
+                  entering={
+                    came && came !== page
+                      ? pageIn(PAGES.indexOf(page) > PAGES.indexOf(came))
+                      : undefined
+                  }
                   exiting={fadeOut}
                   style={styles.fill}
                 >
                   {page === "home" && (
-                    <Home
-                      m={m}
-                      busy={waiting}
-                      intro={!came}
-                      onDemo={Demo ? () => setDemo(true) : undefined}
-                    />
+                    <Home m={m} intro={!came} onDemo={Demo ? () => setDemo(true) : undefined} />
                   )}
                   {page === "leaderboard" && <Leaderboard m={m} />}
                   {page === "profile" && <Profile m={m} onSettings={() => go("settings")} />}
@@ -192,26 +167,20 @@ function Shell() {
               </>
             )}
             {kind === "lobby" && stage.game && (
-              <Lobby m={m} game={stage.game} busy={waiting} connection={connection} />
+              <Lobby m={m} game={stage.game} busy={busy || away} connection={connection} />
             )}
             {kind === "match" && stage.game && (
-              <Match m={m} code={stage.game.code} onReady={lift} />
+              <Match m={m} code={stage.game.code} onReady={onReady} />
             )}
-            {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} onReady={lift} />}
+            {kind === "demo" && Demo && <Demo onExit={() => setDemo(false)} onReady={onReady} />}
           </View>
         </LayoutAnimationConfig>
       </View>
-      {shot && (
-        <View style={styles.fill} collapsable={false} pointerEvents="none">
-          <Curtain
-            shot={shot}
-            open={open}
-            x={from?.x ?? m.width / 2}
-            y={from?.y ?? m.height / 2}
-            width={m.width}
-            height={m.height}
-          />
-        </View>
+      <Curtain phase={phase} width={m.width} height={m.height} />
+      {covered && (
+        <Animated.View entering={fadeIn(WAIT_MS)} style={styles.wait} pointerEvents="none">
+          <Spinner size={64 * m.s} />
+        </Animated.View>
       )}
       <Toaster />
     </View>

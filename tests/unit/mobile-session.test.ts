@@ -182,6 +182,8 @@ test("moves to the rematch lobby after inviting", async () => {
   request.mockResolvedValueOnce(Response.json(finished));
   await open("ABCDEFGH").start();
   const socket = sync();
+  const trips: boolean[] = [];
+  session.subscribe(() => trips.push(session.getState().travelling));
   const invited = session.rematch();
   const message = JSON.parse(socket.send.mock.calls[0][0]);
   expect(message).toMatchObject({ action: "rematch" });
@@ -193,6 +195,7 @@ test("moves to the rematch lobby after inviting", async () => {
   });
   await invited;
 
+  expect(trips.indexOf(false)).toBe(trips.length - 1);
   expect(body(1)).toMatchObject({ action: "join", code: "REMATCH2" });
   expect(session.getState().game?.code).toBe("REMATCH2");
   expect(remember).toHaveBeenLastCalledWith("room", "REMATCH2");

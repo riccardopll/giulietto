@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { glyphs } from "../match/sprites";
@@ -16,34 +15,18 @@ import { Wheel } from "../ui/wheel";
 
 const HERO = 521;
 
-export function Home({
-  m,
-  busy,
-  intro,
-  onDemo,
-}: {
-  m: Metrics;
-  busy: boolean;
-  intro: boolean;
-  onDemo?: () => void;
-}) {
-  const [pending, setPending] = useState<"match" | "create" | "join">("match");
+export function Home({ m, intro, onDemo }: { m: Metrics; intro: boolean; onDemo?: () => void }) {
   const foot = barSpace(m) + RISE + 30 * m.s;
   const actions = 180 * m.s;
   const hero = m.height - m.top - foot - actions;
   const u = Math.min(m.width / 402, hero / HERO);
   const [copied, dismiss] = useCopiedLink();
-  const enter = (action: typeof pending, code = "") => {
-    setPending(action);
-    void session.act({ action }, code);
-  };
   const joinCopied = async () => {
     const code = await pasteInvite().catch(() => "");
     dismiss();
-    if (code) enter("join", code);
+    if (code) void session.act({ action: "join" }, code);
     else toast.show(t.home.noInvite, { id: "game-error" });
   };
-  const spinning = (action: typeof pending) => busy && pending === action;
 
   return (
     <View style={styles.screen}>
@@ -66,7 +49,6 @@ export function Home({
               color={seatColors[3]}
               height={44 * m.s}
               text={18 * m.s}
-              disabled={busy}
               onPress={() => void joinCopied()}
             />
           </Animated.View>
@@ -76,9 +58,7 @@ export function Home({
             label={t.home.findGame}
             height={84 * m.s}
             text={34 * m.s}
-            busy={spinning("match")}
-            disabled={busy && !spinning("match")}
-            onPress={() => enter("match")}
+            onPress={() => void session.act({ action: "match" })}
           />
         </Animated.View>
         <Animated.View entering={intro ? riseIn(490) : undefined}>
@@ -87,9 +67,7 @@ export function Home({
             color={seatColors[2]}
             height={66 * m.s}
             text={26 * m.s}
-            busy={spinning("create")}
-            disabled={busy && !spinning("create")}
-            onPress={() => enter("create")}
+            onPress={() => void session.act({ action: "create" })}
           />
         </Animated.View>
       </View>

@@ -12,8 +12,8 @@ import { colors, ink, seatColors } from "../theme";
 import { PRESS_IN, PRESS_OUT } from "./motion";
 import { Txt } from "./text";
 
-export function Spinner({ size }: { size: number }) {
-  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${clock.value * 5}rad` }] }));
+export function Spinner({ size, speed = 5 }: { size: number; speed?: number }) {
+  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${clock.value * speed}rad` }] }));
   return (
     <Animated.Image source={{ uri: sprites.spark }} style={[{ width: size, height: size }, spin]} />
   );
@@ -87,33 +87,27 @@ export function Button({
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityState={{ disabled: off, busy }}
         >
-          {busy ? (
-            <Spinner size={height * 0.56} />
-          ) : (
-            <>
-              {icon && (
-                <Image
-                  source={{ uri: icon }}
-                  style={[
-                    { width: glyph, height: glyph, opacity: disabled ? 0.55 : 1 },
-                    tone !== ink && { tintColor: tone },
-                  ]}
-                />
-              )}
-              {label && (
-                <Txt
-                  size={text}
-                  color={disabled ? ink : tone}
-                  caps
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                  style={[styles.label, disabled && styles.dim]}
-                >
-                  {label}
-                </Txt>
-              )}
-            </>
+          {icon && (
+            <Image
+              source={{ uri: icon }}
+              style={[
+                { width: glyph, height: glyph, opacity: off ? 0.55 : 1 },
+                tone !== ink && { tintColor: tone },
+              ]}
+            />
+          )}
+          {label && (
+            <Txt
+              size={text}
+              color={disabled ? ink : tone}
+              caps
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[styles.label, off && styles.dim]}
+            >
+              {label}
+            </Txt>
           )}
         </Pressable>
       </Animated.View>

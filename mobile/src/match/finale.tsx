@@ -71,7 +71,6 @@ export const Finale = memo(function Finale({
   champion,
   mine,
   rows,
-  busy,
   rematch,
   onRematch,
   onHome,
@@ -81,7 +80,6 @@ export const Finale = memo(function Finale({
   champion: Standing | null;
   mine: boolean;
   rows: Standing[];
-  busy: boolean;
   rematch: string;
   onRematch?: () => void;
   onHome: () => void;
@@ -264,18 +262,10 @@ export const Finale = memo(function Finale({
           color={onRematch ? colors.white : seatColors[0]}
           height={tall}
           text={(onRematch ? 22 : 28) * g.u}
-          disabled={busy}
           onPress={onHome}
         />
         {onRematch && (
-          <Button
-            flex={1.6}
-            label={rematch}
-            height={tall}
-            text={26 * g.u}
-            busy={busy}
-            onPress={onRematch}
-          />
+          <Button flex={1.6} label={rematch} height={tall} text={26 * g.u} onPress={onRematch} />
         )}
       </Animated.View>
     </Animated.View>

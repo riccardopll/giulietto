@@ -112,24 +112,25 @@ tells who played them. Reanimated's own handling stays off, since it would skip
 those too.
 
 Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
-in one of three worlds: menu, lobby, or table. A change of world takes a
-picture of the old screen, swaps the screen under it, and opens a star in the
-picture from the player's last tap, or from the middle when they did not tap. It
-never closes to a dark screen first. The launch screen is the app badge on plain
-purple on both platforms, because a colour fills any screen and Expo's plugin
-does not stretch a picture. While the app rejoins a table it shows only the sky,
-then a spinner if that takes long.
+in one of three worlds: menu, lobby, or table. Every change of world hides its
+loading behind a purple sheet with a thin yellow edge: it slides over the screen
+as soon as the player taps, the screens swap once nothing shows, and it slides
+off the other side to show the finished screen, or the old one with a message
+when the request failed. A small star turns in the middle if the wait is long.
+Buttons never show a spinner. The launch screen is the app badge on the same
+plain purple on both platforms, because a colour fills any screen and Expo's
+plugin does not stretch a picture. An app that rejoins a table starts covered.
 
 Menu motion is calmer than the table's: pieces start near their final size and
 barely overshoot. Each has its own `popIn`.
 
 The pages of the menu swap under one tab bar: leaderboard, home behind the
 raised Play button in the middle, and profile, which opens the settings. The
-star is a fixed view above one container that holds the backdrop and the screen:
-when a swap moved it to another parent or index, its canvas went blank. A canvas
-paints a few frames late, so the star waits for the new screen, and the table
-creates its cards only after the star has started. The app root advances the one
-clock.
+sheet is a fixed view, always mounted, above one container that holds the
+backdrop and the screen: when a swap moves a canvas to another parent or index,
+it goes blank, so these views never collapse. A canvas paints a few frames late,
+so the sheet waits for the new screen, and the table creates its cards only after
+the sheet has started to leave. The app root advances the one clock.
 
 The tab bar is Apple's Liquid Glass from `expo-glass-effect`; where the system
 has none it is a plain dark bar. Fading a glass view or its
@@ -147,11 +148,18 @@ row stays above the tab bar until the list reaches its place; it is the real row
 moved inside the list, because a floating copy blocks scrolls that start on it.
 The app does not show levels or XP.
 
-The app has no field for a lobby code. Invite links open the website until the
-app has a paid Apple team for universal links; until then, the home screen
-offers to join when the clipboard holds a link. `mobile/modules/link-detector`
-asks iOS for that without reading the text, which would show the paste prompt;
-the app reads it only after the tap.
+The lobby is the table before the match: six fixed seats on the same ring, the
+player at the bottom. The server stores each seat, so every player sees the same
+table and keeps their neighbours and colours in the match; it picks who starts
+at random. The middle of the ring shows only the player count. Rules live in a bar
+below it and in its sheet, so a new rule is one more row and never crowds the
+ring.
+
+The app has no field for a lobby code and shows none. Invite links open the
+website until the app has a paid Apple team for universal links; until then, the
+home screen offers to join when the clipboard holds a link.
+`mobile/modules/link-detector` asks iOS for that without reading the text, which
+would show the paste prompt; the app reads it only after the tap.
 
 The turn timer counts from the moment a snapshot arrived, not from the moment
 the queue shows it. When the queue is more than `CATCH_UP_MS` behind, it drops
@@ -224,9 +232,8 @@ not cover nested fills.
 A clip and the inside edge of a border are never smoothed, so no view clips, no
 view has a solid border, and no image has a corner radius: shape with a fill
 behind a smaller fill, and bake rounded corners into the bitmap. The lint rule
-`mobile/smooth-when-tilted` enforces this. The dashed border of an open lobby
-seat is the one exception and must never tilt; the dev panel is exempt.
-Rasterising a tilted view smooths it too but blurs the card art.
+`mobile/smooth-when-tilted` enforces this; the dev panel is exempt. Rasterising
+a tilted view smooths it too but blurs the card art.
 
 Snapshots pass through a queue that plays them in order. A later snapshot never
 cuts off a running animation, and the choreography after a trick fits within
