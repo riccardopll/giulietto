@@ -1,8 +1,9 @@
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View, type ImageStyle, type StyleProp } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useNudge } from "../clock";
 import { t } from "../strings";
 import { colors, ink, seatColors, smooth } from "../theme";
+import { box } from "../ui/box";
 import { Bubble } from "../ui/bubble";
 import { popIn, popOut } from "../ui/motion";
 import { Tap } from "../ui/tap";
@@ -15,7 +16,7 @@ import type { Lesson } from "./lesson";
 import { glyphs } from "./sprites";
 
 const ABOVE = 30;
-const BELOW = 47;
+const BELOW = 58;
 const WAIT = 1.2;
 const WIDE = 272;
 const EXTRA = "◆";
@@ -45,19 +46,40 @@ function Extra({ size }: { size: number }) {
   );
 }
 
+function Disc({
+  size,
+  rim,
+  color,
+  icon,
+  scale,
+  style,
+}: {
+  size: number;
+  rim: number;
+  color: string;
+  icon: string;
+  scale: number;
+  style?: StyleProp<ImageStyle>;
+}) {
+  return (
+    <View style={[styles.disc, { height: size, borderRadius: size / 2, padding: rim }]}>
+      <View
+        style={[box.grow, box.middle, { borderRadius: size / 2 - rim, backgroundColor: color }]}
+      >
+        <Image
+          source={{ uri: icon }}
+          style={[{ width: size * scale, height: size * scale }, style]}
+        />
+      </View>
+    </View>
+  );
+}
+
 function Exit({ size }: { size: number }) {
-  const rim = size * 0.11;
   return (
     <View style={{ width: size, height: size * 0.72 }}>
-      <View
-        style={[
-          styles.exit,
-          { top: size * -0.12, height: size, borderRadius: size / 2, padding: rim },
-        ]}
-      >
-        <View style={[styles.exitFill, { borderRadius: size / 2 - rim }]}>
-          <Image source={{ uri: glyphs.exit }} style={{ width: size * 0.5, height: size * 0.5 }} />
-        </View>
+      <View style={{ top: size * -0.12 }}>
+        <Disc size={size} rim={size * 0.11} color={colors.white} icon={glyphs.exit} scale={0.5} />
       </View>
     </View>
   );
@@ -71,21 +93,17 @@ function More({ u }: { u: number }) {
   }));
   return (
     <Animated.View
-      style={[
-        styles.abs,
-        { right: -7 * u, bottom: -9 * u, width: size, height: size + 3 * u },
-        move,
-      ]}
+      style={[box.abs, { right: -7 * u, bottom: -9 * u, width: size, height: size + 3 * u }, move]}
     >
       <View style={[styles.shade, { top: 3 * u, borderRadius: size }]} />
-      <View style={[styles.rim, { height: size, borderRadius: size / 2, padding: 3 * u }]}>
-        <View style={[styles.face, { borderRadius: size / 2 - 3 * u }]}>
-          <Image
-            source={{ uri: glyphs.back }}
-            style={[styles.forward, { width: 13 * u, height: 13 * u, tintColor: ink }]}
-          />
-        </View>
-      </View>
+      <Disc
+        size={size}
+        rim={3 * u}
+        color={seatColors[0]}
+        icon={glyphs.back}
+        scale={0.46}
+        style={styles.forward}
+      />
     </Animated.View>
   );
 }
@@ -134,7 +152,7 @@ export function Coach({
         entering={popIn(120)}
         exiting={popOut()}
         pointerEvents={waits ? "box-none" : "none"}
-        style={[styles.abs, place]}
+        style={[box.abs, place]}
       >
         {waits ? (
           <Tap label={spoken} onPress={onNext}>
@@ -153,22 +171,8 @@ export function Coach({
 }
 
 const styles = StyleSheet.create({
-  abs: { position: "absolute" },
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
-  rim: { backgroundColor: ink },
-  face: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: seatColors[0],
-  },
-  exit: { backgroundColor: ink },
-  exitFill: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.white,
-  },
+  disc: { backgroundColor: ink },
   extra: { backgroundColor: ink, transform: [{ rotate: "45deg" }] },
   extraFill: { flex: 1, backgroundColor: colors.warn, ...smooth },
   forward: { transform: [{ scaleX: -1 }] },

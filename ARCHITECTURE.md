@@ -48,8 +48,7 @@ run it after changing an SVG and never ship the SVGs. The web client and the
 app's matches and leaderboard share the bitmaps in `public/cards/neapolitan`,
 sized for the largest card there at three pixels per point. The cards on the
 app's home screen are larger and have their own set in `mobile/assets/wheel`.
-Their licence, CC BY-SA 3.0, requires the credits in the app's settings
-and on the website.
+Their licence, CC BY-SA 3.0, requires the credits in the app's settings.
 The same script draws the app icon from `art/icon.svg`. The icon follows Apple's
 grid: everything is centred, the disc fills the outer circle (80% of the width)
 and the star the middle one (50%).
@@ -120,8 +119,13 @@ effects that only decorate stand still; cards still travel, because their path
 tells who played them. Reanimated's own handling stays off, since it would skip
 those too.
 
-Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
-in one of three worlds: menu, lobby, or table. Every change of world hides its
+Menus are built from the pieces in `mobile/src/ui` and nothing else. Every colour
+comes from `mobile/src/theme.ts`; the lint rule `mobile/theme-colors` enforces
+this. Menus also take their text sizes, button heights, and panel shapes from
+there; use the closest one before adding another. Pieces drawn to fit the table
+keep their own sizes. A name tag has the ring colour of its seat and the same
+distance from the avatar everywhere, and every question with two answers uses
+`SheetActions`. The app is in one of three worlds: menu, lobby, or table. Every change of world hides its
 loading behind a purple sheet with a thin yellow edge: it slides over the screen
 as soon as the player taps, the screens swap once nothing shows, and it slides
 off the other side to show the finished screen, or the old one with a message
@@ -164,10 +168,9 @@ at random. The middle of the ring shows only the player count. Rules live in a b
 below it and in its sheet, so a new rule is one more row and never crowds the
 ring.
 
-The privacy, support and credits pages are plain HTML in `public`, so they open
-without JavaScript for store reviewers. Each holds both languages, and `#it`
-shows the Italian one. Update the privacy policy when what is stored, for how
-long, or who handles it changes.
+Apple requires the privacy and support pages, the delete button and a filter for
+offensive names. Keep them minimal. The pages are plain HTML in `public`, where
+`#it` shows the Italian text.
 
 "How to play" is a match, not a page to read. It runs on the phone alone, with
 the shared rules and the server's bot, so it needs no connection, never touches
@@ -216,7 +219,7 @@ face-up card. A tap on a played card, or on an opponent's card in the blind
 round, enlarges it toward the middle of the table, and a second tap puts it back.
 The Aces in the lesson's deck are the same cards and do the same.
 Cards and seats hold still at rest. The viewer predicts with a tap on the big
-number on the table, on their own avatar, or on the "Tap to predict" text
+number on the table, on their own avatar, or on the "Tap to confirm" text
 between the viewer's seat and the hand; the hand stays clear of the text. Until the tap, the number and
 the text dip and pop a little together every 2.4 seconds; they hold still while
 the number cannot be picked.
@@ -243,7 +246,7 @@ seat; the count is red and outlined so it never reads as a prediction. The
 timer ring turns red one second before the count starts. A dead seat shows no
 hearts and no prediction markers. At the end of a round only seats
 that lost lives react. An opponent's name sits in a tag of one size, centred
-under the avatar and tilted with it. The name is never smaller than 11 points;
+under the avatar and always level. The name is never smaller than 11 points;
 a name too long for the tag is cut with an ellipsis.
 
 Every player shows the same drawn bust and every bot the robot. The app neither
@@ -254,8 +257,9 @@ iOS smooths the edges of a view that rotates itself. A fill that tilts only
 because an ancestor does is smoothed only when it happens to sit off the pixel
 grid, so it turns jagged at some sizes and not at others. Every fill inside a
 tilted element therefore takes `smooth` from the theme, a rotation too small to
-see that turns the smoothing on. `Panel`, `Plate`, and `Badge` add it when given
-`tilt`; tilt them with that prop, never with a transform. Nothing that sits
+see that turns the smoothing on. `Panel` and `Badge` add it when given `tilt`;
+tilt them with that prop, never with a transform. `NameTag` adds it when given
+`moving`. Nothing that sits
 straight takes `smooth`. `UIViewEdgeAntialiasing` is on in `app.json` and does
 not cover nested fills.
 

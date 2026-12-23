@@ -15,17 +15,19 @@ import {
 import { glyphs, sprites } from "../match/sprites";
 import { session } from "../session/store";
 import { t } from "../strings";
-import { colors, ink, seatColors } from "../theme";
+import { buttonSize, colors, seatColors, surface, textSize } from "../theme";
 import { useBack } from "../ui/back";
 import { Badge } from "../ui/badge";
-import { Button, Spinner } from "../ui/button";
+import { box } from "../ui/box";
+import { Button, CornerButton, Spinner } from "../ui/button";
 import { shareInvite } from "../ui/clipboard";
 import { Header } from "../ui/header";
 import type { Metrics } from "../ui/metrics";
-import { fadeIn, popIn, popOut, riseIn } from "../ui/motion";
+import { dropIn, fadeIn, popIn, popOut, riseIn } from "../ui/motion";
 import { NameSheet } from "../ui/name-sheet";
 import { Panel } from "../ui/panel";
 import { Sheet, SheetActions } from "../ui/sheet";
+import { NameTag, Tag } from "../ui/tag";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
 import { LeaveSheet } from "./leave";
@@ -90,7 +92,7 @@ function Ring({
             style="stroke"
             strokeWidth={8 * m.s}
             strokeCap="round"
-            color={tints[index] ?? colors.hint}
+            color={tints[index] ?? colors.muted}
             opacity={tints[index] ? 0.9 : 0.45}
           />
         ))}
@@ -124,15 +126,15 @@ function Seat({
 }) {
   const size = BADGE * m.s;
   const badge = <Badge size={size} color={color} bot={player.bot} tilt={tilt} />;
-  const corner = [styles.abs, { right: -11 * m.s, top: -11 * m.s }];
+  const corner = [box.abs, { right: -11 * m.s, top: -11 * m.s }];
   return (
     <Animated.View
       entering={popIn()}
       exiting={popOut()}
       layout={LinearTransition.duration(180)}
       style={[
-        styles.abs,
-        styles.column,
+        box.abs,
+        box.column,
         { left: spot.x - (LABEL / 2) * m.s, top: spot.y - size / 2, width: LABEL * m.s },
       ]}
     >
@@ -145,7 +147,7 @@ function Seat({
                 round
                 icon={glyphs.pencil}
                 color={colors.white}
-                height={30 * m.s}
+                height={buttonSize.corner * m.s}
                 onPress={onRename}
               />
             </View>
@@ -159,58 +161,34 @@ function Seat({
               round
               icon={glyphs.close}
               color={colors.heart}
-              height={30 * m.s}
+              height={buttonSize.corner * m.s}
               onPress={onKick}
               accessibilityLabel={t.lobby.remove(player.name)}
             />
           </View>
         )}
         {host && !you && (
-          <View
-            style={[
-              styles.abs,
-              styles.tag,
-              { left: -10 * m.s, top: -9 * m.s, borderRadius: 9 * m.s, padding: 3 * m.s },
-            ]}
-          >
-            <View
-              style={{
-                borderRadius: 6 * m.s,
-                paddingHorizontal: 5 * m.s,
-                backgroundColor: colors.lilac,
-              }}
-            >
-              <Txt size={11 * m.s} color={ink} caps>
-                {t.lobby.host}
-              </Txt>
-            </View>
-          </View>
+          <Tag s={m.s} caps style={[box.abs, { left: -10 * m.s, top: -9 * m.s }]}>
+            {t.lobby.host}
+          </Tag>
         )}
         {!player.bot && !player.connected && (
           <Image
             source={{ uri: sprites.offline }}
             style={[
-              styles.abs,
+              box.abs,
               { right: -10 * m.s, bottom: -4 * m.s, width: 28 * m.s, height: 28 * m.s },
             ]}
           />
         )}
       </View>
-      <View
-        style={[
-          styles.name,
-          {
-            borderRadius: 10 * m.s,
-            paddingHorizontal: 10 * m.s,
-            paddingVertical: 3 * m.s,
-            marginTop: 2 * m.s,
-          },
-        ]}
-      >
-        <Txt size={16 * m.s} numberOfLines={1}>
-          {player.name}
-        </Txt>
-      </View>
+      <NameTag
+        name={player.name}
+        color={color}
+        size={textSize.note * m.s}
+        avatar={size}
+        style={styles.name}
+      />
     </Animated.View>
   );
 }
@@ -234,7 +212,7 @@ function OpenSeat({
       radius={size * 0.32}
       drop={5 * m.s}
       style={{ width: size }}
-      inner={[styles.middle, { height: size - 8 }]}
+      inner={[box.middle, { height: size - 8 }]}
     >
       {onAdd && (
         <Image
@@ -247,7 +225,7 @@ function OpenSeat({
   return (
     <Animated.View
       entering={fadeIn()}
-      style={[styles.abs, { left: spot.x - size / 2, top: spot.y - size / 2 }]}
+      style={[box.abs, { left: spot.x - size / 2, top: spot.y - size / 2 }]}
     >
       {onAdd ? (
         <Tap label={t.lobby.addBot} disabled={busy} onPress={onAdd}>
@@ -276,20 +254,19 @@ function RulesBar({
   return (
     <Tap label={label} onPress={onOpen}>
       <Panel
-        radius={18 * m.s}
-        drop={5 * m.s}
+        {...surface("row", m.s)}
         inner={[
-          styles.row,
+          box.row,
           { height: 44 * m.s, paddingLeft: 10 * m.s, paddingRight: 13 * m.s, gap: 5 * m.s },
         ]}
       >
         <Image source={{ uri: sprites.heart }} style={icon} />
-        <Txt size={19 * m.s}>{rules.startingLives}</Txt>
+        <Txt size={textSize.label * m.s}>{rules.startingLives}</Txt>
         <Image source={{ uri: sprites.dial }} style={[icon, { marginLeft: 10 * m.s }]} />
-        <Txt size={19 * m.s} style={styles.grow}>
+        <Txt size={textSize.label * m.s} style={box.grow}>
           {t.secondsShort(rules.turnSeconds)}
         </Txt>
-        <Txt size={16 * m.s} color={colors.lilac}>
+        <Txt size={textSize.body * m.s} color={colors.lilac}>
           {t.lobby.rules}
         </Txt>
         {!locked && (
@@ -325,11 +302,11 @@ function Stepper({
   onChange: Change;
 }) {
   const { min, max, step } = LIMITS[option];
-  const height = 42 * m.s;
+  const height = buttonSize.small * m.s;
   return (
-    <View style={[styles.row, { gap: 6 * m.s }]}>
+    <View style={[box.row, { gap: 6 * m.s }]}>
       <Image source={{ uri: icon }} style={{ width: 30 * m.s, height: 30 * m.s }} />
-      <Txt size={18 * m.s} numberOfLines={2} style={styles.grow}>
+      <Txt size={textSize.body * m.s} numberOfLines={2} style={box.grow}>
         {label}
       </Txt>
       <Button
@@ -341,9 +318,14 @@ function Stepper({
         onPress={() => onChange(option, value - step)}
         accessibilityLabel={t.lobby.less(label)}
       />
-      <Txt size={26 * m.s} center style={{ width: 48 * m.s }} accessibilityLabel={text}>
+      <Txt
+        size={textSize.heading * m.s}
+        center
+        style={{ width: 48 * m.s }}
+        accessibilityLabel={text}
+      >
         {value}
-        {unit && <Txt size={18 * m.s}>{unit}</Txt>}
+        {unit && <Txt size={textSize.label * m.s}>{unit}</Txt>}
       </Txt>
       <Button
         round
@@ -396,8 +378,7 @@ function RulesSheet({
       />
       <Button
         label={t.lobby.done}
-        height={54 * m.s}
-        text={20 * m.s}
+        height={buttonSize.medium * m.s}
         onPress={onClose}
         style={{ marginTop: 4 * m.s }}
       />
@@ -466,43 +447,52 @@ export function Lobby({
   const spinning = (name: string) => busy && pending === name;
 
   return (
-    <View style={[styles.screen, { paddingTop: m.top, paddingBottom: m.bottom }]}>
-      <View style={{ paddingHorizontal: m.left }}>
+    <View style={[box.grow, { paddingTop: m.top, paddingBottom: m.bottom }]}>
+      <Animated.View
+        entering={dropIn()}
+        style={[styles.header, { height: HEADER * m.s, paddingHorizontal: m.left }]}
+      >
         <Header
           m={m}
           title={t.lobby.title}
-          onBack={() => void session.act({ action: "leave" })}
-          backIcon={glyphs.exit}
-          backLabel={t.table.leave}
-        >
-          <View style={[styles.column, { width: 48 * m.s }]}>
-            <Image
-              source={{ uri: game.public ? glyphs.globe : glyphs.lock }}
-              style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
+          left={
+            <CornerButton
+              s={m.s}
+              icon={glyphs.exit}
+              label={t.table.leave}
+              onPress={() => void session.act({ action: "leave" })}
             />
-            <Txt size={11 * m.s} color={colors.lilac} caps center style={{ width: 64 * m.s }}>
-              {game.public ? t.lobby.public : t.lobby.private}
-            </Txt>
-          </View>
-        </Header>
-      </View>
+          }
+          right={
+            <View style={box.column}>
+              <Image
+                source={{ uri: game.public ? glyphs.globe : glyphs.lock }}
+                style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
+              />
+              <Txt size={textSize.tag * m.s} color={colors.lilac} caps>
+                {game.public ? t.lobby.public : t.lobby.private}
+              </Txt>
+            </View>
+          }
+        />
+      </Animated.View>
       <View style={{ height: at.height }}>
         <Ring m={m} at={at} tints={tints} />
         <View
-          style={[styles.abs, styles.centre, { top: at.y - 38 * m.s }]}
+          style={[box.abs, styles.centre, { top: at.y - 38 * m.s }]}
           pointerEvents="none"
           accessible
           accessibilityLabel={t.lobby.count(count, SEATS)}
         >
-          <Txt size={44 * m.s} center>
+          <Txt size={textSize.display * m.s} center>
             {count}
-            <Txt size={44 * m.s} color={colors.muted}>
+            <Txt size={textSize.display * m.s} color={colors.muted}>
               /{SEATS}
             </Txt>
           </Txt>
           {host && count < SEATS && (
             <Txt
-              size={15 * m.s}
+              size={textSize.note * m.s}
               color={colors.lilac}
               center
               style={{ lineHeight: 19 * m.s, maxWidth: at.radius * 1.2 }}
@@ -561,22 +551,20 @@ export function Lobby({
           label={t.lobby.invite}
           icon={glyphs.share}
           color={seatColors[2]}
-          height={56 * m.s}
-          text={22 * m.s}
+          height={buttonSize.medium * m.s}
           onPress={() => void shareInvite(game.code)}
         />
         {!connection && host ? (
           <Button
             label={t.lobby.start}
-            height={70 * m.s}
-            text={29 * m.s}
+            height={buttonSize.large * m.s}
             disabled={count < 2}
             onPress={() => void session.act({ action: "start" })}
           />
         ) : (
-          <View style={[styles.row, styles.middle, { height: 77 * m.s, gap: 10 * m.s }]}>
+          <View style={[box.row, box.middle, { height: 73 * m.s, gap: 10 * m.s }]}>
             <Spinner size={30 * m.s} speed={connection ? undefined : 3.2} />
-            <Txt size={18 * m.s} color={colors.lilac}>
+            <Txt size={textSize.label * m.s} color={colors.lilac}>
               {!connection
                 ? t.lobby.waiting
                 : connection === "connecting"
@@ -606,29 +594,19 @@ export function Lobby({
       )}
       {target && (
         <Sheet m={m} title={t.lobby.removeTitle(target.name)} onClose={() => setRemoving(null)}>
-          <SheetActions m={m}>
-            <Button
-              flex={1}
-              label={t.lobby.keep}
-              color={colors.lilac}
-              height={54 * m.s}
-              text={20 * m.s}
-              onPress={() => setRemoving(null)}
-            />
-            <Button
-              flex={1.25}
-              label={t.lobby.removeAction}
-              color={colors.heart}
-              height={54 * m.s}
-              text={20 * m.s}
-              busy={spinning("kick")}
-              onPress={() => {
-                void run("kick", { action: "kick", playerId: target.id }).then(() =>
-                  setRemoving(null),
-                );
-              }}
-            />
-          </SheetActions>
+          <SheetActions
+            m={m}
+            cancel={t.lobby.keep}
+            confirm={t.lobby.removeAction}
+            color={colors.heart}
+            busy={spinning("kick")}
+            onCancel={() => setRemoving(null)}
+            onConfirm={() => {
+              void run("kick", { action: "kick", playerId: target.id }).then(() =>
+                setRemoving(null),
+              );
+            }}
+          />
         </Sheet>
       )}
       {leaving && <LeaveSheet m={m} game={game} onClose={() => setLeaving(false)} />}
@@ -637,14 +615,8 @@ export function Lobby({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  abs: { position: "absolute" },
-  row: { flexDirection: "row", alignItems: "center" },
-  column: { alignItems: "center" },
-  middle: { alignItems: "center", justifyContent: "center" },
-  grow: { flex: 1 },
   centre: { left: 0, right: 0, alignItems: "center" },
   footer: { flex: 1, justifyContent: "flex-end" },
-  tag: { backgroundColor: ink },
-  name: { backgroundColor: ink, maxWidth: "100%" },
+  header: { justifyContent: "center" },
+  name: { maxWidth: "100%" },
 });

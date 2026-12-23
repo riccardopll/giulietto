@@ -2,6 +2,7 @@ import { Canvas, LinearGradient, Rect, vec } from "@shopify/react-native-skia";
 import { memo } from "react";
 import { StyleSheet } from "react-native";
 import { Sky } from "../match/backdrop";
+import { fade, ink } from "../theme";
 
 export const MenuBackdrop = memo(function MenuBackdrop({
   width,
@@ -17,7 +18,7 @@ export const MenuBackdrop = memo(function MenuBackdrop({
         <LinearGradient
           start={vec(0, height * 0.62)}
           end={vec(0, height)}
-          colors={["rgba(18,8,51,0)", "rgba(18,8,51,0.7)"]}
+          colors={[fade(ink, 0), fade(ink, 0.7)]}
         />
       </Rect>
     </Canvas>

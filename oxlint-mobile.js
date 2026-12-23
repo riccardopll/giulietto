@@ -39,6 +39,21 @@ function objects(node) {
 export default {
   meta: { name: "mobile" },
   rules: {
+    "theme-colors": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: { raw: "Take the colour from src/theme.ts, with `fade` for a see-through one." },
+      },
+      create(context) {
+        return {
+          Literal(node) {
+            if (typeof node.value === "string" && /^(#[\da-f]{3,8}|rgba?\(.*)$/i.test(node.value))
+              context.report({ node, messageId: "raw" });
+          },
+        };
+      },
+    },
     "smooth-when-tilted": {
       meta: {
         type: "problem",

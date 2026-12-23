@@ -1,6 +1,7 @@
 import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { sprites } from "../match/sprites";
 import { ink, smooth } from "../theme";
+import { box } from "./box";
 
 export function portrait(bot?: boolean): ImageSourcePropType {
   return { uri: bot ? sprites.robot : sprites.avatar };
@@ -38,7 +39,7 @@ export function Badge({
       >
         <View
           style={[
-            styles.face,
+            box.grow,
             { borderRadius: round - 4 * unit, padding: 3 * unit, backgroundColor: color },
             tilt !== 0 && smooth,
           ]}
@@ -53,6 +54,5 @@ export function Badge({
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, backgroundColor: ink },
   frame: { backgroundColor: ink },
-  face: { flex: 1 },
   picture: { flex: 1, width: "100%" },
 });

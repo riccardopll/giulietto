@@ -1,62 +1,33 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { glyphs } from "../match/sprites";
-import { t } from "../strings";
-import { colors } from "../theme";
-import { Button } from "./button";
+import { textSize } from "../theme";
 import type { Metrics } from "./metrics";
-import { dropIn } from "./motion";
-import { Txt } from "./text";
+import { raise, Txt } from "./text";
 
 export function Header({
   m,
   title,
-  onBack,
-  backIcon = glyphs.back,
-  backLabel = t.back,
-  children,
+  left,
+  right,
 }: {
   m: Metrics;
   title: string;
-  onBack: () => void;
-  backIcon?: string;
-  backLabel?: string;
-  children?: ReactNode;
+  left?: ReactNode;
+  right?: ReactNode;
 }) {
-  const size = 48 * m.s;
   return (
-    <Animated.View entering={dropIn()} style={[styles.row, { height: 58 * m.s, gap: 12 * m.s }]}>
-      <Button
-        round
-        icon={backIcon}
-        color={colors.white}
-        height={size}
-        onPress={onBack}
-        accessibilityLabel={backLabel}
-      />
-      <Txt
-        size={27 * m.s}
-        caps
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        accessibilityRole="header"
-        style={styles.title}
-      >
+    <View>
+      <Txt size={textSize.title * m.s} center accessibilityRole="header" style={raise(3)}>
         {title}
       </Txt>
-      {children ?? <View style={{ width: size }} />}
-    </Animated.View>
+      <View style={[styles.corner, styles.left]}>{left}</View>
+      <View style={[styles.corner, styles.right]}>{right}</View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  title: {
-    flex: 1,
-    textAlign: "center",
-    textShadowColor: "#120833",
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 0.01,
-  },
+  corner: { position: "absolute", top: 0, bottom: 0, justifyContent: "center" },
+  left: { left: 0 },
+  right: { right: 0 },
 });

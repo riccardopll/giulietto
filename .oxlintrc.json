@@ -22,12 +22,17 @@
         "shadcn/no-inline-styles": "off",
         "shadcn/no-unknown-classes": "off",
         "shadcn/require-static-classes": "off",
-        "mobile/smooth-when-tilted": "error"
+        "mobile/smooth-when-tilted": "error",
+        "mobile/theme-colors": "error"
       }
     },
     {
       "files": ["mobile/src/devtools.tsx"],
-      "rules": { "mobile/smooth-when-tilted": "off" }
+      "rules": { "mobile/smooth-when-tilted": "off", "mobile/theme-colors": "off" }
+    },
+    {
+      "files": ["mobile/src/theme.ts"],
+      "rules": { "mobile/theme-colors": "off" }
     }
   ],
   "ignorePatterns": ["dist/**", ".wrangler/**", "src/client/cn-tables.ts"]

@@ -14,7 +14,7 @@ import { memo, useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 import { ambient as clock } from "../clock";
-import { chairColors, colors, ink } from "../theme";
+import { chairColors, colors, fade, ink } from "../theme";
 import { CROWN_MS, type Fx } from "./fx";
 import type { Geometry } from "./layout";
 
@@ -90,7 +90,7 @@ function Trail({
   return (
     <>
       <Path path={wide} color={color} opacity={slot.a} />
-      <Path path={thin} color="rgba(255,255,255,0.7)" opacity={slot.a} />
+      <Path path={thin} color={fade(colors.white, 0.7)} opacity={slot.a} />
     </>
   );
 }
@@ -140,6 +140,8 @@ function fall(progress: number) {
   return Math.max(0, Math.min(1, ((1 - progress) * CROWN_MS - 190) / 380));
 }
 
+const HAZE = [0.2, 0.13, 0];
+const PAUSE = fade(colors.white, 0.9);
 const STARS = Array.from({ length: 12 }, (_, index) => ({
   angle: (index * Math.PI) / 6 + ((index * 7) % 3) * 0.12,
   reach: 0.78 + ((index * 37) % 50) / 100,
@@ -218,7 +220,7 @@ export function Sky({ width, height }: { width: number; height: number }) {
         <LinearGradient
           start={vec(0, 0)}
           end={vec(0, height)}
-          colors={[colors.night, colors.dusk, "#3a1a96", colors.night]}
+          colors={[colors.night, colors.dusk, colors.violet, colors.night]}
           positions={[0, 0.34, 0.6, 1]}
         />
       </Rect>
@@ -226,7 +228,7 @@ export function Sky({ width, height }: { width: number; height: number }) {
         <RadialGradient
           c={vec(width * 0.02, height * 0.7)}
           r={width * 0.9}
-          colors={["rgba(255,63,157,0.2)", "rgba(255,63,157,0.13)", "rgba(255,63,157,0)"]}
+          colors={HAZE.map((alpha) => fade(colors.skyPink, alpha))}
           positions={[0, 0.42, 1]}
         />
       </Circle>
@@ -234,7 +236,7 @@ export function Sky({ width, height }: { width: number; height: number }) {
         <RadialGradient
           c={vec(width, height * 0.1)}
           r={width * 0.93}
-          colors={["rgba(42,168,255,0.2)", "rgba(42,168,255,0.13)", "rgba(42,168,255,0)"]}
+          colors={HAZE.map((alpha) => fade(colors.skyBlue, alpha))}
           positions={[0, 0.42, 1]}
         />
       </Circle>
@@ -266,7 +268,7 @@ export const Backdrop = memo(function Backdrop({
     { scale: 1 + 0.04 * Math.sin(clock.value * 1.3) },
   ]);
   const timerColor = useDerivedValue(() =>
-    fx.urgent.value ? colors.warn : (tints[fx.timerSeat.value] ?? "rgba(255,255,255,0.9)"),
+    fx.urgent.value ? colors.warn : (tints[fx.timerSeat.value] ?? PAUSE),
   );
   const timerWidth = useDerivedValue(
     () => (11 + 5 * fx.urgent.value * Math.abs(Math.sin(clock.value * 7))) * g.u,
@@ -290,14 +292,14 @@ export const Backdrop = memo(function Backdrop({
         <LinearGradient
           start={vec(0, g.floor - 262 * g.u)}
           end={vec(0, g.height)}
-          colors={["rgba(18,8,51,0)", "rgba(18,8,51,0.85)"]}
+          colors={[fade(ink, 0), fade(ink, 0.85)]}
         />
       </Rect>
       <Circle c={centre} r={g.radius + 110 * g.u} opacity={halo}>
         <RadialGradient
           c={centre}
           r={g.radius + 110 * g.u}
-          colors={[colors.glow, colors.glow, "rgba(138,92,255,0.4)", "rgba(138,92,255,0)"]}
+          colors={[colors.glow, colors.glow, fade(colors.glow, 0.4), fade(colors.glow, 0)]}
           positions={[0, g.radius / (g.radius + 110 * g.u), 0.82, 1]}
         />
       </Circle>
@@ -308,7 +310,7 @@ export const Backdrop = memo(function Backdrop({
           <RadialGradient
             c={vec(g.cx, g.cy + g.radius * 0.15)}
             r={g.radius * 1.05}
-            colors={[colors.floorLight, colors.floor, "#2a137f"]}
+            colors={[colors.floorLight, colors.floor, colors.dusk]}
             positions={[0, 0.72, 1]}
           />
         </Circle>
@@ -318,18 +320,18 @@ export const Backdrop = memo(function Backdrop({
           r={g.radius + 2 * g.u}
           style="stroke"
           strokeWidth={30 * g.u}
-          color="rgba(18,8,51,0.42)"
+          color={fade(ink, 0.42)}
         />
         <Circle
           c={centre}
           r={g.radius - 26 * g.u}
           style="stroke"
           strokeWidth={3}
-          color="rgba(255,255,255,0.1)"
+          color={fade(colors.white, 0.1)}
         />
       </Group>
       <Group transform={markSpin}>
-        <Path path={mark} color="rgba(255,255,255,0.07)" />
+        <Path path={mark} color={fade(colors.white, 0.07)} />
       </Group>
       <Circle c={centre} r={g.radius - 9 * g.u} color={colors.white} opacity={hot} />
       {g.seats.map((spot, seat) => (

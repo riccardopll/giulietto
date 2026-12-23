@@ -9,7 +9,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { t } from "../strings";
 import { colors } from "../theme";
-import { Button } from "../ui/button";
+import { box } from "../ui/box";
+import { CornerButton } from "../ui/button";
 import { popIn, popOut } from "./pop";
 import { Outlined } from "../ui/text";
 import type { Geometry } from "./layout";
@@ -41,7 +42,7 @@ function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count:
       pointerEvents="none"
       accessible
       accessibilityLabel={t.table.tally(predicted, delta, count)}
-      style={[styles.abs, styles.row, { right: 20 * u, top: g.hintY - 22 * u, height: 44 * u }]}
+      style={[box.abs, box.row, { right: 20 * u, top: g.hintY - 22 * u, height: 44 * u }]}
     >
       <Animated.View style={grow}>
         <Outlined size={27 * u} color={colors.white} rim={2.8 * u}>
@@ -70,19 +71,12 @@ export const Hud = memo(function Hud({
   const u = g.u;
   return (
     <>
-      <View style={[styles.abs, { left: 14 * u, top: g.top + 4 * u }]}>
-        <Button
-          round
-          icon={glyphs.exit}
-          color={colors.white}
-          height={44 * u}
-          onPress={onLeave}
-          accessibilityLabel={t.table.leave}
-        />
+      <View style={[box.abs, { left: 14 * u, top: g.top + 4 * u }]}>
+        <CornerButton s={u} icon={glyphs.exit} label={t.table.leave} onPress={onLeave} />
       </View>
       <View
         pointerEvents="none"
-        style={[styles.abs, styles.side, { right: 14 * u, top: g.top + 8 * u, gap: 5 * u }]}
+        style={[box.abs, styles.side, { right: 14 * u, top: g.top + 8 * u, gap: 5 * u }]}
       >
         {spectators > 0 && (
           <Animated.View
@@ -91,7 +85,7 @@ export const Hud = memo(function Hud({
             accessible
             accessibilityLabel={t.spectators(spectators)}
           >
-            <View style={styles.row}>
+            <View style={box.row}>
               <Image source={{ uri: sprites.eye }} style={{ width: 32 * u, height: 32 * u }} />
               <Outlined size={19 * u} color={colors.white} rim={2.6 * u} drop={2 * u}>
                 {`${spectators}`}
@@ -112,7 +106,5 @@ export const Hud = memo(function Hud({
 });
 
 const styles = StyleSheet.create({
-  abs: { position: "absolute" },
   side: { alignItems: "flex-end" },
-  row: { flexDirection: "row", alignItems: "center" },
 });

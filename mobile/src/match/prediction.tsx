@@ -29,6 +29,7 @@ import Animated, {
 import { ambient, nudge } from "../clock";
 import { t } from "../strings";
 import { colors, ink } from "../theme";
+import { box } from "../ui/box";
 import { Tap } from "../ui/tap";
 import { Outlined } from "../ui/text";
 import type { Fx } from "./fx";
@@ -436,7 +437,7 @@ export const Prediction = memo(function Prediction({
             onAccessibilityAction={() => confirm(selected)}
             pointerEvents="none"
             style={[
-              styles.abs,
+              box.abs,
               {
                 left: centre.x - reachX,
                 top: centre.y - reachY,
@@ -454,7 +455,7 @@ export const Prediction = memo(function Prediction({
           confirm(selected);
         }}
         style={[
-          styles.abs,
+          box.abs,
           {
             left: me.x - (AVATAR / 2) * g.u,
             top: me.y - (AVATAR / 2) * g.u,
@@ -468,12 +469,12 @@ export const Prediction = memo(function Prediction({
         style={[styles.hint, { top: g.hintY - 22 * g.u, height: 44 * g.u }, hint]}
       >
         <Tap
-          label={t.table.tapToPredict}
+          label={t.table.tapToConfirm}
           onPress={() => confirm(selected)}
           inner={[styles.tap, { height: 44 * g.u, paddingHorizontal: 12 * g.u }]}
         >
           <Outlined size={20 * g.u} color={colors.white} rim={2.8 * g.u}>
-            {t.table.tapToPredict}
+            {t.table.tapToConfirm}
           </Outlined>
         </Tap>
       </Animated.View>
@@ -482,7 +483,6 @@ export const Prediction = memo(function Prediction({
 });
 
 const styles = StyleSheet.create({
-  abs: { position: "absolute" },
   stage: { position: "absolute", left: 0, right: 0 },
   hint: { position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   tap: { justifyContent: "center" },

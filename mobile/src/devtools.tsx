@@ -344,6 +344,12 @@ export function DevTools({
               u={u}
               onFlip={() => onChange({ ...options, offline: !options.offline })}
             />
+            <Toggle
+              label="Tie"
+              on={options.tie ?? false}
+              u={u}
+              onFlip={() => onChange({ ...options, tie: !options.tie })}
+            />
             <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
           </View>
         </Animated.View>

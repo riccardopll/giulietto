@@ -9,7 +9,7 @@ import {
   type SkCanvas,
   type SkPath,
 } from "@shopify/react-native-skia";
-import { colors, ink, seatColors } from "../theme";
+import { colors, fade, ink, seatColors } from "../theme";
 
 const HEART =
   "M50 90 C22 68 6 50 6 31 C6 15 18 6 30 6 C40 6 47 12 50 21 C53 12 60 6 70 6 C82 6 94 15 94 31 C94 50 78 68 50 90 Z";
@@ -70,7 +70,7 @@ function heart(color: string, glint: boolean) {
     if (!glint) return;
     canvas.save();
     canvas.rotate(-32, 28, 28);
-    canvas.drawOval(Skia.XYWHRect(18, 20, 22, 12), fill("rgba(255,255,255,0.85)"));
+    canvas.drawOval(Skia.XYWHRect(18, 20, 22, 12), fill(fade(colors.white, 0.85)));
     canvas.restore();
   });
 }
@@ -121,7 +121,7 @@ function back() {
     canvas.drawRRect(frame, fill(colors.violet));
     canvas.save();
     canvas.clipRRect(frame, ClipOp.Intersect, true);
-    const band = line("#4b2bd0", 30);
+    const band = line(colors.floorLight, 30);
     for (let offset = -480; offset < 400; offset += 76)
       canvas.drawLine(offset, 480, offset + 480, 0, band);
     canvas.restore();

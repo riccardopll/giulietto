@@ -3,7 +3,7 @@ import { GameRequestError, requestGame } from "../../../src/client/game-request"
 import { isTableCommand, type EntryCommand, type TableCommand } from "../../../src/shared/commands";
 import type { GameView } from "../../../src/shared/game";
 
-export type SessionState = {
+type SessionState = {
   name: string;
   game: GameView | null;
   at: number;
@@ -12,7 +12,7 @@ export type SessionState = {
   connection: string;
 };
 
-export type SessionDeps = {
+type SessionDeps = {
   token: () => string;
   name: string;
   room: string;

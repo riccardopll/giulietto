@@ -2,12 +2,14 @@ import { Canvas, LinearGradient, Rect, vec } from "@shopify/react-native-skia";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, type SharedValue } from "react-native-reanimated";
+import { colors, fade } from "../theme";
+import { box } from "./box";
+import { Header } from "./header";
 import type { Metrics } from "./metrics";
 import { barSpace, RISE } from "./tab-bar";
-import { Txt } from "./text";
 
 const PIN = RISE + 2;
-const FADE = ["rgba(21,10,61,0.96)", "rgba(21,10,61,0.8)", "rgba(21,10,61,0)"];
+const FADE = [0.96, 0.8, 0].map((alpha) => fade(colors.night, alpha));
 
 function Edge({ width, height, foot }: { width: number; height: number; foot?: boolean }) {
   return (
@@ -48,7 +50,7 @@ export function Page({
 }) {
   const onScroll = useAnimatedScrollHandler((event) => scroll?.set(event.contentOffset.y));
   return (
-    <View style={styles.page}>
+    <View style={box.grow}>
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={1}
@@ -60,13 +62,7 @@ export function Page({
           gap: 12 * m.s,
         }}
       >
-        <View>
-          <Txt size={34 * m.s} center accessibilityRole="header" style={styles.title}>
-            {title}
-          </Txt>
-          <View style={[styles.corner, styles.left]}>{left}</View>
-          <View style={[styles.corner, styles.right]}>{right}</View>
-        </View>
+        <Header m={m} title={title} left={left} right={right} />
         {children}
       </Animated.ScrollView>
       <Edge width={m.width} height={m.top + 10 * m.s} />
@@ -76,15 +72,6 @@ export function Page({
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  corner: { position: "absolute", top: 0, bottom: 0, justifyContent: "center" },
-  left: { left: 0 },
-  right: { right: 0 },
-  title: {
-    textShadowColor: "#120833",
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 0.01,
-  },
   edge: { position: "absolute", left: 0, right: 0 },
   head: { top: 0 },
   foot: { bottom: 0 },

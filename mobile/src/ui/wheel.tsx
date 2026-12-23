@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { wheelFaces } from "../assets";
 import { ambient, isCalm } from "../clock";
+import { box } from "./box";
 import { CardFace } from "./card-face";
 
 const STEP = 360 / wheelFaces.length;
@@ -47,7 +48,7 @@ function Spoke({
     };
   });
   return (
-    <Animated.View style={[styles.spoke, { left: -card / 2, top: -card * 0.8 }, place]}>
+    <Animated.View style={[box.abs, { left: -card / 2, top: -card * 0.8 }, place]}>
       <CardFace face={wheelFaces[index]} width={card} />
     </Animated.View>
   );
@@ -106,5 +107,4 @@ export const Wheel = memo(function Wheel({
 
 const styles = StyleSheet.create({
   hub: { position: "absolute", left: "50%", width: 0, height: 0 },
-  spoke: { position: "absolute" },
 });

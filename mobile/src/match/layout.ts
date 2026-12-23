@@ -18,7 +18,7 @@ export type Pose = {
   kind: Kind;
 };
 export type Spawn = Pick<Pose, "x" | "y" | "rot" | "scale" | "face">;
-export type Placed = {
+type Placed = {
   key: string;
   card: number | null;
   seat: number;
@@ -42,14 +42,14 @@ export type Touch = {
   out: boolean;
 };
 
-export const CARD_WIDTH = 126;
+const CARD_WIDTH = 126;
 const CARD_RATIO = 1.6;
 const HAND_REST = 10;
 const SLOT_ROT = [-1.5, -3, 2, 3, -2, 2.5];
 
 function trickLayout(spots: SeatSpot[], u: number, width: number, topY: number, meY: number) {
   const gap = 8 * u;
-  const from = topY + 47 * u;
+  const from = topY + 58 * u;
   const room = meY - 42 * u - from;
   const lanes = Math.min(3, spots.length - 1);
   const trickW = Math.min(
@@ -281,7 +281,7 @@ export function placeCards(
       const high = top || spot.dy < -0.6;
       const up = open && card === picked;
       const x = open ? spot.x - Math.sign(spot.dx) * (top ? 0 : high ? 28 : 76) * g.u : spot.x;
-      const y = open ? spot.y + (top ? 100 : high ? 92 : -14) * g.u : spot.y;
+      const y = open ? spot.y + (top ? 108 : high ? 92 : -14) * g.u : spot.y;
       const pose: Pose = {
         x,
         y,

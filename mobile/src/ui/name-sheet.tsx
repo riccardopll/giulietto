@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { t } from "../strings";
-import { colors } from "../theme";
-import { Button } from "./button";
+import { buttonSize, textSize } from "../theme";
 import { Field } from "./field";
 import type { Metrics } from "./metrics";
 import { Sheet, SheetActions } from "./sheet";
@@ -29,8 +28,8 @@ export function NameSheet({
   return (
     <Sheet m={m} title={t.editName} onClose={onClose}>
       <Field
-        height={56 * m.s}
-        size={23 * m.s}
+        height={buttonSize.medium * m.s}
+        size={textSize.number * m.s}
         value={draft}
         onChangeText={setDraft}
         placeholder={t.namePlaceholder}
@@ -43,25 +42,15 @@ export function NameSheet({
         returnKeyType="done"
         onSubmitEditing={submit}
       />
-      <SheetActions m={m}>
-        <Button
-          flex={1}
-          label={t.cancel}
-          color={colors.lilac}
-          height={54 * m.s}
-          text={20 * m.s}
-          onPress={onClose}
-        />
-        <Button
-          flex={1.25}
-          label={t.save}
-          height={54 * m.s}
-          text={20 * m.s}
-          busy={busy}
-          disabled={!next}
-          onPress={submit}
-        />
-      </SheetActions>
+      <SheetActions
+        m={m}
+        cancel={t.cancel}
+        confirm={t.save}
+        busy={busy}
+        disabled={!next}
+        onCancel={onClose}
+        onConfirm={submit}
+      />
     </Sheet>
   );
 }

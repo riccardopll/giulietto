@@ -17,7 +17,6 @@ export function Tap({
   onPress,
   disabled = false,
   selected,
-  style,
   inner,
 }: {
   children: ReactNode;
@@ -25,13 +24,12 @@ export function Tap({
   onPress: () => void;
   disabled?: boolean;
   selected?: boolean;
-  style?: StyleProp<ViewStyle>;
   inner?: StyleProp<ViewStyle>;
 }) {
   const pressed = useSharedValue(0);
   const squash = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.06 * pressed.value }] }));
   return (
-    <Animated.View style={[style, squash]}>
+    <Animated.View style={squash}>
       <Pressable
         style={inner}
         hitSlop={REACH}

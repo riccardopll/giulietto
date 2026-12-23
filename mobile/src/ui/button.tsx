@@ -9,7 +9,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { clock } from "../clock";
 import { sprites } from "../match/sprites";
-import { colors, ink, seatColors } from "../theme";
+import { buttonSize, colors, ink, seatColors } from "../theme";
+import { box } from "./box";
 import { PRESS_IN, PRESS_OUT } from "./motion";
 import { Txt } from "./text";
 
@@ -37,7 +38,7 @@ function Drain({
   return (
     <View style={StyleSheet.absoluteFill}>
       <View style={[StyleSheet.absoluteFill, styles.spent, fill]} />
-      <Animated.View style={[styles.left, fill, { minWidth: radius * 2 }, bar]} />
+      <Animated.View style={[box.grow, fill, { minWidth: radius * 2 }, bar]} />
     </View>
   );
 }
@@ -48,8 +49,6 @@ export function Button({
   color = seatColors[0],
   height,
   width,
-  text = height * 0.4,
-  tone = ink,
   disabled = false,
   busy = false,
   round = false,
@@ -64,8 +63,6 @@ export function Button({
   color?: string;
   height: number;
   width?: number;
-  text?: number;
-  tone?: string;
   disabled?: boolean;
   busy?: boolean;
   round?: boolean;
@@ -116,16 +113,13 @@ export function Button({
           {icon && (
             <Image
               source={{ uri: icon }}
-              style={[
-                { width: glyph, height: glyph, opacity: off ? 0.55 : 1 },
-                tone !== ink && { tintColor: tone },
-              ]}
+              style={[{ width: glyph, height: glyph, opacity: off ? 0.55 : 1 }]}
             />
           )}
           {label && (
             <Txt
-              size={text}
-              color={disabled ? ink : tone}
+              size={height * 0.4}
+              color={ink}
               caps
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -141,11 +135,33 @@ export function Button({
   );
 }
 
+export function CornerButton({
+  s,
+  icon,
+  label,
+  onPress,
+}: {
+  s: number;
+  icon: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      round
+      icon={icon}
+      color={colors.white}
+      height={buttonSize.small * s}
+      onPress={onPress}
+      accessibilityLabel={label}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, backgroundColor: ink },
   face: { backgroundColor: ink },
   press: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  left: { flex: 1 },
   spent: { opacity: 0.35 },
   label: { flexShrink: 1 },
   dim: { opacity: 0.55 },

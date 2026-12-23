@@ -44,28 +44,20 @@ export function Plate({
   children,
   color,
   radius,
-  rim = 2.5,
-  tilt,
+  rim,
   style,
   inner,
 }: {
   children?: ReactNode;
   color: string;
   radius: number;
-  rim?: number;
-  tilt?: number;
+  rim: number;
   style?: StyleProp<ViewStyle>;
   inner?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View
-      style={[{ padding: rim, borderRadius: radius, backgroundColor: color }, turn(tilt), style]}
-    >
-      <View
-        style={[styles.plate, { borderRadius: radius - rim }, tilt ? smooth : undefined, inner]}
-      >
-        {children}
-      </View>
+    <View style={[{ padding: rim, borderRadius: radius, backgroundColor: color }, style]}>
+      <View style={[styles.plate, { borderRadius: radius - rim }, inner]}>{children}</View>
     </View>
   );
 }

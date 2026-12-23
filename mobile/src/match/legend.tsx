@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { t } from "../strings";
-import { colors, seatColors } from "../theme";
+import { colors, fade, ink, seatColors } from "../theme";
 import { popIn } from "../ui/motion";
 import { Txt } from "../ui/text";
 import type { Geometry } from "./layout";
@@ -11,8 +11,8 @@ import type { Geometry } from "./layout";
 const LIT = 24;
 const FADE = 26;
 const LINE = 16;
-const DARK = "#0b0422e6";
-const CLEAR = "#0b042200";
+const DARK = fade(ink, 0.92);
+const CLEAR = fade(ink, 0);
 
 export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
   const { u, width, height, hintY } = g;

@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { avatars } from "../../../src/shared/avatars";
 import { glyphs } from "../match/sprites";
 import { stats, useSession, useStats } from "../session/store";
 import { errorMessage, t } from "../strings";
-import { colors, seatColors } from "../theme";
+import { colors, seatColors, surface, textSize } from "../theme";
 import { Badge } from "../ui/badge";
-import { Button, Spinner } from "../ui/button";
+import { box } from "../ui/box";
+import { CornerButton } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
 import { NameSheet } from "../ui/name-sheet";
@@ -17,41 +18,7 @@ import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
 import { toast } from "../ui/toast";
 import { Finishes, Highlights } from "./stats";
-
-export function Failed({ m, message }: { m: Metrics; message: string }) {
-  const { loading } = useStats();
-  return (
-    <Animated.View entering={popIn()}>
-      <Panel
-        radius={22 * m.s}
-        drop={6 * m.s}
-        inner={[styles.centre, { padding: 18 * m.s, gap: 12 * m.s }]}
-      >
-        <Txt size={17 * m.s} center>
-          {message}
-        </Txt>
-        <Button
-          label={t.retry}
-          width={150 * m.s}
-          height={48 * m.s}
-          busy={loading}
-          onPress={() => void stats.load()}
-        />
-      </Panel>
-    </Animated.View>
-  );
-}
-
-export function Loading({ m, label }: { m: Metrics; label: string }) {
-  return (
-    <View style={[styles.centre, { paddingVertical: 28 * m.s, gap: 10 * m.s }]}>
-      <Spinner size={42 * m.s} />
-      <Txt size={16 * m.s} color={colors.lilac}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
+import { Failed, Loading } from "./status";
 
 export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void }) {
   const { name } = useSession();
@@ -69,29 +36,21 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={box.grow}>
       <Page
         m={m}
         title={t.tabs.profile}
         right={
-          <Button
-            round
-            icon={glyphs.gear}
-            color={colors.white}
-            height={44 * m.s}
-            onPress={onSettings}
-            accessibilityLabel={t.settings.title}
-          />
+          <CornerButton s={m.s} icon={glyphs.gear} label={t.settings.title} onPress={onSettings} />
         }
       >
         <Animated.View entering={popIn(40)} style={{ marginTop: 14 * m.s }}>
           <Tap label={t.editName} onPress={() => setEditing(true)}>
             <Panel
               color={colors.tile}
-              radius={22 * m.s}
-              drop={6 * m.s}
+              {...surface("card", m.s)}
               inner={[
-                styles.row,
+                box.row,
                 {
                   height: 84 * m.s,
                   gap: 12 * m.s,
@@ -100,17 +59,22 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
                 },
               ]}
             >
-              <View style={styles.grow}>
-                <Txt size={26 * m.s} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              <View style={box.grow}>
+                <Txt
+                  size={textSize.heading * m.s}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                >
                   {name || t.guest}
                 </Txt>
                 {data && (
-                  <View style={[styles.row, { gap: 5 * m.s }]}>
+                  <View style={[box.row, { gap: 5 * m.s }]}>
                     <Image
                       source={{ uri: glyphs.trophy }}
                       style={{ width: 17 * m.s, height: 17 * m.s, tintColor: seatColors[0] }}
                     />
-                    <Txt size={15 * m.s} color={seatColors[0]}>
+                    <Txt size={textSize.note * m.s} color={seatColors[0]}>
                       {data.place ? t.leaderboard.place(data.place) : t.leaderboard.unranked}
                     </Txt>
                   </View>
@@ -121,7 +85,7 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
                 style={{ width: 22 * m.s, height: 22 * m.s, tintColor: colors.white }}
               />
             </Panel>
-            <View style={[styles.avatar, { left: 14 * m.s, top: -12 * m.s }]}>
+            <View style={[box.abs, { left: 14 * m.s, top: -12 * m.s }]}>
               <Badge size={92 * m.s} color={seatColors[0]} tilt={-5} />
             </View>
           </Tap>
@@ -129,7 +93,7 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
         {data ? (
           <>
             <Animated.View entering={riseIn(80)}>
-              <Panel radius={22 * m.s} drop={6 * m.s} inner={{ padding: 16 * m.s }}>
+              <Panel {...surface("card", m.s)} inner={{ padding: 16 * m.s }}>
                 <Finishes m={m} stats={data.player} />
               </Panel>
             </Animated.View>
@@ -155,11 +119,3 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  row: { flexDirection: "row", alignItems: "center" },
-  grow: { flex: 1 },
-  avatar: { position: "absolute" },
-  centre: { alignItems: "center", justifyContent: "center" },
-});

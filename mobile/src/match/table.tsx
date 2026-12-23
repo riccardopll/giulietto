@@ -13,13 +13,13 @@ import { standings } from "../../../src/client/standings";
 import { tableOrder } from "../../../src/client/table-order";
 import { findPlayer, SEATS } from "../../../src/shared/game";
 import { t } from "../strings";
+import { box } from "../ui/box";
 import { afterPaint } from "../ui/motion";
 import { chairColors, colors, ink } from "../theme";
-import { Panel } from "../ui/panel";
-import { Txt } from "../ui/text";
 import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
 import { Coach } from "./coach";
+import { Comeback } from "./comeback";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
 import { Hud } from "./hud";
@@ -63,7 +63,7 @@ function Chunk({
     <Animated.View
       entering={popIn(delay)}
       exiting={popOut()}
-      style={[styles.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
+      style={[box.abs, { left: x - size / 2, top: y - size / 2, width: size, height: size }]}
     >
       <View style={[styles.chunkShade, { borderRadius: size / 2 }]} />
       <Animated.View style={[styles.chunk, { borderRadius: size / 2 }, face]}>
@@ -314,6 +314,7 @@ export function Table({
         .flatMap((group) => group.players.map((player) => standing(player.id, group.place)))
         .filter((row) => row !== null)
     : [];
+  const revived = stage === "result" && game.tie;
   const hurry = alarm.at === at && timed ? alarm.left : 0;
 
   return (
@@ -347,6 +348,8 @@ export function Table({
               thinking={turn && game.phase === "bidding" && seat !== mine}
               won={(stage === "won" || stage === "sweep") && game.lastWinner === id}
               lost={result ? result.lost : null}
+              revived={revived && player.lives > 0}
+              centre={g.deck}
               onHurt={onHurt}
             />
           );
@@ -398,40 +401,13 @@ export function Table({
           })}
         <Sparks fx={fx} />
       </Animated.View>
-      {stage === "result" && game.tie && (
-        <Animated.View
-          entering={popIn(300)}
-          exiting={popOut()}
-          pointerEvents="none"
-          style={[styles.abs, styles.tie, { top: g.cy - 62 * g.u }]}
-        >
-          <Panel
-            color={colors.paper}
-            radius={22 * g.u}
-            drop={7 * g.u}
-            rim={5}
-            tilt={-3}
-            style={{ width: 286 * g.u }}
-            inner={{ paddingVertical: 12 * g.u, paddingHorizontal: 14 * g.u, gap: 4 * g.u }}
-          >
-            <Txt size={27 * g.u} color={ink} caps center numberOfLines={1} adjustsFontSizeToFit>
-              {t.results.tie}
-            </Txt>
-            <Txt size={16 * g.u} color={ink} center style={styles.note}>
-              {t.results.tieNote}
-            </Txt>
-          </Panel>
-        </Animated.View>
-      )}
+      {revived && <Comeback g={g} />}
       {playable && (
         <View
           accessible
           accessibilityLabel={t.table.yourTurn}
           pointerEvents="none"
-          style={[
-            styles.abs,
-            { left: 0, top: g.hintY - 20 * g.u, width: g.width, height: 40 * g.u },
-          ]}
+          style={[box.abs, { left: 0, top: g.hintY - 20 * g.u, width: g.width, height: 40 * g.u }]}
         />
       )}
       {!finale && (
@@ -495,7 +471,6 @@ export function Table({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
-  abs: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   chunkShade: {
     position: "absolute",
@@ -508,6 +483,4 @@ const styles = StyleSheet.create({
   chunk: { flex: 1, padding: 5, backgroundColor: ink },
   press: { flex: 1, alignItems: "center", justifyContent: "center" },
   arrow: { width: "74%", height: "74%" },
-  tie: { left: 0, right: 0, alignItems: "center" },
-  note: { opacity: 0.8 },
 });

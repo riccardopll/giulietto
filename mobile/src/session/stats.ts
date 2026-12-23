@@ -1,14 +1,14 @@
 import { GameError } from "../../../src/shared/game-error";
 import type { Profile, StatsResponse } from "../../../src/shared/player-stats";
 
-export type StatsState = {
+type StatsState = {
   data: StatsResponse | null;
   error: boolean;
   loading: boolean;
   saving: boolean;
 };
 
-export type StatsDeps = {
+type StatsDeps = {
   token: () => string;
   base: string;
   notify: (id: string, error: unknown) => void;

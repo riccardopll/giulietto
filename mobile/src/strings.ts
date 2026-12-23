@@ -17,7 +17,18 @@ const english = {
     noInvite: "No Giulietto invite link found. Copy the link again.",
   },
   profile: { won: "First", second: "Second", other: "Lower" },
-  settings: { title: "Settings", language: "Language" },
+  settings: {
+    title: "Settings",
+    language: "Language",
+    credits: "Credits",
+    support: "Support",
+    privacy: "Privacy",
+    delete: "Delete my data",
+    deleteTitle: "Delete your data?",
+    deleteText:
+      "You'll lose your name, avatar, stats and leaderboard place for good, and start again from zero.",
+    deleteAction: "Delete",
+  },
   credits: {
     cards:
       "The cards are redrawn from scans by Despues on Wikimedia Commons. The drawings are shared under the same licence, CC BY-SA 3.0.",
@@ -72,7 +83,6 @@ const english = {
     title: "Lobby",
     invite: "Invite friends",
     share: (link: string) => `Join my Giulietto table: ${link}`,
-    bot: "Bot",
     waiting: "Waiting for the host to start",
     addHint: "Tap a seat\nto add a bot",
     count: (players: number, seats: number) => `${players} of ${seats} players`,
@@ -86,15 +96,15 @@ const english = {
     yourTurn: "Your turn",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
-    offline: (name: string) => `${name} is offline`,
     predict: (bid: number) => `Predict ${bid}`,
-    tapToPredict: "Tap to predict",
+    tapToConfirm: "Tap to confirm",
     rematchAsk: (name: string) => `${name} wants a rematch!`,
   },
-  results: { home: "Home" },
+  results: { home: "Home", tie: "Everyone returns", tieNote: "One life each" },
   errors: {
     tableNotFound: "Table not found or expired. Ask for a new invite link.",
     otherTab: "Your seat is connected on another device.",
+    deleteFailed: "Could not delete your data. Try again.",
   },
 };
 
@@ -111,7 +121,18 @@ const italian: typeof english = {
     noInvite: "Nessun invito di Giulietto trovato. Copia di nuovo il link.",
   },
   profile: { won: "Primo", second: "Secondo", other: "Oltre" },
-  settings: { title: "Impostazioni", language: "Lingua" },
+  settings: {
+    title: "Impostazioni",
+    language: "Lingua",
+    credits: "Crediti",
+    support: "Assistenza",
+    privacy: "Privacy",
+    delete: "Cancella i miei dati",
+    deleteTitle: "Cancellare i tuoi dati?",
+    deleteText:
+      "Perderai per sempre il nome, l'avatar, le statistiche e il posto in classifica. Ripartirai da zero.",
+    deleteAction: "Cancella",
+  },
   credits: {
     cards:
       "Le carte sono ridisegnate dalle scansioni di Despues su Wikimedia Commons. I disegni hanno la stessa licenza, CC BY-SA 3.0.",
@@ -165,7 +186,6 @@ const italian: typeof english = {
     title: "Lobby",
     invite: "Invita amici",
     share: (link) => `Entra nel mio tavolo di Giulietto: ${link}`,
-    bot: "Bot",
     waiting: "In attesa che l'host inizi",
     addHint: "Tocca un posto\nper aggiungere un bot",
     count: (players, seats) => `${players} giocatori su ${seats}`,
@@ -179,15 +199,15 @@ const italian: typeof english = {
     yourTurn: "Tocca a te",
     connecting: "Connessione",
     reconnecting: "Riconnessione",
-    offline: (name) => `${name} è offline`,
     predict: (bid) => `Dichiara ${bid}`,
-    tapToPredict: "Dichiara ora",
+    tapToConfirm: "Premi per confermare",
     rematchAsk: (name) => `${name} vuole la rivincita!`,
   },
-  results: { home: "Home" },
+  results: { home: "Home", tie: "Di nuovo in gioco", tieNote: "Una vita a testa" },
   errors: {
     tableNotFound: "Tavolo non trovato o scaduto. Chiedi un nuovo link d'invito.",
     otherTab: "Il tuo posto è connesso su un altro dispositivo.",
+    deleteFailed: "Impossibile cancellare i tuoi dati. Riprova.",
   },
 };
 
@@ -217,7 +237,7 @@ function build(web: Messages, app: typeof english) {
       failed: web.errors.statsFailed,
       seconds: (value: string) => `${value} s`,
     },
-    settings: { ...app.settings, ...web.footer },
+    settings: app.settings,
     credits: app.credits,
     tutorial: app.tutorial,
     leaderboard: { ...web.leaderboard, ...app.leaderboard },
@@ -229,13 +249,13 @@ function build(web: Messages, app: typeof english) {
       aceLow: web.cards.lowOption,
       aceHigh: web.cards.highOption,
     },
-    results: { ...web.results, ...app.results, place: (place: number) => `${place}` },
+    results: { ...web.results, ...app.results },
     errors: { ...web.errors, ...app.errors },
   };
 }
 
 const texts = { en: build(en, english), it: build(it, italian) };
-export type Locale = keyof typeof texts;
+type Locale = keyof typeof texts;
 export const LANGUAGES: { locale: Locale; name: string; flag: string }[] = [
   { locale: "en", name: "English", flag: "🇬🇧" },
   { locale: "it", name: "Italiano", flag: "🇮🇹" },
@@ -256,7 +276,7 @@ function detect(): Locale {
   return tags.map((tag) => String(tag).slice(0, 2).toLowerCase()).find(isLocale) ?? "en";
 }
 
-export let locale = detect();
+let locale = detect();
 export let t = texts[locale];
 const listeners = new Set<() => void>();
 

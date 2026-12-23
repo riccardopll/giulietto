@@ -5,9 +5,10 @@ import { glyphs } from "../match/sprites";
 import { recall, remember } from "../session/identity";
 import { session } from "../session/store";
 import { t } from "../strings";
-import { colors, ink, seatColors } from "../theme";
+import { buttonSize, ink, seatColors, textSize } from "../theme";
+import { box } from "../ui/box";
 import { Bubble } from "../ui/bubble";
-import { Button } from "../ui/button";
+import { Button, CornerButton } from "../ui/button";
 import { pasteInvite, useCopiedLink } from "../ui/clipboard";
 import { Logo } from "../ui/logo";
 import type { Metrics } from "../ui/metrics";
@@ -44,14 +45,14 @@ export function Home({
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={box.grow}>
       <View style={[styles.hero, { top: m.top, height: hero }]}>
         <Wheel card={182 * u} radius={455 * u} sink={HERO * u - hero + 88 * u} intro={intro} />
       </View>
       <View pointerEvents="none" style={[styles.logo, { top: m.top + 315 * u }]}>
         <Logo width={392 * u} intro={intro} />
       </View>
-      <View style={[styles.actions, { left: m.left, right: m.left, bottom: foot, gap: 14 * m.s }]}>
+      <View style={[box.abs, { left: m.left, right: m.left, bottom: foot, gap: 14 * m.s }]}>
         {copied && (
           <Animated.View
             entering={popIn(intro ? 560 : 0)}
@@ -62,8 +63,7 @@ export function Home({
               label={t.home.joinCopied}
               icon={glyphs.link}
               color={seatColors[3]}
-              height={44 * m.s}
-              text={18 * m.s}
+              height={buttonSize.small * m.s}
               onPress={() => void joinCopied()}
             />
           </Animated.View>
@@ -71,8 +71,7 @@ export function Home({
         <Animated.View entering={intro ? riseIn(420) : undefined}>
           <Button
             label={t.home.findGame}
-            height={84 * m.s}
-            text={34 * m.s}
+            height={buttonSize.hero * m.s}
             onPress={() => void session.act({ action: "match" })}
           />
         </Animated.View>
@@ -80,26 +79,18 @@ export function Home({
           <Button
             label={t.home.createLobby}
             color={seatColors[2]}
-            height={66 * m.s}
-            text={26 * m.s}
+            height={buttonSize.large * m.s}
             onPress={() => void session.act({ action: "create" })}
           />
         </Animated.View>
       </View>
-      <View style={[styles.help, { top: m.top + 6 * m.s, left: m.left }]}>
-        <Button
-          round
-          icon={glyphs.help}
-          color={colors.white}
-          height={44 * m.s}
-          onPress={onTutorial}
-          accessibilityLabel={t.tutorial.title}
-        />
+      <View style={[box.abs, { top: m.top + 6 * m.s, left: m.left }]}>
+        <CornerButton s={m.s} icon={glyphs.help} label={t.tutorial.title} onPress={onTutorial} />
       </View>
       {tip && (
         <Animated.View
           entering={popIn(intro ? 900 : 0)}
-          style={[styles.help, { top: m.top + 66 * m.s, left: m.left - 6 * m.s }]}
+          style={[box.abs, { top: m.top + 66 * m.s, left: m.left - 6 * m.s }]}
         >
           <Tap label={t.tutorial.tip} onPress={onTutorial}>
             <Bubble
@@ -108,7 +99,7 @@ export function Home({
               up
               inner={{ paddingHorizontal: 14 * m.s, paddingVertical: 10 * m.s }}
             >
-              <Txt size={18 * m.s} color={ink} style={{ width: 176 * m.s }}>
+              <Txt size={textSize.label * m.s} color={ink} style={{ width: 176 * m.s }}>
                 {t.tutorial.tip}
               </Txt>
             </Bubble>
@@ -120,10 +111,7 @@ export function Home({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   hero: { position: "absolute", left: 0, right: 0 },
   logo: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  actions: { position: "absolute" },
-  help: { position: "absolute" },
   copied: { position: "absolute", alignSelf: "center" },
 });

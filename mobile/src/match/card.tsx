@@ -13,12 +13,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { cardFaces } from "../assets";
 import { cardLabel, t } from "../strings";
-import { colors, ink, smooth } from "../theme";
+import { ink, smooth } from "../theme";
 import type { Fx } from "./fx";
 import type { Pose, Spawn } from "./layout";
 import { DEAL_FLY_MS } from "./scene";
 import { popIn } from "./pop";
 import { sprites } from "./sprites";
+import { box } from "../ui/box";
+import { cardShape, cardStyles } from "../ui/card-face";
 
 const FLY_MS = 430;
 const FLY = { duration: FLY_MS, easing: Easing.bezier(0.3, 0, 0.2, 1) };
@@ -120,7 +122,7 @@ export const Card = memo(function Card({
   onOut,
 }: Props) {
   const dealt = pose.kind === "deal";
-  const thick = width / 118;
+  const { thick, radius, edge, rim } = cardShape(width);
   const x = useSharedValue(spawn.x);
   const y = useSharedValue(spawn.y);
   const rot = useSharedValue(spawn.rot);
@@ -349,15 +351,12 @@ export const Card = memo(function Card({
   const shade = useAnimatedStyle(() => ({ opacity: dim.value * 0.5 }));
   const ring = useAnimatedStyle(() => ({ opacity: glow.value }));
 
-  const radius = width * 0.085;
-  const rim = Math.max(3, width * 0.035);
-  const edge = 3 * thick;
   const frame = { left: -width / 2, top: -height / 2, width, height };
 
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
-        style={[styles.card, frame, { zIndex: pose.z }, outer]}
+        style={[box.abs, frame, { zIndex: pose.z }, outer]}
         pointerEvents={hand || peek ? "box-none" : "none"}
         accessible={hand || peek}
         accessibilityRole="button"
@@ -388,9 +387,9 @@ export const Card = memo(function Card({
               ]}
               pointerEvents="none"
             />
-            <View style={[styles.edge, { padding: edge, borderRadius: radius }]}>
-              <View style={[styles.paper, { borderRadius: radius - edge }]}>
-                <View style={[styles.art, { margin: rim }]}>
+            <View style={[cardStyles.edge, { padding: edge, borderRadius: radius }]}>
+              <View style={[cardStyles.paper, { borderRadius: radius - edge }]}>
+                <View style={[box.grow, { margin: rim }]}>
                   <Animated.Image source={{ uri: sprites.back }} style={[styles.fill, rear]} />
                   {card !== null && (
                     <Animated.Image
@@ -420,11 +419,7 @@ export const Card = memo(function Card({
 }, same);
 
 const styles = StyleSheet.create({
-  card: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
-  edge: { flex: 1, backgroundColor: ink, ...smooth },
-  paper: { flex: 1, backgroundColor: colors.paper, ...smooth },
-  art: { flex: 1 },
   shade: { backgroundColor: ink, ...smooth },
   ring: { position: "absolute", ...smooth },
   mode: { position: "absolute", right: "-7%", top: "-5%" },

@@ -1,6 +1,6 @@
 import { Canvas, Path, RadialGradient, Rect, usePathValue, vec } from "@shopify/react-native-skia";
 import { memo, useEffect, useMemo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -11,13 +11,14 @@ import Animated, {
 import { REMATCH_INVITE_MS } from "../../../src/shared/rematch";
 import { isCalm } from "../clock";
 import { t } from "../strings";
-import { colors, font, ink, seatColors } from "../theme";
+import { buttonSize, colors, ink, seatColors } from "../theme";
 import { Badge } from "../ui/badge";
+import { box } from "../ui/box";
 import { Bubble } from "../ui/bubble";
 import { Button } from "../ui/button";
 import { riseIn } from "../ui/motion";
-import { Plate } from "../ui/panel";
-import { Txt } from "../ui/text";
+import { NameTag, Tag } from "../ui/tag";
+import { raise, Txt } from "../ui/text";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { popIn, popOut } from "./pop";
@@ -73,39 +74,20 @@ export type Standing = {
 
 function Rival({ u, row, wide, tilt }: { u: number; row: Standing; wide: number; tilt: number }) {
   return (
-    <View style={[styles.column, { width: wide * u }]}>
+    <View style={[box.column, { width: wide * u }]}>
       <View>
         <Badge size={64 * u} color={row.color} bot={row.bot} tilt={tilt} />
-        <View
-          style={[
-            styles.abs,
-            styles.place,
-            { left: -11 * u, top: -9 * u, borderRadius: 10 * u, padding: 3 * u },
-          ]}
-        >
-          <View
-            style={[
-              styles.placeFace,
-              { minWidth: 20 * u, borderRadius: 7 * u, paddingHorizontal: 5 * u },
-            ]}
-          >
-            <Txt size={16 * u} color={ink} center>
-              {row.place}
-            </Txt>
-          </View>
-        </View>
+        <Tag s={u} size={16} style={[box.abs, { left: -11 * u, top: -9 * u }]}>
+          {row.place}
+        </Tag>
       </View>
-      <Plate
+      <NameTag
+        name={row.you ? t.you : row.name}
         color={row.color}
-        radius={9 * u}
-        rim={2}
-        style={[styles.name, { marginTop: -4 * u }]}
-        inner={{ paddingHorizontal: 5 * u, paddingVertical: 2 * u }}
-      >
-        <Txt size={14 * u} center numberOfLines={1}>
-          {row.you ? t.you : row.name}
-        </Txt>
-      </Plate>
+        size={14 * u}
+        avatar={64 * u}
+        style={styles.name}
+      />
     </View>
   );
 }
@@ -117,7 +99,7 @@ function Invite({ u, from, tail }: { u: number; from: Standing; tail: number }) 
         u={u}
         tail={tail}
         inner={[
-          styles.row,
+          box.row,
           { gap: 11 * u, paddingLeft: 10 * u, paddingRight: 14 * u, paddingVertical: 7 * u },
         ]}
       >
@@ -128,7 +110,7 @@ function Invite({ u, from, tail }: { u: number; from: Standing; tail: number }) 
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.6}
-          style={styles.grow}
+          style={box.grow}
         >
           {t.table.rematchAsk(from.name)}
         </Txt>
@@ -195,7 +177,7 @@ export const Finale = memo(function Finale({
           [0, 1, 2, 3].map((tint) => <Confetti key={tint} g={g} fx={fx} tint={tint} />)}
       </Canvas>
       <Animated.View
-        style={[styles.abs, styles.stage, { top: g.top, height: buttons - 16 * u - g.top }, raised]}
+        style={[box.abs, styles.stage, { top: g.top, height: buttons - 16 * u - g.top }, raised]}
         pointerEvents="none"
       >
         <Animated.View entering={popIn(120)} style={{ marginTop: size * 0.36 }}>
@@ -203,7 +185,7 @@ export const Finale = memo(function Finale({
           <Animated.View
             entering={popIn(420)}
             style={[
-              styles.abs,
+              box.abs,
               { left: size * 0.13, top: size * -0.52, width: size * 0.74, height: size * 0.74 },
             ]}
           >
@@ -211,15 +193,17 @@ export const Finale = memo(function Finale({
           </Animated.View>
         </Animated.View>
         <Animated.View entering={popIn(560)} style={[styles.title, { marginTop: 18 * u }]}>
-          <Text
-            style={[styles.titleText, { fontSize: 56 * u, color: champion.color }]}
+          <Txt
+            size={56 * u}
+            color={champion.color}
+            caps
             numberOfLines={1}
             adjustsFontSizeToFit
-            allowFontScaling={false}
             accessibilityRole="header"
+            style={raise(5)}
           >
             {`${champion.you ? t.results.youWin : t.results.wins(champion.name)}!`}
-          </Text>
+          </Txt>
         </Animated.View>
         <View
           style={[
@@ -239,7 +223,7 @@ export const Finale = memo(function Finale({
           entering={riseIn()}
           exiting={popOut()}
           style={[
-            styles.abs,
+            box.abs,
             { left: g.cx - wide / 2, bottom: g.height - buttons + 14 * u, width: wide },
           ]}
         >
@@ -249,8 +233,8 @@ export const Finale = memo(function Finale({
       <Animated.View
         entering={popIn(900)}
         style={[
-          styles.abs,
-          styles.row,
+          box.abs,
+          box.row,
           { left: g.cx - wide / 2, top: buttons, width: wide, gap: 12 * u },
         ]}
       >
@@ -258,8 +242,7 @@ export const Finale = memo(function Finale({
           flex={1}
           label={t.results.home}
           color={onRematch ? colors.white : seatColors[0]}
-          height={62 * u}
-          text={(onRematch ? 22 : 28) * u}
+          height={buttonSize.large * u}
           onPress={onHome}
         />
         {onRematch && (
@@ -267,8 +250,7 @@ export const Finale = memo(function Finale({
             flex={1.6}
             label={asked ? t.join : rematch}
             left={asked ? left : undefined}
-            height={62 * u}
-            text={26 * u}
+            height={buttonSize.large * u}
             onPress={onRematch}
           />
         )}
@@ -278,23 +260,10 @@ export const Finale = memo(function Finale({
 });
 
 const styles = StyleSheet.create({
-  abs: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   stage: { left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   crown: { flex: 1, width: "100%", transform: [{ rotate: "-8deg" }] },
   title: { paddingHorizontal: 20 },
-  titleText: {
-    fontFamily: font,
-    textTransform: "uppercase",
-    textShadowColor: ink,
-    textShadowOffset: { width: 0, height: 5 },
-    textShadowRadius: 0.01,
-  },
   rivals: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
-  column: { alignItems: "center" },
-  place: { backgroundColor: ink },
-  placeFace: { backgroundColor: colors.lilac },
   name: { width: "100%" },
-  grow: { flex: 1 },
-  row: { flexDirection: "row", alignItems: "center" },
 });

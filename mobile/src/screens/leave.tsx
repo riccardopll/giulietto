@@ -2,7 +2,6 @@ import type { GameView } from "../../../src/shared/game";
 import { session } from "../session/store";
 import { t } from "../strings";
 import { colors } from "../theme";
-import { Button } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { Sheet, SheetActions } from "../ui/sheet";
 
@@ -26,26 +25,16 @@ export function LeaveSheet({
       message={forfeits ? t.table.leaveForfeit : undefined}
       onClose={onClose}
     >
-      <SheetActions m={m}>
-        <Button
-          flex={1}
-          label={t.table.stay}
-          color={colors.lilac}
-          height={54 * m.s}
-          text={20 * m.s}
-          onPress={onClose}
-        />
-        <Button
-          flex={1.25}
-          label={t.table.leave}
-          color={colors.heart}
-          height={54 * m.s}
-          text={20 * m.s}
-          onPress={() => {
-            void session.act({ action: "leave" }).then((left) => !left && onClose());
-          }}
-        />
-      </SheetActions>
+      <SheetActions
+        m={m}
+        cancel={t.table.stay}
+        confirm={t.table.leave}
+        color={colors.heart}
+        onCancel={onClose}
+        onConfirm={() => {
+          void session.act({ action: "leave" }).then((left) => !left && onClose());
+        }}
+      />
     </Sheet>
   );
 }

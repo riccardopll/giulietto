@@ -1,15 +1,15 @@
 import { Canvas, Circle, Group, Path, RadialGradient, vec } from "@shopify/react-native-skia";
 import { useEffect, useState } from "react";
-import { StyleSheet } from "react-native";
 import Animated, {
   useDerivedValue,
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
 import { calm, clock } from "../clock";
-import { colors, ink } from "../theme";
+import { colors, fade, ink } from "../theme";
 import { popIn, popOut } from "./pop";
 import type { Geometry } from "./layout";
+import { box } from "../ui/box";
 
 const WAIT_MS = 600;
 const SIZE = 180;
@@ -70,7 +70,7 @@ function Wave({
         </>
       ) : (
         <>
-          <Path {...line} strokeWidth={width} color="#7d2350" />
+          <Path {...line} strokeWidth={width} color={colors.unlit} />
           <Path {...line} strokeWidth={width} color={colors.warn} opacity={glow} />
         </>
       )}
@@ -98,18 +98,15 @@ export function Signal({ g, label }: { g: Geometry; label: string }) {
       pointerEvents="none"
       accessible
       accessibilityLabel={label}
-      style={[
-        styles.signal,
-        { left: g.cx - size / 2, top: g.cy - size / 2, width: size, height: size },
-      ]}
+      style={[box.abs, { left: g.cx - size / 2, top: g.cy - size / 2, width: size, height: size }]}
     >
-      <Canvas style={styles.canvas}>
+      <Canvas style={box.grow}>
         <Group transform={[{ scale: g.u }, { translateX: SIZE / 2 }, { translateY: SIZE / 2 }]}>
           <Circle cx={0} cy={0} r={SIZE / 2}>
             <RadialGradient
               c={vec(0, 0)}
               r={SIZE / 2}
-              colors={["rgba(18,8,51,0.86)", "rgba(18,8,51,0.72)", "rgba(18,8,51,0)"]}
+              colors={[fade(ink, 0.86), fade(ink, 0.72), fade(ink, 0)]}
               positions={[0, 0.55, 1]}
             />
           </Circle>
@@ -126,8 +123,3 @@ export function Signal({ g, label }: { g: Geometry; label: string }) {
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  signal: { position: "absolute" },
-  canvas: { flex: 1 },
-});

@@ -6,8 +6,9 @@ import { SITE_URL } from "../config";
 import { glyphs } from "../match/sprites";
 import { deleteData, useStats } from "../session/store";
 import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
-import { colors, ink, seatColors } from "../theme";
-import { Button } from "../ui/button";
+import { colors, ink, seatColors, surface, textSize } from "../theme";
+import { box } from "../ui/box";
+import { CornerButton } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { riseIn } from "../ui/motion";
 import { Page } from "../ui/page";
@@ -51,21 +52,21 @@ function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
                 onClose();
               }}
               inner={[
-                styles.row,
+                box.row,
                 {
                   width,
                   height: cell,
                   gap: 9 * m.s,
                   paddingHorizontal: 10 * m.s,
                   borderRadius: 14 * m.s,
-                  backgroundColor: selected ? seatColors[0] : colors.tile,
+                  backgroundColor: selected ? seatColors[0] : colors.socket,
                 },
               ]}
             >
-              <Txt size={24 * m.s}>{language.flag}</Txt>
+              <Txt size={textSize.number * m.s}>{language.flag}</Txt>
               <Txt
-                size={17 * m.s}
-                style={styles.grow}
+                size={textSize.body * m.s}
+                style={box.grow}
                 color={selected ? ink : colors.white}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -95,21 +96,24 @@ function Credits({ m, onClose }: { m: Metrics; onClose: () => void }) {
   return (
     <Sheet m={m} title={t.settings.credits} onClose={onClose}>
       {[t.credits.cards, t.credits.fonts].map((text) => (
-        <Txt key={text} size={16 * m.s} center>
+        <Txt key={text} size={textSize.body * m.s} center>
           {text}
         </Txt>
       ))}
-      {LINKS.map(({ text, url }) => (
-        <Button
-          key={text}
-          label={t.credits[text]}
-          icon={glyphs.link}
-          color={colors.lilac}
-          height={44 * m.s}
-          text={17 * m.s}
-          onPress={() => openPage(url)}
-        />
-      ))}
+      <View style={box.column}>
+        {LINKS.map(({ text, url }) => (
+          <Tap
+            key={text}
+            label={t.credits[text]}
+            onPress={() => openPage(url)}
+            inner={{ paddingVertical: 6 * m.s, paddingHorizontal: 12 * m.s }}
+          >
+            <Txt size={textSize.body * m.s} style={styles.link}>
+              {t.credits[text]}
+            </Txt>
+          </Tap>
+        ))}
+      </View>
     </Sheet>
   );
 }
@@ -135,32 +139,21 @@ function DeleteData({
   return (
     <Sheet
       m={m}
-      title={t.profile.deleteTitle}
-      message={t.profile.deleteText}
+      title={t.settings.deleteTitle}
+      message={t.settings.deleteText}
       onClose={() => {
         if (!saving) onClose();
       }}
     >
-      <SheetActions m={m}>
-        <Button
-          flex={1}
-          label={t.cancel}
-          color={colors.lilac}
-          height={54 * m.s}
-          text={20 * m.s}
-          disabled={saving}
-          onPress={onClose}
-        />
-        <Button
-          flex={1.25}
-          label={t.profile.deleteAction}
-          color={colors.heart}
-          height={54 * m.s}
-          text={20 * m.s}
-          busy={saving}
-          onPress={() => void remove()}
-        />
-      </SheetActions>
+      <SheetActions
+        m={m}
+        cancel={t.cancel}
+        confirm={t.settings.deleteAction}
+        color={colors.heart}
+        busy={saving}
+        onCancel={onClose}
+        onConfirm={() => void remove()}
+      />
     </Sheet>
   );
 }
@@ -171,6 +164,8 @@ function Row({
   label,
   value = "",
   flag,
+  color = colors.tile,
+  tone = seatColors[0],
   onPress,
 }: {
   m: Metrics;
@@ -178,33 +173,33 @@ function Row({
   label: string;
   value?: string;
   flag?: string;
+  color?: string;
+  tone?: string;
   onPress: () => void;
 }) {
   return (
     <Tap label={value ? `${label}, ${value}` : label} onPress={onPress}>
       <Panel
-        color={colors.tile}
-        radius={18 * m.s}
-        drop={5 * m.s}
-        rim={3}
-        inner={[styles.row, { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s }]}
+        color={color}
+        {...surface("row", m.s)}
+        inner={[box.row, { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s }]}
       >
         <Image
           source={{ uri: icon }}
           style={{ width: 26 * m.s, height: 26 * m.s, tintColor: colors.white }}
         />
-        <Txt size={19 * m.s} style={styles.grow}>
+        <Txt size={textSize.label * m.s} style={box.grow}>
           {label}
         </Txt>
-        {flag && <Txt size={22 * m.s}>{flag}</Txt>}
+        {flag && <Txt size={textSize.number * m.s}>{flag}</Txt>}
         {value !== "" && (
-          <Txt size={17 * m.s} color={seatColors[0]}>
+          <Txt size={textSize.body * m.s} color={seatColors[0]}>
             {value}
           </Txt>
         )}
         <Image
           source={{ uri: glyphs.back }}
-          style={[styles.forward, { width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] }]}
+          style={[styles.forward, { width: 16 * m.s, height: 16 * m.s, tintColor: tone }]}
         />
       </Panel>
     </Tap>
@@ -242,20 +237,11 @@ export function Settings({
   const current = LANGUAGES.find((language) => language.locale === locale) ?? LANGUAGES[0];
   return (
     <GestureDetector gesture={swipe}>
-      <View style={styles.screen}>
+      <View style={box.grow}>
         <Page
           m={m}
           title={t.settings.title}
-          left={
-            <Button
-              round
-              icon={glyphs.back}
-              color={colors.white}
-              height={44 * m.s}
-              onPress={onBack}
-              accessibilityLabel={t.back}
-            />
-          }
+          left={<CornerButton s={m.s} icon={glyphs.back} label={t.back} onPress={onBack} />}
         >
           <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s, gap: 10 * m.s }}>
             <Row
@@ -285,7 +271,9 @@ export function Settings({
             <Row
               m={m}
               icon={glyphs.bin}
-              label={t.profile.delete}
+              color={colors.heart}
+              tone={colors.white}
+              label={t.settings.delete}
               onPress={() => setOpen("delete")}
             />
           </Animated.View>
@@ -299,9 +287,7 @@ export function Settings({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  row: { flexDirection: "row", alignItems: "center" },
-  grow: { flex: 1 },
+  link: { textDecorationLine: "underline" },
   forward: { transform: [{ scaleX: -1 }] },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   flipped: { transform: [{ scaleY: -1 }] },

@@ -160,7 +160,7 @@ function Face({ index, born }: { index: number; born: SharedValue<number> }) {
         <LinearGradient
           start={vec(0, -74)}
           end={vec(0, 0)}
-          colors={["#fff3a0", seatColors[0], seatColors[4]]}
+          colors={[colors.shine, seatColors[0], seatColors[4]]}
           positions={[0, 0.45, 1]}
         />
       </Path>

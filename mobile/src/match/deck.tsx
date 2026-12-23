@@ -6,6 +6,7 @@ import { cardFaces } from "../assets";
 import { useNudge } from "../clock";
 import { t } from "../strings";
 import { seatColors } from "../theme";
+import { box } from "../ui/box";
 import { CardFace } from "../ui/card-face";
 import { popOut as fadeAway, popIn as settle } from "../ui/motion";
 import { Outlined, Txt } from "../ui/text";
@@ -104,7 +105,7 @@ export const Deck = memo(function Deck({
               <View
                 key={index}
                 pointerEvents="none"
-                style={[styles.abs, { left: x - width / 2, top: top + index * TAIL * u }]}
+                style={[box.abs, { left: x - width / 2, top: top + index * TAIL * u }]}
               >
                 <CardFace face={cardFaces[ace + BEHIND - index]} width={width} />
               </View>
@@ -113,7 +114,7 @@ export const Deck = memo(function Deck({
               size={15 * u}
               center
               style={[
-                styles.abs,
+                box.abs,
                 { left: x - LABEL * u, width: LABEL * 2 * u, top: y + width * 0.8 + 7 * u },
               ]}
             >
@@ -147,6 +148,5 @@ export const Deck = memo(function Deck({
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
-  abs: { position: "absolute" },
   sign: { position: "absolute", zIndex: 1, alignItems: "center", justifyContent: "center" },
 });

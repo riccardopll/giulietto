@@ -11,7 +11,8 @@ import { cardFaces } from "../assets";
 import { sprites } from "../match/sprites";
 import { useSession, useStats } from "../session/store";
 import { t } from "../strings";
-import { colors, ink, seatColors } from "../theme";
+import { buttonSize, colors, fade, ink, seatColors, surface, textSize } from "../theme";
+import { box } from "../ui/box";
 import { Button } from "../ui/button";
 import { CardFace } from "../ui/card-face";
 import type { Metrics } from "../ui/metrics";
@@ -19,10 +20,11 @@ import { popIn, riseIn } from "../ui/motion";
 import { Page, pinLine } from "../ui/page";
 import { Panel } from "../ui/panel";
 import { Sheet } from "../ui/sheet";
+import { Tag } from "../ui/tag";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
-import { Failed, Loading } from "./profile";
 import { Finishes, Highlights } from "./stats";
+import { Failed, Loading } from "./status";
 
 const COURT = [
   {
@@ -62,11 +64,10 @@ const COURT = [
 const COURT_HEIGHT = 306;
 const SHOWN = 10;
 const FADE = 36;
-const PALE = "#e6deff";
 
 function Seal({ size, place, color }: { size: number; place: number | string; color: string }) {
   return (
-    <View style={[styles.middle, { width: size, height: size }]}>
+    <View style={[box.middle, { width: size, height: size }]}>
       <Image source={{ uri: sprites.suns[color] }} style={StyleSheet.absoluteFill} />
       <Txt size={size * 0.44} color={color === colors.tile ? colors.white : ink}>
         {place}
@@ -94,43 +95,36 @@ function Royal({
   return (
     <Animated.View
       entering={popIn(spot.delay)}
-      style={[
-        styles.abs,
-        { left: spot.x * m.s - (room - width) / 2, top: spot.y * m.s, width: room },
-      ]}
+      style={[box.abs, { left: spot.x * m.s - (room - width) / 2, top: spot.y * m.s, width: room }]}
     >
       <Tap
         label={`${t.leaderboard.place(spot.place)}, ${t.leaderboard.stats(leader.name)}`}
         onPress={onOpen}
-        inner={styles.column}
+        inner={box.column}
       >
         <View style={{ height: top }}>
           <View style={{ transform: [{ rotate: `${spot.tilt}deg` }] }}>
             <CardFace face={cardFaces[spot.card]} width={width} />
           </View>
-          <View
-            style={[styles.abs, { left: width / 2 - seal / 2, top: width * 1.6 - seal * 0.62 }]}
-          >
+          <View style={[box.abs, { left: width / 2 - seal / 2, top: width * 1.6 - seal * 0.62 }]}>
             <Seal size={seal} place={spot.place} color={spot.color} />
           </View>
         </View>
-        <Txt size={(first ? 19 : 16) * m.s} center numberOfLines={1} style={{ maxWidth: room }}>
+        <Txt
+          size={(first ? textSize.label : textSize.body) * m.s}
+          center
+          numberOfLines={1}
+          style={{ maxWidth: room }}
+        >
           {leader.name}
         </Txt>
-        <Txt size={14.5 * m.s} color={spot.color}>
+        <Txt size={textSize.note * m.s} color={spot.color}>
           {t.leaderboard.wins(leader.wins)}
         </Txt>
         {leader.you && (
-          <View
-            style={[
-              styles.you,
-              { borderRadius: 7 * m.s, paddingHorizontal: 6 * m.s, paddingVertical: 1 * m.s },
-            ]}
-          >
-            <Txt size={12 * m.s} color={ink}>
-              {t.you}
-            </Txt>
-          </View>
+          <Tag s={m.s} color={seatColors[0]}>
+            {t.you}
+          </Tag>
         )}
       </Tap>
     </Animated.View>
@@ -157,11 +151,9 @@ function Row({
       >
         <Panel
           color={leader.you ? seatColors[0] : colors.tile}
-          radius={18 * m.s}
-          drop={5 * m.s}
-          rim={3}
+          {...surface("row", m.s)}
           inner={[
-            styles.row,
+            box.row,
             {
               minHeight: 46 * m.s,
               paddingLeft: 9 * m.s,
@@ -171,7 +163,7 @@ function Row({
           ]}
         >
           <Txt
-            size={20 * m.s}
+            size={textSize.label * m.s}
             color={leader.you ? ink : colors.white}
             center
             numberOfLines={1}
@@ -181,18 +173,18 @@ function Row({
             {place ?? "–"}
           </Txt>
           <Txt
-            size={19 * m.s}
+            size={textSize.label * m.s}
             color={leader.you ? ink : colors.white}
             numberOfLines={1}
-            style={styles.grow}
+            style={box.grow}
           >
             {leader.name}
           </Txt>
           <View style={[styles.wins, { gap: 4 * m.s }]}>
-            <Txt size={23 * m.s} color={leader.you ? ink : seatColors[0]}>
+            <Txt size={textSize.number * m.s} color={leader.you ? ink : seatColors[0]}>
               {count}
             </Txt>
-            <Txt size={13 * m.s} color={leader.you ? ink : PALE}>
+            <Txt size={textSize.caption * m.s} color={leader.you ? ink : colors.white}>
               {unit}
             </Txt>
           </View>
@@ -204,7 +196,7 @@ function Row({
 
 function Gap({ m }: { m: Metrics }) {
   return (
-    <View style={[styles.column, { gap: 5 * m.s, paddingVertical: 6 * m.s }]}>
+    <View style={[box.column, { gap: 5 * m.s, paddingVertical: 6 * m.s }]}>
       {[0, 1, 2].map((dot) => (
         <View
           key={dot}
@@ -219,13 +211,13 @@ function Empty({ m }: { m: Metrics }) {
   return (
     <Animated.View
       entering={popIn(80)}
-      style={[styles.column, { paddingTop: 60 * m.s, gap: 10 * m.s }]}
+      style={[box.column, { paddingTop: 60 * m.s, gap: 10 * m.s }]}
     >
       <CardFace face={cardFaces[40]} width={142 * m.s} />
-      <Txt size={25 * m.s} center style={{ marginTop: 12 * m.s }}>
+      <Txt size={textSize.heading * m.s} center style={{ marginTop: 12 * m.s }}>
         {t.leaderboard.empty}
       </Txt>
-      <Txt size={16.5 * m.s} color={colors.lilac} center style={{ maxWidth: 270 * m.s }}>
+      <Txt size={textSize.body * m.s} color={colors.lilac} center style={{ maxWidth: 270 * m.s }}>
         {t.leaderboard.emptyHint}
       </Txt>
     </Animated.View>
@@ -253,7 +245,7 @@ export function Leaderboard({ m }: { m: Metrics }) {
   const backing = (
     <Animated.View
       style={[
-        styles.backing,
+        box.abs,
         { top: -FADE, left: -m.left, width: m.width, bottom: line - m.height },
         cover,
       ]}
@@ -264,7 +256,7 @@ export function Leaderboard({ m }: { m: Metrics }) {
           <LinearGradient
             start={vec(0, 0)}
             end={vec(0, FADE * 1.5)}
-            colors={["rgba(21,10,61,0)", colors.night]}
+            colors={[fade(colors.night, 0), colors.night]}
           />
         </Rect>
       </Canvas>
@@ -276,7 +268,7 @@ export function Leaderboard({ m }: { m: Metrics }) {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={box.grow}>
       <Page m={m} title={t.leaderboard.title} scroll={scroll}>
         {!data ? (
           error ? (
@@ -346,8 +338,7 @@ export function Leaderboard({ m }: { m: Metrics }) {
           <Button
             label={t.close}
             color={colors.lilac}
-            height={52 * m.s}
-            text={20 * m.s}
+            height={buttonSize.medium * m.s}
             onPress={() => setOpen(null)}
           />
         </Sheet>
@@ -357,15 +348,7 @@ export function Leaderboard({ m }: { m: Metrics }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  abs: { position: "absolute" },
-  row: { flexDirection: "row", alignItems: "center" },
-  middle: { alignItems: "center", justifyContent: "center" },
-  column: { alignItems: "center" },
-  grow: { flex: 1 },
   pinned: { zIndex: 1 },
-  backing: { position: "absolute" },
-  you: { backgroundColor: seatColors[0] },
   wins: { flexDirection: "row", alignItems: "baseline" },
   dot: { backgroundColor: colors.muted },
 });

@@ -12,7 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { glyphs } from "../match/sprites";
 import { t } from "../strings";
-import { colors, ink, seatColors } from "../theme";
+import { colors, fade, ink, seatColors } from "../theme";
 import { Glass } from "./glass";
 import type { Metrics } from "./metrics";
 import { dropUp, PRESS_IN, PRESS_OUT } from "./motion";
@@ -227,6 +227,6 @@ const styles = StyleSheet.create({
     top: INSET,
     bottom: INSET,
     borderRadius: HEIGHT / 2 - INSET,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: fade(colors.white, 0.16),
   },
 });

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeOutUp, LinearTransition } from "react-native-reanimated";
-import { colors, ink } from "../theme";
+import { colors, ink, textSize } from "../theme";
+import { box } from "./box";
 import { useMetrics, type Metrics } from "./metrics";
 import { dropIn } from "./motion";
 import { Plate } from "./panel";
@@ -22,7 +23,7 @@ function Card({ entry, m }: { entry: Toast; m: Metrics }) {
           accessibilityRole="alert"
           accessibilityLabel={entry.message}
         >
-          <Txt size={16 * m.s}>{entry.message}</Txt>
+          <Txt size={textSize.body * m.s}>{entry.message}</Txt>
         </Pressable>
       </Plate>
     </Animated.View>
@@ -35,7 +36,7 @@ export function Toaster() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.stack, { top: m.top + 4 * m.s, left: m.left, width: m.column, gap: 4 * m.s }]}
+      style={[box.abs, { top: m.top + 4 * m.s, left: m.left, width: m.column, gap: 4 * m.s }]}
     >
       {toasts.map((entry) => (
         <Card key={entry.id} entry={entry} m={m} />
@@ -45,6 +46,5 @@ export function Toaster() {
 }
 
 const styles = StyleSheet.create({
-  stack: { position: "absolute" },
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
 });
