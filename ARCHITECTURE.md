@@ -203,8 +203,8 @@ up to three hearts; above three it shows the count beside one heart. An
 opponent's hearts and prediction markers stack above the avatar over one dark
 patch that fades out at its edges, so the table rim and the timer ring never
 show through them; the patch draws over the turn burst. The viewer's sit in one row left of the prediction hint,
-hearts first, outside the avatar's motion; the markers fly out from under the
-seat when the viewer predicts. A white number at the right of that row shows
+hearts first, outside the avatar's motion, and appears when the viewer predicts;
+the markers fly out from under the seat. A white number at the right of that row shows
 all predictions added up minus the tricks in the round, from the first
 prediction until the round is scored. An opponent's prediction and a
 seat's lost lives show inside the avatar frame, in place of the portrait. The

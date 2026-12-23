@@ -491,8 +491,12 @@ export const Seat = memo(function Seat({
   useEffect(() => {
     rise.set(withSpring(lines, { duration: 420, dampingRatio: 0.7 }));
   }, [lines, rise]);
-  const hearts = !out && (
-    <Animated.View exiting={FadeOut.delay(520).duration(220)} style={styles.abs}>
+  const hearts = !out && (!me || bid !== null) && (
+    <Animated.View
+      entering={me ? popIn() : undefined}
+      exiting={lives === 0 ? FadeOut.delay(520).duration(220) : popOut(160)}
+      style={styles.abs}
+    >
       {!me && (
         <Animated.Image
           source={{ uri: sprites.shade }}
