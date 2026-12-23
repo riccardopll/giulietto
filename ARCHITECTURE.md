@@ -30,7 +30,8 @@ separate. Matches with bots do not contribute to player statistics or rankings.
 
 The finished table opens rematch lobbies itself, with a code derived from the
 command ID, so one invite exists per table and retries reuse the same lobby.
-Invites expire after a minute; the table then accepts a new one.
+Invites expire after a minute; the table then accepts a new one. The new lobby
+keeps the rules, the bots, and their seats and that of the player who asked.
 
 Deploy workers before applying remote migrations. Worker changes must run against the
 previous schema until migrations finish. This keeps old finalizers from restoring

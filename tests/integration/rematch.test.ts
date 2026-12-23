@@ -9,6 +9,9 @@ afterEach(() => vi.useRealTimers());
 async function finishedTable(players: ReturnType<typeof guest>[]) {
   const { code } = await api.state(players[0], { action: "create" });
   for (const player of players.slice(1)) await api.state(player, { action: "join", code });
+  await api.state(players[0], { action: "settings", option: "startingLives", value: 5, code });
+  await api.state(players[0], { action: "settings", option: "turnSeconds", value: 20, code });
+  await api.state(players[0], { action: "addBot", seat: 5, code });
   const started = await api.state(players[0], { action: "start", code });
   await runInDurableObject(env.ROOMS.getByName(code), (_instance, ctx) => {
     const room = ctx.storage.kv.get("room") as { game: Game };
@@ -50,8 +53,19 @@ test("a rematch opens one private lobby that invited players can join until it e
   expect((await host.command({ action: "rematch", commandId })).type).toBe("ack");
 
   const lobby = await api.state(players[1], { action: "join", code: invite.code });
-  expect(lobby).toMatchObject({ phase: "lobby", public: false, host: state.host });
-  expect(lobby.players.map((player) => player.name)).toEqual(["bot_1", "bot_2"]);
+  expect(lobby).toMatchObject({
+    phase: "lobby",
+    public: false,
+    host: state.host,
+    startingLives: 5,
+    turnSeconds: 20,
+  });
+  const bot = state.players.find((player) => player.bot)!;
+  expect(lobby.players).toMatchObject([
+    { name: "bot_1", seat: 0, lives: 5 },
+    { name: bot.name, bot: true, seat: 5, lives: 5 },
+    { name: "bot_2", lives: 5 },
+  ]);
   expect(lobby.players[0].avatar).toBe(state.players.find((p) => p.id === state.host)!.avatar);
 
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -64,7 +78,7 @@ test("a rematch opens one private lobby that invited players can join until it e
   expect(reopened.rematch!.code).not.toBe(invite.code);
   vi.useRealTimers();
   const second = await api.state(players[2], { action: "join", code: reopened.rematch!.code });
-  expect(second.players.map((player) => player.name)).toEqual(["bot_3"]);
+  expect(second.players.map((player) => player.name)).toEqual(["bot_3", bot.name]);
   host.close();
   other.close();
   await Promise.all([host.closed, other.closed]);
