@@ -153,6 +153,7 @@ export function Highlights({
   tight?: boolean;
 }) {
   const gap = 9 * m.s;
+  const text = (tight ? 60 : 66) * m.s;
   return (
     <View style={[styles.row, { gap }]}>
       <Panel
@@ -163,17 +164,19 @@ export function Highlights({
         style={styles.grow}
         inner={{ height: 66 * m.s * 2 + gap + 11 * m.s, padding: 13 * m.s }}
       >
-        <View style={[styles.card, { right: 7 * m.s, top: 10 * m.s }]}>
+        <View style={[styles.card, { right: (tight ? 18 : 20) * m.s }]}>
           <CardFace face={cardFaces[ACE_OF_COINS]} width={(tight ? 60 : 76) * m.s} />
         </View>
-        <Txt size={44 * m.s} color={ink}>
+        <Txt
+          size={44 * m.s}
+          color={ink}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ width: text }}
+        >
           {stats.acesOfCoinsPlayed ?? 0}
         </Txt>
-        <Txt
-          size={14 * m.s}
-          color={ink}
-          style={{ width: (tight ? 66 : 74) * m.s, lineHeight: 17 * m.s }}
-        >
+        <Txt size={14 * m.s} color={ink} style={{ width: text, lineHeight: 17 * m.s }}>
           {t.profile.acesPlayed}
         </Txt>
       </Panel>
@@ -199,5 +202,11 @@ const styles = StyleSheet.create({
   middle: { alignItems: "center", justifyContent: "center" },
   grow: { flex: 1 },
   key: { padding: 2.5, backgroundColor: ink },
-  card: { position: "absolute", transform: [{ rotate: "12deg" }] },
+  card: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    transform: [{ rotate: "12deg" }],
+  },
 });
