@@ -28,7 +28,7 @@ export function Home({
   onDemo?: () => void;
 }) {
   const [pending, setPending] = useState<"match" | "create" | "join">("match");
-  const foot = barSpace(m) + RISE + 14 * m.s;
+  const foot = barSpace(m) + RISE + 30 * m.s;
   const actions = 180 * m.s;
   const hero = m.height - m.top - foot - actions;
   const u = Math.min(m.width / 402, hero / HERO);
