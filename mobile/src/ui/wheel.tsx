@@ -71,7 +71,7 @@ export const Wheel = memo(function Wheel({
   const turn = useSharedValue(0);
   const open = useSharedValue(intro && !isCalm() ? 0 : 1);
   useEffect(() => {
-    open.set(withTiming(1, { duration: 900, easing: Easing.out(Easing.back(1.1)) }));
+    open.set(withTiming(1, { duration: 900, easing: Easing.out(Easing.back(0.6)) }));
   }, [open]);
   useAnimatedReaction(
     () => Math.round(turn.value / STEP),

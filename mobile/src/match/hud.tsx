@@ -10,7 +10,7 @@ import Animated, {
 import { t } from "../strings";
 import { colors } from "../theme";
 import { Button } from "../ui/button";
-import { popIn, popOut } from "../ui/motion";
+import { popIn, popOut } from "./pop";
 import { Outlined } from "../ui/text";
 import type { Geometry } from "./layout";
 import { Signal } from "./signal";

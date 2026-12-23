@@ -8,7 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { calm, clock } from "../clock";
 import { colors, ink } from "../theme";
-import { popIn, popOut } from "../ui/motion";
+import { popIn, popOut } from "./pop";
 import type { Geometry } from "./layout";
 
 const WAIT_MS = 600;

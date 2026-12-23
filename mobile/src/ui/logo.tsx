@@ -66,7 +66,7 @@ const LOVE = 4;
 function pop(time: number) {
   "worklet";
   const at = Math.max(0, Math.min(1, time / 0.34)) - 1;
-  return 1 + 3.2 * at * at * at + 2.2 * at * at;
+  return 1 + 2.3 * at * at * at + 1.3 * at * at;
 }
 
 function useLetter(index: number, born: SharedValue<number>) {

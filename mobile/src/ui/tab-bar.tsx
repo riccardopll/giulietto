@@ -50,8 +50,8 @@ function Tab({
     if (selected)
       hop.set(
         withSequence(
-          withTiming(0.82, { duration: 70 }),
-          withSpring(1, { duration: 420, dampingRatio: 0.42 }),
+          withTiming(0.88, { duration: 70 }),
+          withSpring(1, { duration: 380, dampingRatio: 0.6 }),
         ),
       );
   }, [hop, selected]);

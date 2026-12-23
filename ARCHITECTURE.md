@@ -119,6 +119,10 @@ never closes to a dark screen first. The launch screen is the app badge on plain
 purple on both platforms, because a colour fills any screen and Expo's plugin
 does not stretch a picture. While the app rejoins a table it shows only the sky,
 then a spinner if that takes long.
+
+Menu motion is calmer than the table's: pieces start near their final size and
+barely overshoot. Each has its own `popIn`.
+
 The pages of the menu swap under one tab bar: leaderboard, home behind the
 raised Play button in the middle, and profile, which opens the settings. The
 star is a fixed view above one container that holds the backdrop and the screen:
