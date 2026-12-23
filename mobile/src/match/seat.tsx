@@ -349,9 +349,9 @@ export const Seat = memo(function Seat({
   const ray = (me ? 52.6 : 43.5) * u;
   const digit = (me ? 1 : 0.88) * u;
   const tilt = [{ rotate: `${TILT[seat]}deg` }];
-  const tag = 68 * u;
   const drop = 6 * u;
   const type = Math.max(NAME, 12.5 * u);
+  const tag = type * 5.44;
 
   const [shown, setShown] = useState(lives);
   const [bidPop, setBidPop] = useState<number | null>(bidding && !me ? bid : null);

@@ -8,12 +8,12 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { standings } from "../../../src/client/standings";
 import { tableOrder } from "../../../src/client/table-order";
 import { findPlayer, SEATS } from "../../../src/shared/game";
 import { t } from "../strings";
 import { box } from "../ui/box";
+import { useInsets } from "../ui/metrics";
 import { afterPaint } from "../ui/motion";
 import { chairColors, colors, ink } from "../theme";
 import { Backdrop, Sparks } from "./backdrop";
@@ -117,9 +117,8 @@ export function Table({
   onReady: () => void;
 }) {
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const { game, stage } = scene;
-  const { top, bottom } = insets;
+  const { top, bottom } = useInsets();
   const players = tableOrder(game).seats.length;
   const me = findPlayer(game, game.you);
   const watcher = !me;

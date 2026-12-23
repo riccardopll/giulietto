@@ -215,6 +215,10 @@ build the transform from it: a new array counts as a change every frame. A
 canvas that is usually empty sits in a view with no opacity until it is needed.
 Measure on a release build.
 
+The app does not support iPads, but an iPad can run it in a window. A top safe
+area smaller than a status bar means such a window: the top 48 points stay
+empty, because the window's buttons sit there and take the taps.
+
 The hand is one flat row inside the safe area. Hand cards are one size for
 every hand; a full hand overlaps, and the player drags a card out to see it.
 A hand card drags at any time and draws over everything on the table; a drop
