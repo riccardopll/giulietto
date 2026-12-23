@@ -115,11 +115,10 @@ Menus are built from the pieces in `mobile/src/ui` and nothing else. The app is
 in one of three worlds: menu, lobby, or table. A change of world takes a
 picture of the old screen, swaps the screen under it, and opens a star in the
 picture from the player's last tap, or from the middle when they did not tap. It
-never closes to a dark screen first. The iOS launch screen is a still picture of
-the menu's sky, `art/launch.svg`, without a logo, as Apple asks, and fades into the
-menu; change it together with the backdrop. Android shows the icon there, its own
-standard. While the app rejoins a table it shows only the sky, then a spinner if
-that takes long.
+never closes to a dark screen first. The launch screen is the app badge on plain
+purple on both platforms, because a colour fills any screen and Expo's plugin
+does not stretch a picture. While the app rejoins a table it shows only the sky,
+then a spinner if that takes long.
 The pages of the menu swap under one tab bar: leaderboard, home behind the
 raised Play button in the middle, and profile, which opens the settings. The
 star is a fixed view above one container that holds the backdrop and the screen:

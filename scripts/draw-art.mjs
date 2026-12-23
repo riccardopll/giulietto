@@ -42,18 +42,17 @@ async function drawCards(cards, width, folder) {
     );
 }
 
-async function drawPicture(name, width, height = width) {
+async function drawPicture(name) {
   const page = await browser.newPage();
-  await draw(page, `art/${name}.svg`, `mobile/assets/${name}.png`, width, height, "image/png");
+  await draw(page, `art/${name}.svg`, `mobile/assets/${name}.png`, 1024, 1024, "image/png");
 }
 
 await Promise.all([
   drawCards(ALL, 440, "public/cards/neapolitan"),
   drawCards(WHEEL, 570, "mobile/assets/wheel"),
-  drawPicture("icon", 1024),
-  drawPicture("launch", 402, 874),
-  drawPicture("android-back", 1024),
-  drawPicture("android-front", 1024),
-  drawPicture("android-mono", 1024),
+  drawPicture("icon"),
+  drawPicture("android-back"),
+  drawPicture("android-front"),
+  drawPicture("android-mono"),
 ]);
 await browser.close();
