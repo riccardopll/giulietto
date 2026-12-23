@@ -42,6 +42,7 @@ run it after changing an SVG and never ship the SVGs. The web client and the
 app's matches and leaderboard share the bitmaps in `public/cards/neapolitan`,
 sized for the largest card there at three pixels per point. The cards on the
 app's home screen are larger and have their own set in `mobile/assets/wheel`.
+Their licence, CC BY-SA 3.0, requires the credits in the app's settings.
 The same script draws the app icon from `art/icon.svg`. The icon follows Apple's
 grid: everything is centred, the disc fills the outer circle (80% of the width)
 and the star the middle one (50%).
@@ -65,7 +66,7 @@ missing.
 The app talks to the same server as the web client. `EXPO_PUBLIC_API_URL` sets
 the address at build time; without it a release build uses
 `https://giulietto.online` and a debug build `http://localhost:5173`.
-`EXPO_PUBLIC_DEV_TOOLS=1` adds the scripted offline demo and its panel. A player
+`EXPO_PUBLIC_DEV_TOOLS=1` adds an offline demo table and its panel. A player
 is a random token in the device's secure store, separate from web players.
 
 EAS makes and signs the builds for devices and stores; the project is
@@ -156,6 +157,21 @@ at random. The middle of the ring shows only the player count. Rules live in a b
 below it and in its sheet, so a new rule is one more row and never crowds the
 ring.
 
+"How to play" is a match, not a page to read. It runs on the phone alone, with
+the shared rules and the server's bot, so it needs no connection, never touches
+the stats, and nobody can join it. The coach explains the game at an empty table
+and deals only then, because cards in the hand ask to be played. The first round
+has fixed cards and accepts only the move the coach asks for; the hands are
+chosen so that both ways to play the Ace of Coins end the round as the coach
+tells it. The next two rounds have fixed cards but free moves: the two-card
+hands cost at most one life each, so everyone reaches the one-card round, where
+the player bids first because the last of two players would have only one legal
+bid. Then the match goes on against the bot, and the player leaves at any time.
+The coach's bubble talks about the game; symbols on the table get labels on a
+dimmed screen instead. It has no turn timer, so nobody is rushed while reading.
+An invite link opened meanwhile takes over. The first visit to the Play screen
+points at the button with a tooltip, once.
+
 The app has no field for a lobby code and shows none. Invite links open the
 website until the app has a paid Apple team for universal links; until then, the
 home screen offers to join when the clipboard holds a link.
@@ -186,6 +202,7 @@ raised card covers no other card and the tap area of every card is the part of
 it that shows. A second tap on the raised card lowers it; a tap never plays a
 face-up card. A tap on a played card, or on an opponent's card in the blind
 round, enlarges it toward the middle of the table, and a second tap puts it back.
+The Aces in the lesson's deck are the same cards and do the same.
 Cards and seats hold still at rest. The viewer predicts with a tap on the big
 number on the table, on their own avatar, or on the "Tap to predict" text
 between the viewer's seat and the hand; the hand stays clear of the text. Until the tap, the number and

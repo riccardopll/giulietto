@@ -49,7 +49,7 @@ export function Sheet({
               {title}
             </Txt>
             {message && (
-              <Txt size={16.5 * m.s} color={colors.lilac} center style={{ lineHeight: 22 * m.s }}>
+              <Txt size={16.5 * m.s} color={colors.lilac} center>
                 {message}
               </Txt>
             )}

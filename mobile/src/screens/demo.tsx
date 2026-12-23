@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { createDemo, type DemoOptions } from "../demo";
+import { advancePreview } from "../../../src/client/preview/games";
+import { DEMO_YOU, demoGame, type DemoOptions } from "../demo";
 import { DevTools } from "../devtools";
 
 export { DevButton } from "../devtools";
+import { loadBot } from "../match/bot";
+import { createOffline } from "../match/offline";
 import { createSceneQueue, type Scene } from "../match/scene";
 import { Table } from "../match/table";
 import { useBack } from "../ui/back";
@@ -21,18 +24,25 @@ function Play({
   onReady: () => void;
 }) {
   const [scene, setScene] = useState<Scene | null>(null);
-  const [{ queue, demo }] = useState(() => {
+  const [{ queue, offline: match }] = useState(() => {
     const queue = createSceneQueue(setScene);
-    return { queue, demo: createDemo(queue.push, options) };
+    return {
+      queue,
+      offline: createOffline({
+        you: DEMO_YOU,
+        advance: (game) => advancePreview(game, loadBot()),
+        emit: queue.push,
+      }),
+    };
   });
 
   useEffect(() => {
-    demo.start();
+    match.start(demoGame(options));
     return () => {
-      demo.stop();
+      match.stop();
       queue.reset();
     };
-  }, [demo, queue]);
+  }, [match, queue, options]);
 
   const shown = useMemo(
     () => scene && { ...scene, game: { ...scene.game, spectatorCount: spectators } },
@@ -46,13 +56,14 @@ function Play({
       connection={offline ? "reconnecting" : ""}
       rematch="Play again"
       onReady={onReady}
-      onBid={demo.bid}
-      onPlay={demo.play}
+      onBid={match.bid}
+      onPlay={match.play}
       onLeave={onExit}
       onHome={onExit}
       onRematch={() => {
+        match.stop();
         queue.reset();
-        demo.start();
+        match.start(demoGame(options));
       }}
     />
   );

@@ -26,7 +26,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { ambient } from "../clock";
+import { ambient, nudge } from "../clock";
 import { t } from "../strings";
 import { colors, ink } from "../theme";
 import { Tap } from "../ui/tap";
@@ -42,15 +42,7 @@ const KEY_GAP = 37;
 const ARC = 170;
 const AVATAR = 80;
 const SNAP = { damping: 17, stiffness: 190, mass: 0.8 };
-const BEAT = 2.4;
 const BEAT_WAIT = 1.4;
-
-function nudge(time: number) {
-  "worklet";
-  if (time < 0) return 0;
-  const at = time % BEAT;
-  return Math.sin(at * Math.PI * 4) * Math.exp(-at * 3);
-}
 
 type Shared = {
   pos: SharedValue<number>;
@@ -233,6 +225,7 @@ export const Prediction = memo(function Prediction({
   fx,
   count,
   legal,
+  only,
   initial,
   color,
   onConfirm,
@@ -241,6 +234,7 @@ export const Prediction = memo(function Prediction({
   fx: Fx;
   count: number;
   legal: number[];
+  only?: number;
   initial: number;
   color: string;
   onConfirm: (bid: number) => void;
@@ -325,7 +319,7 @@ export const Prediction = memo(function Prediction({
 
   const confirm = useStable((value: number) => {
     if (done) return;
-    if (!legal.includes(value)) {
+    if (!legal.includes(value) || (only ?? value) !== value) {
       deny(-1);
       return;
     }

@@ -368,6 +368,7 @@ export const glyphs = {
   lock: lines("M34 46 V34 C34 10 66 10 66 34 V46", 12, (canvas) =>
     canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(18, 44, 64, 44), 9, 9), fill(ink)),
   ),
+  help: lines("M32 36 C32 10 70 12 68 36 C67 50 50 50 50 64 M50 84 V84.1", 14),
   globe: lines(
     "M50 14 A36 36 0 1 0 50.01 14 M50 14 C28 34 28 66 50 86 C72 66 72 34 50 14 M14 50 H86",
     9,

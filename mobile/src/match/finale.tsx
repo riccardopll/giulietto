@@ -13,9 +13,10 @@ import { isCalm } from "../clock";
 import { t } from "../strings";
 import { colors, font, ink, seatColors } from "../theme";
 import { Badge } from "../ui/badge";
+import { Bubble } from "../ui/bubble";
 import { Button } from "../ui/button";
 import { riseIn } from "../ui/motion";
-import { Panel, Plate } from "../ui/panel";
+import { Plate } from "../ui/panel";
 import { Txt } from "../ui/text";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
@@ -110,15 +111,11 @@ function Rival({ u, row, wide, tilt }: { u: number; row: Standing; wide: number;
 }
 
 function Invite({ u, from, tail }: { u: number; from: Standing; tail: number }) {
-  const size = 24 * u;
-  const point = { left: tail - size / 2, width: size, height: size, borderRadius: 4 * u };
   return (
     <View accessible accessibilityRole="alert" accessibilityLabel={t.table.rematchAsk(from.name)}>
-      <View style={[styles.abs, styles.point, point, { bottom: -7 * u, backgroundColor: ink }]} />
-      <Panel
-        color={colors.paper}
-        radius={20 * u}
-        drop={4 * u}
+      <Bubble
+        u={u}
+        tail={tail}
         inner={[
           styles.row,
           { gap: 11 * u, paddingLeft: 10 * u, paddingRight: 14 * u, paddingVertical: 7 * u },
@@ -135,10 +132,7 @@ function Invite({ u, from, tail }: { u: number; from: Standing; tail: number }) 
         >
           {t.table.rematchAsk(from.name)}
         </Txt>
-      </Panel>
-      <View
-        style={[styles.abs, styles.point, point, { bottom: 0, backgroundColor: colors.paper }]}
-      />
+      </Bubble>
     </View>
   );
 }
@@ -301,7 +295,6 @@ const styles = StyleSheet.create({
   place: { backgroundColor: ink },
   placeFace: { backgroundColor: colors.lilac },
   name: { width: "100%" },
-  point: { transform: [{ rotate: "45deg" }] },
   grow: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center" },
 });

@@ -19,10 +19,12 @@ import { Panel } from "../ui/panel";
 import { Txt } from "../ui/text";
 import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
+import { Coach } from "./coach";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
 import { Hud } from "./hud";
 import { canBid, canPlay, cardSize, geometry, placeCards, type Touch } from "./layout";
+import type { Lesson } from "./lesson";
 import { Prediction } from "./prediction";
 import { CARDS_MS, DECK_MS, FIRST_DECK_MS, type Scene } from "./scene";
 import { Seat } from "./seat";
@@ -94,6 +96,7 @@ export function Table({
   connection = "",
   rematch = t.results.rematch,
   invite,
+  coach,
   onBid,
   onPlay,
   onLeave,
@@ -105,6 +108,7 @@ export function Table({
   connection?: string;
   rematch?: string;
   invite?: { by: string; until: number };
+  coach?: { lesson: Lesson | null; onNext: () => void };
   onBid: (bid: number) => Outcome;
   onPlay: (card: number, mode?: "high" | "low") => Outcome;
   onLeave: () => void;
@@ -123,6 +127,8 @@ export function Table({
     () => geometry(width, height, top, bottom, players, watcher),
     [width, height, top, bottom, players, watcher],
   );
+  const lesson =
+    scene.live && (stage === "table" || stage === "result") ? (coach?.lesson ?? null) : null;
   const order = tableOrder(game);
   const seats = order.seats;
   const chairs = chairsOf(game, seats);
@@ -165,7 +171,9 @@ export function Table({
   const [alarm, setAlarm] = useState({ at: "", left: 0 });
   const played = (card: number) => game.trick.some((move) => move.card === card);
   const picked =
-    choice && choice.round === round && choice.played === played(choice.card) ? choice.card : null;
+    choice && choice.round === round && choice.played === played(choice.card)
+      ? choice.card
+      : (lesson?.card ?? null);
   const bidding = canBid(scene);
   const winnerSeat = seats.indexOf(game.lastWinner ?? "");
   const turnSeat = stage === "table" ? seats.indexOf(order.current ?? "") : -1;
@@ -272,7 +280,9 @@ export function Table({
   const scored = stage === "result" || stage === "finale";
   const bids = game.players.flatMap((player) => player.bid ?? []);
   const predicted =
-    scored || stage === "deal" || !bids.length ? null : bids.reduce((sum, bid) => sum + bid, 0);
+    scored || stage === "deal" || !bids.length || lesson?.bid !== undefined
+      ? null
+      : bids.reduce((sum, bid) => sum + bid, 0);
   const hope = Math.round(
     (me?.hand ?? []).reduce<number>(
       (sum, card) => sum + (card === null ? 0 : card >= 31 ? 1 : card > 22 ? 0.4 : 0),
@@ -348,6 +358,7 @@ export function Table({
             fx={fx}
             count={game.count}
             legal={game.legalBids}
+            only={lesson?.bid}
             initial={initial}
             color={tints[0]}
             onConfirm={bid}
@@ -374,7 +385,9 @@ export function Table({
                 fx={fx}
                 hand={hand}
                 peek={!item.mine && ["hand", "play", "peek"].includes(item.pose.kind)}
-                ready={hand && playable}
+                ready={
+                  hand && playable && !lesson?.waits && (lesson?.card ?? item.card) === item.card
+                }
                 line={g.floor - 226 * g.u}
                 onTap={onTap}
                 onDrop={onDrop}
@@ -462,6 +475,7 @@ export function Table({
           </Chunk>
         </>
       )}
+      {coach && lesson && <Coach g={g} fx={fx} lesson={lesson} onNext={coach.onNext} />}
       {champion && (
         <Finale
           g={g}

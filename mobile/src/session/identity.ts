@@ -6,6 +6,7 @@ const KEYS = {
   name: "giulietto-name",
   room: "giulietto-room",
   locale: "giulietto-locale",
+  tutorial: "giulietto-tutorial",
 };
 const NONE = "-";
 

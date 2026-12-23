@@ -225,12 +225,7 @@ function Empty({ m }: { m: Metrics }) {
       <Txt size={25 * m.s} center style={{ marginTop: 12 * m.s }}>
         {t.leaderboard.empty}
       </Txt>
-      <Txt
-        size={16.5 * m.s}
-        color={colors.lilac}
-        center
-        style={{ lineHeight: 22 * m.s, maxWidth: 270 * m.s }}
-      >
+      <Txt size={16.5 * m.s} color={colors.lilac} center style={{ maxWidth: 270 * m.s }}>
         {t.leaderboard.emptyHint}
       </Txt>
     </Animated.View>

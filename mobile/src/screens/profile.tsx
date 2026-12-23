@@ -27,7 +27,7 @@ export function Failed({ m, message }: { m: Metrics; message: string }) {
         drop={6 * m.s}
         inner={[styles.centre, { padding: 18 * m.s, gap: 12 * m.s }]}
       >
-        <Txt size={17 * m.s} center style={{ lineHeight: 23 * m.s }}>
+        <Txt size={17 * m.s} center>
           {message}
         </Txt>
         <Button

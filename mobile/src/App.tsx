@@ -21,6 +21,7 @@ import { Lobby } from "./screens/lobby";
 import { Match } from "./screens/match";
 import { Profile } from "./screens/profile";
 import { Settings } from "./screens/settings";
+import { Tutorial } from "./screens/tutorial";
 import { inviteCode } from "./session/invite";
 import { savedRoom, session, stats, useSession } from "./session/store";
 import { useLocale } from "./strings";
@@ -43,11 +44,12 @@ const WAIT_MS = 400;
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 200 });
 
-function world(game: GameView | null, starting: boolean, demo: boolean) {
+type Offline = "demo" | "tutorial" | null;
+
+function world(game: GameView | null, starting: boolean, offline: Offline) {
   if (starting) return "start";
-  if (demo) return "demo";
   if (game) return `${game.phase === "lobby" ? "lobby" : "match"}:${game.code}`;
-  return "menu";
+  return offline ?? "menu";
 }
 
 function Shell() {
@@ -55,10 +57,10 @@ function Shell() {
   const m = useMetrics();
   const { game, busy, travelling, connection } = useSession();
   const [booting, setBooting] = useState(savedRoom !== "");
-  const [demo, setDemo] = useState(false);
+  const [offline, setOffline] = useState<Offline>(null);
   const [page, setPage] = useState<Page>("home");
   const [came, setCame] = useState<Page | null>(null);
-  const target = world(game, booting, demo);
+  const target = world(game, booting, offline);
   const [stage, setStage] = useState({ key: target, game });
   const [covered, setCovered] = useState(booting);
   const [ready, setReady] = useState("");
@@ -68,6 +70,7 @@ function Shell() {
   const away = travelling || moving;
   const kind = stage.key.split(":")[0];
 
+  if (game && offline) setOffline(null);
   if (game && !moving && game !== stage.game) setStage({ key: target, game });
   if (kind !== "menu" && (page !== "home" || came !== "home")) {
     setPage("home");
@@ -139,7 +142,7 @@ function Shell() {
         collapsable={false}
         pointerEvents={away || covered ? "none" : "auto"}
       >
-        {(moving || (kind !== "match" && kind !== "demo")) && (
+        {(moving || ["menu", "lobby", "start"].includes(kind)) && (
           <MenuBackdrop width={m.width} height={m.height} />
         )}
         <LayoutAnimationConfig key={stage.key} skipExiting>
@@ -158,13 +161,19 @@ function Shell() {
                 >
                   {page === "home" && (
                     <>
-                      <Home m={m} intro={!came} />
-                      {dev && <dev.DevButton onPress={() => setDemo(true)} />}
+                      <Home m={m} intro={!came} onTutorial={() => setOffline("tutorial")} />
+                      {dev && <dev.DevButton onPress={() => setOffline("demo")} />}
                     </>
                   )}
                   {page === "leaderboard" && <Leaderboard m={m} />}
                   {page === "profile" && <Profile m={m} onSettings={() => go("settings")} />}
-                  {page === "settings" && <Settings m={m} onBack={() => go("profile")} />}
+                  {page === "settings" && (
+                    <Settings
+                      m={m}
+                      onBack={() => go("profile")}
+                      onTutorial={() => setOffline("tutorial")}
+                    />
+                  )}
                 </Animated.View>
                 <TabBar m={m} page={page} onChange={go} />
               </>
@@ -175,7 +184,10 @@ function Shell() {
             {kind === "match" && stage.game && (
               <Match m={m} code={stage.game.code} onReady={onReady} />
             )}
-            {kind === "demo" && dev && <dev.Demo onExit={() => setDemo(false)} onReady={onReady} />}
+            {kind === "tutorial" && <Tutorial onExit={() => setOffline(null)} onReady={onReady} />}
+            {kind === "demo" && dev && (
+              <dev.Demo onExit={() => setOffline(null)} onReady={onReady} />
+            )}
           </View>
         </LayoutAnimationConfig>
       </View>

@@ -22,9 +22,7 @@ function Card({ entry, m }: { entry: Toast; m: Metrics }) {
           accessibilityRole="alert"
           accessibilityLabel={entry.message}
         >
-          <Txt size={16 * m.s} style={{ lineHeight: 21 * m.s }}>
-            {entry.message}
-          </Txt>
+          <Txt size={16 * m.s}>{entry.message}</Txt>
         </Pressable>
       </Plate>
     </Animated.View>

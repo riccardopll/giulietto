@@ -1,10 +1,17 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { AccessibilityInfo } from "react-native";
-import { makeMutable, useFrameCallback, type FrameInfo } from "react-native-reanimated";
+import {
+  makeMutable,
+  useDerivedValue,
+  useFrameCallback,
+  useSharedValue,
+  type FrameInfo,
+} from "react-native-reanimated";
 
 export const clock = makeMutable(0);
 export const ambient = makeMutable(0);
 export const calm = makeMutable(false);
+const BEAT = 2.4;
 let still = false;
 
 function settle(on: boolean) {
@@ -17,6 +24,21 @@ AccessibilityInfo.addEventListener("reduceMotionChanged", settle);
 
 export function isCalm() {
   return still;
+}
+
+export function nudge(time: number) {
+  "worklet";
+  if (time < 0) return 0;
+  const at = time % BEAT;
+  return Math.sin(at * Math.PI * 4) * Math.exp(-at * 3);
+}
+
+export function useNudge(delay: number) {
+  const born = useSharedValue(Infinity);
+  useEffect(() => {
+    born.set(ambient.get() + delay);
+  }, [born, delay]);
+  return useDerivedValue(() => nudge(ambient.value - born.value));
 }
 
 export function useClock() {

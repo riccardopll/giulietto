@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
 import { glyphs } from "../match/sprites";
@@ -78,9 +78,93 @@ function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
   );
 }
 
-export function Settings({ m, onBack }: { m: Metrics; onBack: () => void }) {
+const LINKS = [
+  { text: "scans", url: "https://commons.wikimedia.org/wiki/Category:Naples_deck" },
+  { text: "licence", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
+  { text: "fontLicence", url: "https://openfontlicense.org/open-font-license-official-text/" },
+] as const;
+
+function Credits({ m, onClose }: { m: Metrics; onClose: () => void }) {
+  return (
+    <Sheet m={m} title={t.settings.credits} onClose={onClose}>
+      {[t.credits.cards, t.credits.fonts].map((text) => (
+        <Txt key={text} size={16 * m.s} center>
+          {text}
+        </Txt>
+      ))}
+      {LINKS.map(({ text, url }) => (
+        <Button
+          key={text}
+          label={t.credits[text]}
+          icon={glyphs.link}
+          color={colors.lilac}
+          height={44 * m.s}
+          text={17 * m.s}
+          onPress={() => void Linking.openURL(url).catch(() => {})}
+        />
+      ))}
+    </Sheet>
+  );
+}
+
+function Row({
+  m,
+  icon,
+  label,
+  value = "",
+  flag,
+  onPress,
+}: {
+  m: Metrics;
+  icon: string;
+  label: string;
+  value?: string;
+  flag?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Tap label={value ? `${label}, ${value}` : label} onPress={onPress}>
+      <Panel
+        color={colors.tile}
+        radius={18 * m.s}
+        drop={5 * m.s}
+        rim={3}
+        inner={[styles.row, { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s }]}
+      >
+        <Image
+          source={{ uri: icon }}
+          style={{ width: 26 * m.s, height: 26 * m.s, tintColor: colors.white }}
+        />
+        <Txt size={19 * m.s} style={styles.grow}>
+          {label}
+        </Txt>
+        {flag && <Txt size={22 * m.s}>{flag}</Txt>}
+        {value !== "" && (
+          <Txt size={17 * m.s} color={seatColors[0]}>
+            {value}
+          </Txt>
+        )}
+        <Image
+          source={{ uri: glyphs.back }}
+          style={[styles.forward, { width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] }]}
+        />
+      </Panel>
+    </Tap>
+  );
+}
+
+export function Settings({
+  m,
+  onBack,
+  onTutorial,
+}: {
+  m: Metrics;
+  onBack: () => void;
+  onTutorial: () => void;
+}) {
   const locale = useLocale();
-  const [choosing, setChoosing] = useState(false);
+  const [open, setOpen] = useState<"language" | "credits" | null>(null);
+  const close = () => setOpen(null);
   const swipe = useMemo(
     () =>
       Gesture.Pan()
@@ -110,44 +194,26 @@ export function Settings({ m, onBack }: { m: Metrics; onBack: () => void }) {
             />
           }
         >
-          <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s }}>
-            <Tap
-              label={`${t.settings.language}, ${current.name}`}
-              onPress={() => setChoosing(true)}
-            >
-              <Panel
-                color={colors.tile}
-                radius={18 * m.s}
-                drop={5 * m.s}
-                rim={3}
-                inner={[
-                  styles.row,
-                  { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s },
-                ]}
-              >
-                <Image
-                  source={{ uri: glyphs.globe }}
-                  style={{ width: 26 * m.s, height: 26 * m.s, tintColor: colors.white }}
-                />
-                <Txt size={19 * m.s} style={styles.grow}>
-                  {t.settings.language}
-                </Txt>
-                <Txt size={22 * m.s}>{current.flag}</Txt>
-                <Txt size={17 * m.s} color={seatColors[0]}>
-                  {current.name}
-                </Txt>
-                <Image
-                  source={{ uri: glyphs.back }}
-                  style={[
-                    styles.forward,
-                    { width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] },
-                  ]}
-                />
-              </Panel>
-            </Tap>
+          <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s, gap: 10 * m.s }}>
+            <Row
+              m={m}
+              icon={glyphs.globe}
+              label={t.settings.language}
+              value={current.name}
+              flag={current.flag}
+              onPress={() => setOpen("language")}
+            />
+            <Row m={m} icon={glyphs.help} label={t.tutorial.title} onPress={onTutorial} />
+            <Row
+              m={m}
+              icon={glyphs.cards}
+              label={t.settings.credits}
+              onPress={() => setOpen("credits")}
+            />
           </Animated.View>
         </Page>
-        {choosing && <Languages m={m} onClose={() => setChoosing(false)} />}
+        {open === "language" && <Languages m={m} onClose={close} />}
+        {open === "credits" && <Credits m={m} onClose={close} />}
       </View>
     </GestureDetector>
   );

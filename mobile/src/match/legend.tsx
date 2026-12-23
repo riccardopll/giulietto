@@ -1,0 +1,99 @@
+import { Canvas, LinearGradient, Rect, vec } from "@shopify/react-native-skia";
+import * as Haptics from "expo-haptics";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { t } from "../strings";
+import { colors, seatColors } from "../theme";
+import { popIn } from "../ui/motion";
+import { Txt } from "../ui/text";
+import type { Geometry } from "./layout";
+
+const LIT = 24;
+const FADE = 26;
+const LINE = 16;
+const DARK = "#0b0422e6";
+const CLEAR = "#0b042200";
+
+export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
+  const { u, width, height, hintY } = g;
+  const { lives, ring, total, go } = t.tutorial.legend;
+  const at = (y: number) => (hintY + y * u) / height;
+  const above = height - hintY + LIT * u;
+  const below = hintY + LIT * u;
+  const line = { width: 2.5 * u, height: LINE * u, borderRadius: 2 * u };
+  return (
+    <Animated.View
+      entering={FadeIn.duration(260)}
+      exiting={FadeOut.duration(180)}
+      style={styles.fill}
+    >
+      <Canvas style={styles.fill} pointerEvents="none">
+        <Rect x={0} y={0} width={width} height={height}>
+          <LinearGradient
+            start={vec(0, 0)}
+            end={vec(0, height)}
+            colors={[DARK, DARK, CLEAR, CLEAR, DARK, DARK]}
+            positions={[0, at(-LIT - FADE), at(-LIT), at(LIT), at(LIT + FADE), 1]}
+          />
+        </Rect>
+      </Canvas>
+      <Pressable
+        style={styles.fill}
+        onPress={() => {
+          Haptics.selectionAsync();
+          onNext();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${lives}. ${ring}. ${total}. ${go}`}
+      >
+        <Animated.View
+          entering={popIn(300)}
+          style={[styles.label, { left: 14 * u, width: 108 * u, bottom: above, gap: 5 * u }]}
+        >
+          <Txt size={17 * u} center>
+            {lives}
+          </Txt>
+          <View style={[styles.line, line]} />
+        </Animated.View>
+        <Animated.View
+          entering={popIn(900)}
+          style={[styles.label, { left: 36 * u, width: 200 * u, top: below, gap: 5 * u }]}
+        >
+          <View style={[styles.line, line]} />
+          <Txt size={17 * u} center>
+            {ring}
+          </Txt>
+        </Animated.View>
+        <Animated.View
+          entering={popIn(1500)}
+          style={[
+            styles.label,
+            styles.right,
+            { right: 14 * u, width: 160 * u, bottom: above, gap: 5 * u },
+          ]}
+        >
+          <Txt size={17 * u} style={styles.end}>
+            {total}
+          </Txt>
+          <View style={[styles.line, line, { marginRight: 20 * u }]} />
+        </Animated.View>
+        <Animated.View
+          entering={popIn(2100)}
+          style={[styles.label, { left: 0, right: 0, top: g.cy - 12 * u }]}
+        >
+          <Txt size={20 * u} color={seatColors[0]} caps>
+            {go}
+          </Txt>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { ...StyleSheet.absoluteFill },
+  label: { position: "absolute", alignItems: "center" },
+  right: { alignItems: "flex-end" },
+  end: { textAlign: "right" },
+  line: { backgroundColor: colors.white },
+});
