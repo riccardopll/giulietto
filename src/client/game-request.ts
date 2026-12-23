@@ -2,7 +2,7 @@ import type { EntryCommand, TableCommand } from "../shared/commands";
 import type { GameView } from "../shared/game";
 import { GameError, type ErrorCode } from "../shared/game-error";
 
-export type HttpCommand = (EntryCommand | TableCommand) & {
+type HttpCommand = (EntryCommand | TableCommand) & {
   code?: string;
   name?: string;
   commandId?: string;

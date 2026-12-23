@@ -24,7 +24,7 @@ export type Host = {
   watch: (wake: () => void) => () => void;
 };
 
-export const page: Host = {
+const page: Host = {
   base: "",
   hidden: () => typeof document !== "undefined" && document.visibilityState === "hidden",
   watch(wake) {

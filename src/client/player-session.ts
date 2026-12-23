@@ -54,11 +54,6 @@ export function restorePlayer() {
   return { token, name };
 }
 
-export function forgetPlayer() {
-  for (const key of [tokenKey, nameKey]) document.cookie = `${key}=; Max-Age=0; Path=/`;
-  storeRoom(null);
-}
-
 export function savePlayerName(name: string) {
   writeCookie(nameKey, new TextDecoder().decode(new TextEncoder().encode(name)));
 }

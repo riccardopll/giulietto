@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { GameError } from "../shared/game-error";
 import { t } from "./i18n";
-import { forgetPlayer } from "./player-session";
 import { toast } from "./toast";
 import type { Profile, StatsResponse } from "../shared/player-stats";
 export function usePlayerStats(
@@ -72,26 +71,11 @@ export function usePlayerStats(
       setSaving(false);
     }
   }
-  async function remove() {
-    setSaving(true);
-    const response = await fetch("/api/profile", {
-      method: "DELETE",
-      headers: { "x-player-token": token },
-    }).catch(() => null);
-    if (response?.ok) {
-      forgetPlayer();
-      location.replace("/");
-      return;
-    }
-    setSaving(false);
-    toast.show(t.errors.deleteFailed, { id: "profile-error" });
-  }
   return {
     data,
     error,
     saving,
     save,
-    remove,
     refresh,
   };
 }

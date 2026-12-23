@@ -144,7 +144,6 @@ export default function App({ preview }: { preview?: PreviewSession }) {
               error={account.error}
               saving={account.saving}
               onSave={account.save}
-              onDelete={account.remove}
               onBack={() => navigate("home")}
             />
           )

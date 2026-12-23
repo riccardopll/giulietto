@@ -4,10 +4,12 @@ import { cn } from "../utils";
 const colors = ["bg-primary", "bg-gold", "bg-felt", "bg-silver", "bg-bronze"];
 const fraction = (n: number) => n - Math.floor(n);
 
-export function Confetti({ pieces = 48 }: { pieces?: number }) {
+const PIECES = 48;
+
+export function Confetti() {
   return (
     <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden" aria-hidden="true">
-      {Array.from({ length: pieces }, (_, i) => {
+      {Array.from({ length: PIECES }, (_, i) => {
         const random = (salt: number) => fraction(Math.sin((i + 1) * salt) * 10000);
         return (
           <span

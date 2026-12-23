@@ -3,7 +3,7 @@ import { en } from "./locales/en";
 import { it } from "./locales/it";
 
 const dictionaries = { en, it };
-export type Locale = keyof typeof dictionaries;
+type Locale = keyof typeof dictionaries;
 const storageKey = "giulietto-locale";
 
 function isLocale(value: unknown): value is Locale {

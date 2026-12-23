@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { errorMessage, formatDecimal, t } from "../i18n";
 import { toast } from "../toast";
-import { Pencil, PlayingCard, Target, Timer, Trash2 } from "lucide-react";
+import { Pencil, PlayingCard, Target, Timer } from "lucide-react";
 import { winRate, type Profile, type StatsResponse } from "../../shared/player-stats";
 import { type AvatarId } from "../../shared/avatars";
 import { Avatar } from "./avatar";
@@ -67,7 +67,6 @@ export function PlayerPages({
   error,
   saving,
   onSave,
-  onDelete,
   onBack,
 }: {
   page: "profile" | "leaderboard";
@@ -76,11 +75,9 @@ export function PlayerPages({
   error: boolean;
   saving: boolean;
   onSave: (profile: Profile) => Promise<void>;
-  onDelete: () => Promise<void>;
   onBack: () => void;
 }) {
   const [editing, setEditing] = useState<"name" | "avatar" | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const stats = data?.player;
   return (
     <main key={page} className="mx-auto w-full max-w-md animate-[page-in_.2s_ease-out] pb-8">
@@ -199,25 +196,6 @@ export function PlayerPages({
                   </div>
                 ))}
               </dl>
-              <Button
-                variant="muted"
-                className="mx-auto mt-3 flex"
-                disabled={saving}
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-                {t.profile.delete}
-              </Button>
-              <ActionDialog
-                confirmation
-                open={deleting}
-                onOpenChange={setDeleting}
-                title={t.profile.deleteTitle}
-                description={t.profile.deleteText}
-                actionLabel={saving ? t.profile.deleting : t.profile.deleteAction}
-                busy={saving}
-                onSubmit={onDelete}
-              />
             </>
           ) : (
             <p

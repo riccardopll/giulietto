@@ -88,27 +88,3 @@ test("profile edits recover from failed saves and stats loads without shifting l
   });
   await expect(page.getByRole("dialog", { name: "Edit your name" })).toBeHidden();
 });
-
-test("deleting your data asks first and starts again as a new player", async ({ page }) => {
-  await page.goto("/?page=profile");
-  await page.getByRole("button", { name: "Edit your name", exact: true }).click();
-  await page.getByLabel("New name").fill("bot_1");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Edit your name" })).toBeHidden();
-  const token = async () =>
-    (await page.context().cookies()).find(({ name }) => name === "giulietto-token")?.value;
-  const before = await token();
-
-  await page.getByRole("button", { name: "Delete my data" }).click();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Edit your name", exact: true })).toHaveText(
-    "bot_1",
-  );
-  await page.getByRole("button", { name: "Delete my data" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.getByRole("button", { name: "Open your profile" }).click();
-  await expect(page.getByRole("button", { name: "Edit your name", exact: true })).toHaveText(
-    "Guest",
-  );
-  expect(await token()).not.toBe(before);
-});

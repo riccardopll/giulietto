@@ -16,6 +16,7 @@ export type ErrorCode =
   | "spectating"
   | "nameRequired"
   | "nameLength"
+  | "nameOffensive"
   | "avatarRequired"
   | "codeInvalid"
   | "optionRequired"

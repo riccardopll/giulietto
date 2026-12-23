@@ -1,5 +1,6 @@
 import { isAvatar } from "../shared/avatars";
 import type { Command, EntryCommand, TableCommand } from "../shared/commands";
+import { isOffensive } from "./offensive-names";
 import { chatText, sendChat } from "../shared/chat";
 import { EMOTE_IDS, sendEmote } from "../shared/emotes";
 import { GameError, type ErrorCode } from "../shared/game-error";
@@ -203,6 +204,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
 export function displayName(value: unknown) {
   const name = typeof value === "string" ? value.trim().slice(0, 20) : "Guest";
   if (!name) throw new GameError("nameRequired");
+  if (isOffensive(name)) throw new GameError("nameOffensive");
   return name;
 }
 export function roomCode(value: unknown) {

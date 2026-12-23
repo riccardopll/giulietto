@@ -38,7 +38,6 @@ export const en = {
     leaderboard: "Leaderboard",
     switchLanguage: "Italiano",
   },
-  footer: { privacy: "Privacy", support: "Support", credits: "Credits" },
   profile: {
     title: "Your profile",
     chooseAvatar: "Choose your avatar",
@@ -53,12 +52,6 @@ export const en = {
     averagePrediction: "Average prediction",
     averageTurn: "Average turn time",
     loading: "Loading stats…",
-    delete: "Delete my data",
-    deleteTitle: "Delete your data?",
-    deleteText:
-      "You'll lose your name, avatar, stats and leaderboard place for good, and start again from zero.",
-    deleteAction: "Delete",
-    deleting: "Deleting…",
   },
   leaderboard: {
     title: "Leaderboard",
@@ -264,8 +257,8 @@ export const en = {
     timeout: "The request timed out. Please try again.",
     unreachable: "Could not reach the table. Please try again.",
     statsFailed: "Could not load player stats.",
+    nameOffensive: "This name isn't allowed. Choose another one.",
     profileFailed: "Could not save your profile.",
-    deleteFailed: "Could not delete your data. Try again.",
   } satisfies Partial<Record<ErrorCode | "unknown", string>>,
 };
 
