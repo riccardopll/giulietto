@@ -6,7 +6,6 @@ import { ChatButton, type ChatState } from "./chat";
 import { Confetti } from "./confetti";
 import { LifeCount } from "./lives";
 import { WinnerPodium } from "./winner-podium";
-import { Button } from "@ui/button";
 import { Countdown, CountdownBar } from "@ui/countdown";
 
 const cellClass = "px-1 py-3 text-center align-middle whitespace-normal wrap-anywhere";
@@ -45,13 +44,11 @@ export function ResultsPanel({
   onReset: () => void;
 }) {
   const remaining = useCountdown(game, preview);
-  const finished = game.phase === "finished";
-  const winner = finished && game.winner ? findPlayer(game, game.winner) : undefined;
-  if (winner)
+  if (game.phase === "finished")
     return (
       <WinnerPodium
         game={game}
-        winner={winner}
+        winner={findPlayer(game, game.winner!)!}
         busy={busy}
         invite={invite}
         onRematch={onRematch}
@@ -64,15 +61,13 @@ export function ResultsPanel({
       <div className="mb-4 px-1 pt-2 text-left">
         <div className="flex items-center gap-3">
           <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">
-            {finished ? t.results.closed : game.tie ? t.results.tie : t.results.round}
+            {game.tie ? t.results.tie : t.results.round}
           </h1>
-          {!finished && (
-            <ChatButton
-              className="-my-1.5 ml-auto"
-              unread={chat.unread}
-              onClick={() => chat.setOpen(true)}
-            />
-          )}
+          <ChatButton
+            className="-my-1.5 ml-auto"
+            unread={chat.unread}
+            onClick={() => chat.setOpen(true)}
+          />
         </div>
         {game.tie && <p className="mt-1 text-sm text-muted-foreground">{t.results.tieNote}</p>}
       </div>
@@ -140,16 +135,10 @@ export function ResultsPanel({
           </tbody>
         </table>
       </div>
-      {finished ? (
-        <Button size="lg" className="mt-6 w-full max-w-68" onClick={onReset}>
-          {t.backToTables}
-        </Button>
-      ) : (
-        <div className="mt-3 border-t pt-4">
-          <Countdown className="justify-center" label={t.results.next} remaining={remaining} />
-          <CountdownBar className="mt-4" remaining={remaining} total={ROUND_PAUSE_MS} />
-        </div>
-      )}
+      <div className="mt-3 border-t pt-4">
+        <Countdown className="justify-center" label={t.results.next} remaining={remaining} />
+        <CountdownBar className="mt-4" remaining={remaining} total={ROUND_PAUSE_MS} />
+      </div>
     </section>
   );
 }

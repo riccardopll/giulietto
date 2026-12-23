@@ -1,5 +1,6 @@
 import { isAvatar } from "../shared/avatars";
 import type { Command, EntryCommand, TableCommand } from "../shared/commands";
+import { isOffensive } from "./offensive-names";
 import { chatText, sendChat } from "../shared/chat";
 import { EMOTE_IDS, sendEmote } from "../shared/emotes";
 import { GameError, type ErrorCode } from "../shared/game-error";
@@ -8,6 +9,7 @@ import {
   autoPlays,
   bid,
   forfeit,
+  freeSeat,
   deal,
   play,
   makePlayer,
@@ -16,11 +18,12 @@ import {
   MIN_TURN_SECONDS,
   MAX_TURN_SECONDS,
   MAX_STARTING_LIVES,
+  SEATS,
   type Game,
   findPlayer,
 } from "../shared/game";
 
-const botNames = ["Vannacci", "Tutorial", "Perso", "Pippa", "Netanyahu", "Slayer 1.90"];
+const botNames = ["Bender", "Marvin", "Rosie", "Sonny", "Robby", "Johnny 5"];
 
 function integer(value: unknown, code: ErrorCode) {
   if (typeof value !== "number" || !Number.isInteger(value)) throw new GameError(code);
@@ -57,10 +60,15 @@ function fields(input: Record<string, unknown>): EntryCommand | TableCommand {
       return { action: "settings", option, value };
     }
     case "start":
-    case "addBot":
     case "rematch":
     case "leave":
       return { action: input.action };
+    case "addBot": {
+      if (input.seat === undefined) return { action: "addBot" };
+      const seat = integer(input.seat, "invalidRequest");
+      if (seat < 0 || seat >= SEATS) throw new GameError("invalidRequest");
+      return { action: "addBot", seat };
+    }
     case "kick":
       if (typeof input.playerId !== "string") throw new GameError("playerRequired");
       return { action: "kick", playerId: input.playerId };
@@ -118,8 +126,8 @@ export function join(
     (game.spectators ??= []).push({ id, name, seen: now });
     return;
   }
-  if (game.players.length >= 6) throw new GameError("tableFull");
-  game.players.push({ ...makePlayer(id, name, now), lives: game.startingLives });
+  if (game.players.length >= SEATS) throw new GameError("tableFull");
+  game.players.push({ ...makePlayer(id, name, now, freeSeat(game)), lives: game.startingLives });
   if (!game.host) game.host = id;
   tick(game, now);
 }
@@ -162,11 +170,11 @@ export function apply(game: Game, id: string, input: Command, now: number) {
   } else if (input.action === "addBot") {
     if (game.host !== id) throw new GameError("hostOnlyBots");
     if (game.phase !== "lobby") throw new GameError("botsLobbyOnly");
-    if (game.players.length >= 6) throw new GameError("tableFull");
+    if (game.players.length >= SEATS) throw new GameError("tableFull");
     const names = botNames.filter((name) => !game.players.some((member) => member.name === name));
     const name = names[Math.floor(Math.random() * names.length)];
     game.players.push({
-      ...makePlayer(`bot:${crypto.randomUUID()}`, name, now),
+      ...makePlayer(`bot:${crypto.randomUUID()}`, name, now, freeSeat(game, input.seat)),
       lives: game.startingLives,
       bot: true,
     });
@@ -196,6 +204,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
 export function displayName(value: unknown) {
   const name = typeof value === "string" ? value.trim().slice(0, 20) : "Guest";
   if (!name) throw new GameError("nameRequired");
+  if (isOffensive(name)) throw new GameError("nameOffensive");
   return name;
 }
 export function roomCode(value: unknown) {

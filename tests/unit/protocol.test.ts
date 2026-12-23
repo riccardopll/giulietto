@@ -235,3 +235,23 @@ test("normalizes accepted commands and drops unknown fields", () => {
     commandId,
   });
 });
+
+test("seats chosen in the lobby set the turn order of the match", () => {
+  const commandId = crypto.randomUUID();
+  const game = lobbyFixture(1);
+  join(game, "p1", "bot_2", 200);
+  const addBot = (seat?: number) => apply(game, "p0", { action: "addBot", seat, commandId }, 200);
+  addBot(1);
+  addBot(1);
+  addBot();
+  expect(game.players.map((p) => p.seat)).toEqual([0, 3, 1, 2, 5]);
+  join(game, "p2", "bot_3", 200);
+  expect(game.players.at(-1)).toMatchObject({ id: "p2", seat: 4 });
+  apply(game, "p0", { action: "kick", playerId: "p1", commandId }, 200);
+  deal(game, 300);
+  const start = game.players.findIndex((p) => p.seat === 0);
+  const around = [...game.players.slice(start), ...game.players.slice(0, start)];
+  expect(around.map((p) => p.seat)).toEqual([0, 1, 2, 4, 5]);
+  expect(game.order).toEqual(game.players.map((p) => p.id));
+  expect(() => command({ action: "addBot", seat: 6, commandId })).toThrow("invalidRequest");
+});

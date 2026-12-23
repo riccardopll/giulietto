@@ -24,5 +24,6 @@ export type Leader = PlayerStats & Profile & { you: boolean };
 export type StatsResponse = {
   player: PlayerStats;
   profile: Profile;
+  place: number | null;
   leaders: Leader[];
 };

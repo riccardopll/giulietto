@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { RotateCw } from "lucide-react";
 import { GameError } from "../shared/game-error";
 import { t } from "./i18n";
 import { toast } from "./toast";
@@ -39,13 +38,10 @@ export function usePlayerStats(
       .catch(() => {
         if (controller.signal.aborted || current !== version.current) return;
         setError(true);
-        toast.show(t.errors.statsFailed, {
-          id: "stats-error",
-          action: { label: t.retry, icon: RotateCw, onClick: refresh },
-        });
+        toast.show(t.errors.statsFailed, { id: "stats-error" });
       });
     return () => controller.abort();
-  }, [token, active, attempt, refresh]);
+  }, [token, active, attempt]);
   async function save(profile: Profile) {
     setSaving(true);
     try {
@@ -53,9 +49,12 @@ export function usePlayerStats(
         method: "POST",
         headers: { "Content-Type": "application/json", "x-player-token": token },
         body: JSON.stringify(profile),
-      });
-      const next = (await response.json()) as Profile & { error?: string };
-      if (!response.ok) throw next.error ? Error(next.error) : new GameError("profileFailed");
+      }).catch(() => null);
+      const next = (await response?.json().catch(() => null)) as
+        | (Profile & { error?: string })
+        | null;
+      if (!response?.ok || !next)
+        throw next?.error ? Error(next.error) : new GameError("profileFailed");
       ++version.current;
       setData((current) =>
         current

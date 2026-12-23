@@ -28,6 +28,11 @@ test.each([
   await expect(requestGame("guest-token", { action: "create" })).rejects.toMatchObject(error);
 });
 
+test("reports a failed connection as an unreachable table", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Offline")));
+  await expect(requestGame("guest-token", { action: "create" })).rejects.toThrow("unreachable");
+});
+
 test("bounds response body reads as well as the initial request", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {

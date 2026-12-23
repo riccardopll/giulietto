@@ -3,7 +3,7 @@ import type { Env } from "./env";
 import { isTableCommand, type Command } from "../shared/commands";
 import { GameError, type ErrorCode } from "../shared/game-error";
 import { createBot } from "../shared/bot";
-import { checkRematch } from "../shared/rematch";
+import { checkRematch, rematchLobby } from "../shared/rematch";
 import weights from "../../public/bot/weights.json";
 import {
   autoPlays,
@@ -18,6 +18,7 @@ import {
   findPlayer,
 } from "../shared/game";
 import { historyStatements } from "./match-history";
+import { deletionStatements } from "./player-deletion";
 import { eventStatements, gameEvents, type EventSource, type GameEvent } from "./game-events";
 import { apply, command, displayName, failure, lobbyCode } from "./protocol";
 
@@ -43,6 +44,13 @@ function botTurnAt(game: Game) {
     : Infinity;
 }
 
+function newGame(code: string, id: string, value: unknown) {
+  const input = command(value);
+  if (input.action !== "create" && input.action !== "match") throw new GameError("invalidRequest");
+  const host = makePlayer(id, displayName(input.name), Date.now());
+  if (input.avatar) host.avatar = input.avatar;
+  return makeGame(code, host, input.action === "match");
+}
 export class GameTable extends DurableObject<Env> {
   private rates = new Map<string, { start: number; count: number }>();
   constructor(ctx: DurableObjectState, env: Env) {
@@ -250,18 +258,15 @@ export class GameTable extends DurableObject<Env> {
   }
   private async openRematch(game: Game, id: string, commandId: string) {
     checkRematch(game, id, Date.now());
-    const player = findPlayer(game, id)!;
     const code = await lobbyCode(`rematch:${game.code}:${commandId}`);
-    const response = await this.env.ROOMS.getByName(code).fetch(`https://internal/${code}/create`, {
-      method: "POST",
-      headers: { "x-player-id": id },
-      body: JSON.stringify({
-        action: "create",
-        name: player.name,
-        avatar: player.avatar,
-        commandId,
-      }),
-    });
+    const response = await this.env.ROOMS.getByName(code).fetch(
+      `https://internal/${code}/rematch`,
+      {
+        method: "POST",
+        headers: { "x-player-id": id },
+        body: JSON.stringify(rematchLobby(game, id, code, Date.now())),
+      },
+    );
     if (response.ok) return code;
     const body = (await response.json().catch(() => null)) as { error?: ErrorCode } | null;
     const error = body?.error ?? "rematchFailed";
@@ -305,19 +310,12 @@ export class GameTable extends DurableObject<Env> {
       const id = req.headers.get("x-player-id")!;
       const attachment: Attachment = { id, roomCode: code };
       try {
-        if (url.pathname.endsWith("/create")) {
-          const input = command(await req.json());
-          if (input.action !== "create" && input.action !== "match")
-            throw new GameError("invalidRequest");
+        const rematch = url.pathname.endsWith("/rematch");
+        if (rematch || url.pathname.endsWith("/create")) {
+          const game = rematch ? await req.json<Game>() : newGame(code, id, await req.json());
           let room = this.read();
           if (room && room.game.host !== id) throw new GameError("tableExists");
           if (!room) {
-            const game = makeGame(
-              code,
-              makePlayer(id, displayName(input.name), Date.now()),
-              input.action === "match",
-            );
-            if (input.avatar) game.players[0].avatar = input.avatar;
             room = { game, updated: Date.now(), deliveredSequence: 0 };
             this.ctx.storage.kv.put("room", room);
             await this.schedule(room);
@@ -542,6 +540,8 @@ export class GameTable extends DurableObject<Env> {
         this.ctx.storage.kv.put("room", room);
         await this.schedule(room);
       });
+      if (pending.last && pending.game.phase === "finished")
+        await this.env.DB.batch(deletionStatements(this.env.DB));
     } catch (error) {
       console.error("Match history delivery will retry", error);
     }

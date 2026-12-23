@@ -68,7 +68,8 @@ test("profile edits recover from failed saves and stats loads without shifting l
     },
     { times: 1 },
   );
-  await statsError.getByRole("button", { name: "Retry", exact: true }).click();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await page.getByRole("button", { name: "Open your profile" }).click();
   await expect.poll(() => !!statsRetry).toBe(true);
   await expect(editName).toBeDisabled();
   await expect(editAvatar).toBeDisabled();

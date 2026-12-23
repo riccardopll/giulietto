@@ -1,4 +1,4 @@
-import { findPlayer, type Game } from "./game";
+import { findPlayer, makeGame, makePlayer, type Game } from "./game";
 import { GameError } from "./game-error";
 
 export const REMATCH_INVITE_MS = 60000;
@@ -14,4 +14,16 @@ export function checkRematch(game: Game, id: string, now: number) {
 export function inviteRematch(game: Game, id: string, code: string, now: number) {
   checkRematch(game, id, now);
   game.rematch = { code, by: id, expiresAt: now + REMATCH_INVITE_MS };
+}
+
+export function rematchLobby(game: Game, id: string, code: string, now: number) {
+  const { name, avatar, seat } = findPlayer(game, id)!;
+  const lobby = makeGame(code, { ...makePlayer(id, name, now, seat), avatar }, false);
+  lobby.startingLives = game.startingLives;
+  lobby.turnSeconds = game.turnSeconds;
+  for (const player of game.players)
+    if (player.bot)
+      lobby.players.push({ ...makePlayer(player.id, player.name, now, player.seat), bot: true });
+  for (const player of lobby.players) player.lives = lobby.startingLives;
+  return lobby;
 }

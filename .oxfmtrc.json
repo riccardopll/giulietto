@@ -3,6 +3,7 @@
   "ignorePatterns": [
     "dist/**",
     ".wrangler/**",
+    "mobile/package-lock.json",
     "package-lock.json",
     "public/**",
     "src/client/cn-tables.ts"

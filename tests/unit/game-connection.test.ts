@@ -1,35 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GameConnection } from "../../src/client/game-connection";
 import { view } from "../../src/shared/game";
-import { gameFixture } from "./helpers";
-
-class Socket {
-  static OPEN = 1;
-  static sockets: Socket[] = [];
-  readyState = 0;
-  onopen?: () => void;
-  onmessage?: (event: { data: string }) => void;
-  onclose?: (event: { code: number; reason: string }) => void;
-  send = vi.fn();
-  close = vi.fn(() => {
-    this.readyState = 2;
-  });
-  constructor() {
-    Socket.sockets.push(this);
-  }
-  open() {
-    this.readyState = Socket.OPEN;
-    this.onopen?.();
-  }
-  receive(message: unknown) {
-    this.onmessage?.({ data: JSON.stringify(message) });
-  }
-  disconnect(code = 1006, reason = "") {
-    if (this.readyState === 3) return;
-    this.readyState = 3;
-    this.onclose?.({ code, reason });
-  }
-}
+import { gameFixture, Socket } from "./helpers";
 
 let connection: GameConnection;
 const state = () => view(gameFixture(), "p0");
@@ -46,7 +18,7 @@ beforeEach(() => {
   vi.stubGlobal("WebSocket", Socket);
   vi.stubGlobal("document", page);
   vi.stubGlobal("window", new EventTarget());
-  vi.stubGlobal("location", { href: "https://game.test/", protocol: "https:" });
+  vi.stubGlobal("location", { origin: "https://game.test" });
   request = vi.fn<typeof fetch>().mockImplementation(async () => Response.json(state()));
   vi.stubGlobal("fetch", request);
   Socket.sockets = [];

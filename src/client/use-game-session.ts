@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { Check, RotateCw } from "lucide-react";
+import { Check } from "lucide-react";
 import { errorMessage, t } from "./i18n";
 import { toast } from "./toast";
 import { isTableCommand, type EntryCommand, type TableCommand } from "../shared/commands";
@@ -229,13 +229,10 @@ export function useGameSession(preview?: PreviewSession, onExit?: () => void) {
     } catch (e) {
       if (e instanceof GameRequestError && !e.retryable) httpAttempt.current = null;
       if (input.action === "leave" && gameRef.current?.phase === "lobby") reset();
-      else if (input.action === "leave") {
-        setLeaveOpen(false);
-        toast.show(errorMessage(e), {
-          id: "game-error",
-          action: { label: t.retry, icon: RotateCw, onClick: () => void act(input) },
-        });
-      } else showError(e);
+      else {
+        if (input.action === "leave") setLeaveOpen(false);
+        showError(e);
+      }
       return false;
     } finally {
       setBusy(false);
@@ -256,10 +253,7 @@ export function useGameSession(preview?: PreviewSession, onExit?: () => void) {
       history.replaceState({ ...history.state, giuliettoTable: s.code }, "", `?table=${s.code}`);
       accept(s);
     } catch (e) {
-      toast.show(errorMessage(e), {
-        id: "game-error",
-        action: { label: t.retry, icon: RotateCw, onClick: () => void moveTo(code) },
-      });
+      showError(e);
     } finally {
       setBusy(false);
     }

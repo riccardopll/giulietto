@@ -16,7 +16,7 @@ export function seedRandom(seed: number) {
 
 export function lobbyFixture(people = 3): Game {
   const players = Array.from({ length: people }, (_, i) =>
-    makePlayer(`p${i}`, `bot_${i + 1}`, 100),
+    makePlayer(`p${i}`, `bot_${i + 1}`, 100, i),
   );
   return { ...makeGame("ABCDEFGH", players[0], false), players };
 }
@@ -42,4 +42,32 @@ export function gameFixture(
     order: game.players.map((player) => player.id),
     deadline: 100 + game.turnSeconds * 1000,
   };
+}
+
+export class Socket {
+  static OPEN = 1;
+  static sockets: Socket[] = [];
+  readyState = 0;
+  onopen?: () => void;
+  onmessage?: (event: { data: string }) => void;
+  onclose?: (event: { code: number; reason: string }) => void;
+  send = vi.fn();
+  close = vi.fn(() => {
+    this.readyState = 2;
+  });
+  constructor(readonly url = "") {
+    Socket.sockets.push(this);
+  }
+  open() {
+    this.readyState = Socket.OPEN;
+    this.onopen?.();
+  }
+  receive(message: unknown) {
+    this.onmessage?.({ data: JSON.stringify(message) });
+  }
+  disconnect(code = 1006, reason = "") {
+    if (this.readyState === 3) return;
+    this.readyState = 3;
+    this.onclose?.({ code, reason });
+  }
 }

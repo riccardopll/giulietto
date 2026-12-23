@@ -12,6 +12,7 @@ export type Player = {
   avatar: AvatarId;
   id: string;
   name: string;
+  seat: number;
   bot?: boolean;
   lives: number;
   hand: number[];
@@ -63,12 +64,14 @@ export type Game = {
   tie: boolean;
   rematch?: Rematch;
 };
+export const SEATS = 6;
+const SEATING = [0, 3, 2, 5, 1, 4];
 export const DEFAULT_TURN_SECONDS = 30;
 export const MIN_TURN_SECONDS = 15;
 export const MAX_TURN_SECONDS = 40;
 export const ROUND_PAUSE_MS = 8000;
-export const TRICK_PAUSE_MS = 1600;
-export const AUTO_PLAY_MS = 1000;
+export const TRICK_PAUSE_MS = 1900;
+export const AUTO_PLAY_MS = 700;
 export const TABLE_RETENTION_MS = 86400000;
 export const SPECTATOR_RETENTION_MS = 120000;
 export const DEFAULT_STARTING_LIVES = 3;
@@ -98,10 +101,11 @@ export function makeGame(code: string, host: Player, isPublic: boolean): Game {
     tie: false,
   };
 }
-export function makePlayer(id: string, name: string, now: number): Player {
+export function makePlayer(id: string, name: string, now: number, seat = 0): Player {
   return {
     id,
     name,
+    seat,
     avatar: defaultAvatar(id),
     lives: DEFAULT_STARTING_LIVES,
     hand: [],
@@ -110,6 +114,10 @@ export function makePlayer(id: string, name: string, now: number): Player {
     seen: now,
     stats: { roundsPlayed: 0, tricksWon: 0, exactPredictions: 0, predictionError: 0 },
   };
+}
+export function freeSeat(game: Game, wish?: number) {
+  const free = SEATING.filter((seat) => !game.players.some((player) => player.seat === seat));
+  return free.find((seat) => seat === wish) ?? free[0];
 }
 export function findPlayer<T extends { id: string }>(game: { players: T[] }, id: string) {
   return game.players.find((player) => player.id === id);
@@ -128,15 +136,17 @@ export function autoPlays(game: Game) {
 export function turnMs(game: Game) {
   return autoPlays(game) ? AUTO_PLAY_MS : game.turnSeconds * 1000;
 }
+function randomBelow(range: number) {
+  const limit = Math.floor(4294967296 / range) * range;
+  let random;
+  do {
+    random = crypto.getRandomValues(new Uint32Array(1))[0];
+  } while (random >= limit);
+  return random % range;
+}
 function shuffle<T>(items: T[]) {
   for (let i = items.length - 1; i > 0; i--) {
-    const range = i + 1,
-      limit = Math.floor(4294967296 / range) * range;
-    let random;
-    do {
-      random = crypto.getRandomValues(new Uint32Array(1))[0];
-    } while (random >= limit);
-    const j = random % range;
+    const j = randomBelow(i + 1);
     [items[i], items[j]] = [items[j], items[i]];
   }
   return items;
@@ -146,7 +156,8 @@ export function deal(game: Game, now: number) {
     game.matchId = crypto.randomUUID();
     game.startedAt = now;
     for (const player of game.players) player.lives = game.startingLives;
-    shuffle(game.players);
+    game.players.sort((a, b) => a.seat - b.seat);
+    game.players.push(...game.players.splice(0, randomBelow(game.players.length)));
   }
   game.round++;
   game.count = 6 - ((game.round - 1) % 6);

@@ -171,7 +171,7 @@ describe("turns and tricks", () => {
     }
     expect(game).toMatchObject({ phase: "trick", lastWinner: "p0" });
     tick(game, game.deadline);
-    expect(game).toMatchObject({ phase: "playing", turn: 0, deadline: 1800 + AUTO_PLAY_MS });
+    expect(game).toMatchObject({ phase: "playing", turn: 0, deadline: 2100 + AUTO_PLAY_MS });
     expect(view(game, "p0").turnMs).toBe(AUTO_PLAY_MS);
     tick(game, game.deadline - 1);
     expect(game.trick).toEqual([]);
@@ -179,7 +179,7 @@ describe("turns and tricks", () => {
     expect(game.trick).toEqual([{ player: "p0", card: 20 }]);
     expect(autoPlays(game)).toBe(false);
     expect(view(game, "p1").canChooseAce).toBe(true);
-    expect(game.deadline).toBe(1800 + AUTO_PLAY_MS + game.turnSeconds * 1000);
+    expect(game.deadline).toBe(2100 + AUTO_PLAY_MS + game.turnSeconds * 1000);
     tick(game, game.deadline - 1);
     expect(game.trick).toHaveLength(1);
     play(game, "p1", 31, "low", 9000);
@@ -295,15 +295,15 @@ test("uses the configured move time across turns and the shorter pauses between 
   play(game, "p0", 1, undefined, 300);
   expect(game.deadline).toBe(10300);
   play(game, "p1", 11, undefined, 400);
-  expect(game.deadline).toBe(2000);
-  tick(game, 1999);
+  expect(game.deadline).toBe(2300);
+  tick(game, 2299);
   expect(game.phase).toBe("trick");
-  tick(game, 2000);
+  tick(game, 2300);
   expect(game.phase).toBe("playing");
   expect(game.deadline).toBe(3000);
   tick(game, 3000);
-  expect(game.deadline).toBe(4000);
-  tick(game, 4000);
+  expect(game.deadline).toBe(3700);
+  tick(game, 3700);
   expect(game.phase).toBe("trick");
   expect(game.deadline).toBe(5600);
   tick(game, 5600);

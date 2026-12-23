@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "Giulietto",
+    "slug": "giulietto",
+    "owner": "riccardopll",
+    "scheme": "giulietto",
+    "version": "1.1.0",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#150a3d",
+    "ios": {
+      "icon": "./assets/giulietto.icon",
+      "supportsTablet": false,
+      "bundleIdentifier": "online.giulietto.app",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "UIViewEdgeAntialiasing": true,
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeGameplayContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "online.giulietto.app",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-front.png",
+        "backgroundImage": "./assets/android-back.png",
+        "monochromeImage": "./assets/android-mono.png"
+      }
+    },
+    "plugins": [
+      "expo-font",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2a1378",
+          "image": "./assets/android-front.png",
+          "imageWidth": 240
+        }
+      ]
+    ],
+    "extra": { "eas": { "projectId": "225e17c6-9a60-4437-a86b-44b1df5ab2a7" } },
+    "runtimeVersion": { "policy": "appVersion" },
+    "updates": { "url": "https://u.expo.dev/225e17c6-9a60-4437-a86b-44b1df5ab2a7" }
+  }
+}

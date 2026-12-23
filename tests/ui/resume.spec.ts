@@ -117,7 +117,9 @@ test("reloading and reconnecting during play restore the player and hand and all
   const retry = returning.page.waitForRequest(
     (request) => request.method() === "POST" && request.postDataJSON()?.action === "leave",
   );
-  await returning.page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  await returning.page.getByRole("button", { name: "Leave table", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Leave table", exact: true }).click();
   expect((await retry).postDataJSON().commandId).toBe(leaveCommandId);
   await expect(returning.page.getByRole("button", { name: "Open your profile" })).toBeVisible();
   await synced(

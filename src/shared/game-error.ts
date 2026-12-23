@@ -16,6 +16,7 @@ export type ErrorCode =
   | "spectating"
   | "nameRequired"
   | "nameLength"
+  | "nameOffensive"
   | "avatarRequired"
   | "codeInvalid"
   | "optionRequired"
@@ -56,7 +57,8 @@ export type ErrorCode =
   | "unreachable"
   | "invalidResponse"
   | "statsFailed"
-  | "profileFailed";
+  | "profileFailed"
+  | "deleteFailed";
 
 export class GameError extends Error {
   constructor(readonly code: ErrorCode) {
