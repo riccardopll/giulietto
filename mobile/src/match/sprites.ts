@@ -248,13 +248,24 @@ function cards() {
 
 function gear() {
   return sprite(240, 240, (canvas) => {
-    canvas.scale(2.4, 2.4);
-    canvas.translate(50, 50);
-    canvas.drawCircle(0, 0, 22, line(ink, 17));
-    for (let tooth = 0; tooth < 8; tooth++) {
-      canvas.drawLine(0, -30, 0, -36, line(ink, 13));
-      canvas.rotate(45, 0, 0);
-    }
+    canvas.scale(2.6, 2.6);
+    canvas.translate(46, 46);
+    const corners = Array.from({ length: 24 }, (_, index) => {
+      const [reach, turn] = [
+        [26, -0.66],
+        [37, -0.38],
+        [37, 0.38],
+        [26, 0.66],
+      ][index % 4];
+      const angle = ((Math.floor(index / 4) * 2 + turn) * Math.PI) / 6;
+      return `${Math.sin(angle) * reach} ${-Math.cos(angle) * reach}`;
+    });
+    const shape = path(`M${corners.join(" L")} Z`);
+    canvas.drawPath(shape, line(ink, 9));
+    canvas.drawPath(shape, fill(ink));
+    const hole = fill(ink);
+    hole.setBlendMode(BlendMode.Clear);
+    canvas.drawCircle(0, 0, 13, hole);
   });
 }
 
