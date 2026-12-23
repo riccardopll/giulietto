@@ -168,7 +168,6 @@ export const en = {
     send: "Send message",
   },
   results: {
-    closed: "Table closed",
     tie: "Everyone returns",
     round: "Round results",
     tieNote: "All players return with one life.",

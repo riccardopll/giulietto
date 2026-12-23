@@ -166,7 +166,6 @@ export const it: Messages = {
     send: "Invia il messaggio",
   },
   results: {
-    closed: "Tavolo chiuso",
     tie: "Tutti di nuovo in gioco",
     round: "Risultati del round",
     tieNote: "Tutti i giocatori tornano con una vita.",
