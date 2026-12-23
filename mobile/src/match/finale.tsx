@@ -1,17 +1,10 @@
-import {
-  Canvas,
-  Group,
-  Path,
-  RadialGradient,
-  Rect,
-  usePathValue,
-  vec,
-} from "@shopify/react-native-skia";
+import { Canvas, Path, RadialGradient, Rect, usePathValue, vec } from "@shopify/react-native-skia";
 import { memo, useMemo } from "react";
-import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
-import Animated, { FadeIn, useDerivedValue } from "react-native-reanimated";
+import { Image, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { t } from "../strings";
 import { colors, font, ink, seatColors } from "../theme";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Plate } from "../ui/panel";
 import { Txt } from "../ui/text";
@@ -56,20 +49,60 @@ function Confetti({ g, fx, tint }: { g: Geometry; fx: Fx; tint: number }) {
   return <Path path={path} color={seatColors[tint]} />;
 }
 
+const TILT = [-4, 3, -3, 4, -3];
+
 export type Standing = {
   id: string;
   place: number;
   name: string;
-  picture: ImageSourcePropType;
+  bot: boolean;
   color: string;
   you: boolean;
 };
+
+function Rival({ u, row, wide, tilt }: { u: number; row: Standing; wide: number; tilt: number }) {
+  return (
+    <View style={[styles.column, { width: wide * u }]}>
+      <View>
+        <Badge size={64 * u} color={row.color} bot={row.bot} tilt={tilt} />
+        <View
+          style={[
+            styles.abs,
+            styles.place,
+            { left: -11 * u, top: -9 * u, borderRadius: 10 * u, padding: 3 * u },
+          ]}
+        >
+          <View
+            style={[
+              styles.placeFace,
+              { minWidth: 20 * u, borderRadius: 7 * u, paddingHorizontal: 5 * u },
+            ]}
+          >
+            <Txt size={16 * u} color={ink} center>
+              {row.place}
+            </Txt>
+          </View>
+        </View>
+      </View>
+      <Plate
+        color={row.color}
+        radius={9 * u}
+        rim={2}
+        style={[styles.name, { marginTop: -4 * u }]}
+        inner={{ paddingHorizontal: 5 * u, paddingVertical: 2 * u }}
+      >
+        <Txt size={14 * u} center numberOfLines={1}>
+          {row.you ? t.you : row.name}
+        </Txt>
+      </Plate>
+    </View>
+  );
+}
 
 export const Finale = memo(function Finale({
   g,
   fx,
   champion,
-  mine,
   rows,
   rematch,
   onRematch,
@@ -77,195 +110,87 @@ export const Finale = memo(function Finale({
 }: {
   g: Geometry;
   fx: Fx;
-  champion: Standing | null;
-  mine: boolean;
+  champion: Standing;
   rows: Standing[];
   rematch: string;
   onRematch?: () => void;
   onHome: () => void;
 }) {
-  const { clock } = fx;
-  const rays = useMemo(() => {
-    let path = "";
-    const reach = g.height;
-    for (let index = 0; index < 10; index++) {
-      const from = (index * Math.PI) / 5;
-      const to = from + Math.PI / 10;
-      path += `M0 0L${Math.cos(from) * reach} ${Math.sin(from) * reach}L${Math.cos(to) * reach} ${Math.sin(to) * reach}Z`;
-    }
-    return path;
-  }, [g.height]);
-  const badge = 150 * g.u;
-  const middle = g.cy + 6 * g.u;
-  const star = useMemo(() => {
-    let path = "";
-    for (let index = 0; index < 28; index++) {
-      const angle = (index * Math.PI) / 14;
-      const reach = (index % 2 ? 112 : 142) * g.u;
-      path += `${index ? "L" : "M"}${Math.cos(angle) * reach} ${Math.sin(angle) * reach}`;
-    }
-    return `${path}Z`;
-  }, [g.u]);
-  const spin = useDerivedValue(() => [
-    { translateX: g.cx },
-    { translateY: middle },
-    { rotate: clock.value * 0.25 },
-  ]);
-  const turn = useDerivedValue(() => [
-    { translateX: g.cx },
-    { translateY: middle },
-    { rotate: -clock.value * 0.5 },
-    { scale: 1 + 0.04 * Math.sin(clock.value * 5) },
-  ]);
-  const drop = useDerivedValue(() => [
-    { translateX: g.cx },
-    { translateY: middle + 9 * g.u },
-    { rotate: -clock.value * 0.5 },
-    { scale: 1 + 0.04 * Math.sin(clock.value * 5) },
-  ]);
-  const color = champion?.color ?? colors.lilac;
-  const wide = Math.min(g.width - 40 * g.u, 330 * g.u);
-  const tall = 62 * g.u;
-  const buttons = g.floor - 108 * g.u;
-  const list = middle + 212 * g.u;
-  const line = Math.min(
-    (rows.length > 3 ? 31 : 37) * g.u,
-    (buttons - 12 * g.u - list) / Math.max(1, rows.length),
-  );
+  const { u } = g;
+  const wide = Math.min(g.width - 40 * u, 330 * u);
+  const buttons = g.floor - 108 * u;
+  const label = 98;
+  const gap = 10 * u;
 
   return (
     <Animated.View entering={FadeIn.duration(260)} style={styles.fill}>
       <Canvas style={styles.fill} pointerEvents="none">
         <Rect x={0} y={0} width={g.width} height={g.height}>
           <RadialGradient
-            c={vec(g.cx, middle)}
+            c={vec(g.cx, g.height * 0.36)}
             r={g.height * 0.62}
             colors={[colors.floorLight, colors.violet, colors.dusk, colors.night]}
             positions={[0, 0.3, 0.62, 1]}
           />
         </Rect>
-        <Group transform={spin}>
-          <Path path={rays} color={colors.white} opacity={0.07} />
-        </Group>
-        <Group transform={drop}>
-          <Path path={star} color={ink} />
-          <Path path={star} style="stroke" strokeWidth={9 * g.u} strokeJoin="round" color={ink} />
-        </Group>
-        <Group transform={turn}>
-          <Path path={star} color={color} />
-          <Path path={star} style="stroke" strokeWidth={7 * g.u} strokeJoin="round" color={ink} />
-        </Group>
-        {champion && [0, 1, 2, 3].map((tint) => <Confetti key={tint} g={g} fx={fx} tint={tint} />)}
+        {champion.you &&
+          [0, 1, 2, 3].map((tint) => <Confetti key={tint} g={g} fx={fx} tint={tint} />)}
       </Canvas>
-      <Animated.View
-        entering={popIn(120)}
-        style={[styles.abs, { left: g.cx - badge / 2, top: middle - badge / 2 }]}
-      >
-        <View
-          style={[
-            styles.shade,
-            { top: 12 * g.u, width: badge, height: badge, borderRadius: badge * 0.3 },
-          ]}
-        />
-        <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge * 0.3 }]}>
-          <View style={[styles.face, { borderRadius: badge * 0.3 - 7 }]}>
-            <Image source={champion?.picture ?? { uri: sprites.flag }} style={styles.avatar} />
-          </View>
-        </View>
-      </Animated.View>
-      {champion && (
-        <Animated.View
-          entering={popIn(420)}
-          style={[
-            styles.abs,
-            {
-              left: g.cx - 62 * g.u,
-              top: middle - badge / 2 - 92 * g.u,
-              width: 124 * g.u,
-              height: 124 * g.u,
-            },
-          ]}
-        >
-          <Image source={{ uri: sprites.crown }} style={styles.crown} />
-        </Animated.View>
-      )}
-      <Animated.View
-        entering={popIn(560)}
-        style={[styles.abs, styles.title, { top: middle + 150 * g.u }]}
-      >
-        <Text
-          style={[styles.titleText, { fontSize: 50 * g.u, color }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          allowFontScaling={false}
-          accessibilityRole="header"
-        >
-          {champion
-            ? `${mine ? t.results.youWin : t.results.wins(champion.name)}!`
-            : t.results.closed}
-        </Text>
-      </Animated.View>
       <View
-        style={[styles.abs, styles.list, { top: list, height: buttons - 12 * g.u - list }]}
+        style={[styles.abs, styles.stage, { top: g.top, height: buttons - 16 * u - g.top }]}
         pointerEvents="none"
       >
-        {rows.map((row, index) => (
+        <Animated.View entering={popIn(120)} style={{ marginTop: 66 * u }}>
+          <Badge size={184 * u} color={champion.color} bot={champion.bot} />
           <Animated.View
-            key={row.id}
-            entering={popIn(700 + index * 70)}
-            style={{ height: line, width: 250 * g.u, paddingVertical: 2 * g.u }}
+            entering={popIn(420)}
+            style={[styles.abs, { left: 24 * u, top: -96 * u, width: 136 * u, height: 136 * u }]}
           >
-            <Plate
-              color={row.color}
-              radius={line * 0.42}
-              rim={2.5}
-              style={styles.grow}
-              inner={[styles.row, styles.grow, { paddingHorizontal: 8 * g.u, gap: 7 * g.u }]}
-            >
-              <Txt size={line * 0.54} color={colors.lilac} center style={{ width: 16 * g.u }}>
-                {row.place}
-              </Txt>
-              <View
-                style={{
-                  width: line * 0.66,
-                  height: line * 0.66,
-                  borderRadius: line * 0.2,
-                  backgroundColor: row.color,
-                }}
-              >
-                <Image source={row.picture} style={styles.avatar} />
-              </View>
-              <Txt
-                size={line * 0.52}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-                style={styles.grow}
-              >
-                {row.you ? t.you : row.name}
-              </Txt>
-            </Plate>
+            <Image source={{ uri: sprites.crown }} style={styles.crown} />
           </Animated.View>
-        ))}
+        </Animated.View>
+        <Animated.View entering={popIn(560)} style={[styles.title, { marginTop: 18 * u }]}>
+          <Text
+            style={[styles.titleText, { fontSize: 56 * u, color: champion.color }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            allowFontScaling={false}
+            accessibilityRole="header"
+          >
+            {`${champion.you ? t.results.youWin : t.results.wins(champion.name)}!`}
+          </Text>
+        </Animated.View>
+        <View
+          style={[
+            styles.rivals,
+            { marginTop: 32 * u, gap, rowGap: 18 * u, width: 3 * (label * u + gap) },
+          ]}
+        >
+          {rows.map((row, index) => (
+            <Animated.View key={row.id} entering={popIn(700 + index * 70)}>
+              <Rival u={u} row={row} wide={label} tilt={TILT[index % TILT.length]} />
+            </Animated.View>
+          ))}
+        </View>
       </View>
       <Animated.View
         entering={popIn(900)}
         style={[
           styles.abs,
           styles.row,
-          { left: g.cx - wide / 2, top: buttons, width: wide, gap: 12 * g.u },
+          { left: g.cx - wide / 2, top: buttons, width: wide, gap: 12 * u },
         ]}
       >
         <Button
           flex={1}
           label={t.results.home}
           color={onRematch ? colors.white : seatColors[0]}
-          height={tall}
-          text={(onRematch ? 22 : 28) * g.u}
+          height={62 * u}
+          text={(onRematch ? 22 : 28) * u}
           onPress={onHome}
         />
         {onRematch && (
-          <Button flex={1.6} label={rematch} height={tall} text={26 * g.u} onPress={onRematch} />
+          <Button flex={1.6} label={rematch} height={62 * u} text={26 * u} onPress={onRematch} />
         )}
       </Animated.View>
     </Animated.View>
@@ -275,12 +200,9 @@ export const Finale = memo(function Finale({
 const styles = StyleSheet.create({
   abs: { position: "absolute" },
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
-  shade: { position: "absolute", backgroundColor: ink },
-  badge: { padding: 7, backgroundColor: ink },
-  face: { flex: 1, padding: 6, backgroundColor: colors.violet },
-  avatar: { flex: 1, width: "100%" },
+  stage: { left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   crown: { flex: 1, width: "100%", transform: [{ rotate: "-8deg" }] },
-  title: { left: 20, right: 20, alignItems: "center" },
+  title: { paddingHorizontal: 20 },
   titleText: {
     fontFamily: font,
     textTransform: "uppercase",
@@ -288,7 +210,10 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 5 },
     textShadowRadius: 0.01,
   },
-  list: { left: 0, right: 0, alignItems: "center", justifyContent: "center" },
+  rivals: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
+  column: { alignItems: "center" },
+  place: { backgroundColor: ink },
+  placeFace: { backgroundColor: colors.lilac },
+  name: { width: "100%" },
   row: { flexDirection: "row", alignItems: "center" },
-  grow: { flex: 1 },
 });

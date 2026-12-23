@@ -15,7 +15,6 @@ import { findPlayer, SEATS } from "../../../src/shared/game";
 import { t } from "../strings";
 import { afterPaint } from "../ui/motion";
 import { chairColors, colors, ink } from "../theme";
-import { portrait } from "../ui/badge";
 import { Panel } from "../ui/panel";
 import { Txt } from "../ui/text";
 import { Backdrop, Sparks } from "./backdrop";
@@ -289,7 +288,7 @@ export function Table({
           id,
           place,
           name: player.name,
-          picture: portrait(player.bot),
+          bot: !!player.bot,
           color: tints[Math.max(0, seats.indexOf(id))],
           you: id === game.you,
         }
@@ -461,12 +460,11 @@ export function Table({
           </Chunk>
         </>
       )}
-      {finale && (
+      {champion && (
         <Finale
           g={g}
           fx={fx}
           champion={champion}
-          mine={champion?.you === true}
           rows={rows}
           rematch={rematch}
           onRematch={onRematch}
