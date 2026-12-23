@@ -1,4 +1,5 @@
 import { isEntryCommand } from "../shared/commands";
+import { deletePlayer } from "./player-deletion";
 import { ensureProfile, saveProfile } from "./player-profile";
 import { playerStats } from "./player-stats";
 import type { Env } from "./env";
@@ -18,15 +19,9 @@ export default {
       const socket = url.pathname === "/api/game/socket";
       if (url.pathname !== "/api/game" && !socket && !stats && !profile)
         return rejection("invalidRequest", 404);
-      if (
-        !["GET", "POST"].includes(req.method) ||
-        ((socket || stats) && req.method !== "GET") ||
-        (profile && req.method !== "POST")
-      )
-        return new Response(null, {
-          status: 405,
-          headers: { Allow: profile ? "POST" : socket || stats ? "GET" : "GET, POST" },
-        });
+      const methods = profile ? ["POST", "DELETE"] : socket || stats ? ["GET"] : ["GET", "POST"];
+      if (!methods.includes(req.method))
+        return new Response(null, { status: 405, headers: { Allow: methods.join(", ") } });
       if (req.headers.has("origin") && req.headers.get("origin") !== url.origin)
         return rejection("invalidRequest", 403);
       if (socket && req.headers.get("upgrade")?.toLowerCase() !== "websocket")
@@ -54,6 +49,10 @@ export default {
         return Response.json(await playerStats(env.DB, id), {
           headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
         });
+      if (req.method === "DELETE") {
+        await deletePlayer(env.DB, id);
+        return new Response(null, { status: 204 });
+      }
       let body;
       if (req.method === "POST") {
         const raw = await req.text();

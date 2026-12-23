@@ -30,7 +30,7 @@ beforeEach(() => {
   notify = vi.fn();
   profile = vi.fn();
   stats = new Stats({
-    token: "guest-token",
+    token: () => "guest-token",
     base: "https://game.test",
     notify,
     dismiss: vi.fn(),

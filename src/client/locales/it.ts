@@ -36,6 +36,7 @@ export const it: Messages = {
     leaderboard: "Classifica",
     switchLanguage: "English",
   },
+  footer: { privacy: "Privacy", support: "Assistenza", credits: "Crediti" },
   profile: {
     title: "Il tuo profilo",
     chooseAvatar: "Scegli il tuo avatar",
@@ -50,6 +51,12 @@ export const it: Messages = {
     averagePrediction: "Dichiarazione media",
     averageTurn: "Tempo medio per turno",
     loading: "Caricamento delle statistiche…",
+    delete: "Cancella i miei dati",
+    deleteTitle: "Cancellare i tuoi dati?",
+    deleteText:
+      "Perderai per sempre il nome, l'avatar, le statistiche e il posto in classifica. Ripartirai da zero.",
+    deleteAction: "Cancella",
+    deleting: "Attendi…",
   },
   leaderboard: {
     title: "Classifica",
@@ -257,5 +264,6 @@ export const it: Messages = {
     unreachable: "Impossibile raggiungere il tavolo. Riprova.",
     statsFailed: "Impossibile caricare le statistiche.",
     profileFailed: "Impossibile salvare il profilo.",
+    deleteFailed: "Impossibile cancellare i tuoi dati. Riprova.",
   },
 };

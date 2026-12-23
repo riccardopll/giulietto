@@ -9,7 +9,7 @@ export type StatsState = {
 };
 
 export type StatsDeps = {
-  token: string;
+  token: () => string;
   base: string;
   notify: (id: string, error: unknown) => void;
   dismiss: (id: string) => void;
@@ -43,7 +43,7 @@ export class Stats {
     try {
       return await fetch(`${this.deps.base}${path}`, {
         ...init,
-        headers: { "Content-Type": "application/json", "x-player-token": this.deps.token },
+        headers: { "Content-Type": "application/json", "x-player-token": this.deps.token() },
         signal: controller.signal,
       });
     } finally {
@@ -95,6 +95,20 @@ export class Stats {
       throw error instanceof Error && error.name !== "AbortError" && error.name !== "TypeError"
         ? error
         : new GameError("profileFailed");
+    } finally {
+      this.set({ saving: false });
+    }
+  }
+
+  async remove() {
+    this.set({ saving: true });
+    try {
+      const response = await this.fetch("/api/profile", { method: "DELETE" });
+      if (!response.ok) throw new GameError("deleteFailed");
+      this.version++;
+      this.set({ data: null });
+    } catch {
+      throw new GameError("deleteFailed");
     } finally {
       this.set({ saving: false });
     }

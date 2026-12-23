@@ -373,6 +373,12 @@ export const glyphs = {
     "M50 14 A36 36 0 1 0 50.01 14 M50 14 C28 34 28 66 50 86 C72 66 72 34 50 14 M14 50 H86",
     9,
   ),
+  mail: lines("M14 26 H86 V76 H14 Z M16 28 L50 56 L84 28", 11),
+  shield: lines(
+    "M50 12 L82 24 V48 C82 68 68 80 50 88 C32 80 18 68 18 48 V24 Z M36 50 L47 61 L66 40",
+    11,
+  ),
+  bin: lines("M18 28 H82 M38 26 V14 H62 V26 M28 30 L32 86 H68 L72 30 M44 44 V70 M56 44 V70", 10),
 };
 
 export const sprites = {

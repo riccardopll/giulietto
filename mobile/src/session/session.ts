@@ -13,7 +13,7 @@ export type SessionState = {
 };
 
 export type SessionDeps = {
-  token: string;
+  token: () => string;
   name: string;
   room: string;
   host: Host;
@@ -86,7 +86,7 @@ export class Session {
   }
 
   private request(command: Parameters<typeof requestGame>[1]) {
-    return requestGame(this.deps.token, command, undefined, this.deps.host.base);
+    return requestGame(this.deps.token(), command, undefined, this.deps.host.base);
   }
 
   rename(name: string) {
@@ -115,7 +115,7 @@ export class Session {
     this.transport?.stop();
     this.transport = new GameConnection(
       game.code,
-      this.deps.token,
+      this.deps.token(),
       game.viewerName,
       (state) => {
         if (this.link === link) this.accept(state);

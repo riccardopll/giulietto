@@ -2,17 +2,20 @@ import { useMemo, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
+import { SITE_URL } from "../config";
 import { glyphs } from "../match/sprites";
-import { LANGUAGES, setLocale, t, useLocale } from "../strings";
+import { deleteData, useStats } from "../session/store";
+import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
 import { colors, ink, seatColors } from "../theme";
 import { Button } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { riseIn } from "../ui/motion";
 import { Page } from "../ui/page";
 import { Panel } from "../ui/panel";
-import { Sheet } from "../ui/sheet";
+import { Sheet, SheetActions } from "../ui/sheet";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
+import { toast } from "../ui/toast";
 
 const COLUMNS = 2;
 const EDGE = 28;
@@ -78,6 +81,10 @@ function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
   );
 }
 
+function openPage(url: string) {
+  void Linking.openURL(url).catch(() => {});
+}
+
 const LINKS = [
   { text: "scans", url: "https://commons.wikimedia.org/wiki/Category:Naples_deck" },
   { text: "licence", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
@@ -100,9 +107,60 @@ function Credits({ m, onClose }: { m: Metrics; onClose: () => void }) {
           color={colors.lilac}
           height={44 * m.s}
           text={17 * m.s}
-          onPress={() => void Linking.openURL(url).catch(() => {})}
+          onPress={() => openPage(url)}
         />
       ))}
+    </Sheet>
+  );
+}
+
+function DeleteData({
+  m,
+  onClose,
+  onDeleted,
+}: {
+  m: Metrics;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const { saving } = useStats();
+  const remove = async () => {
+    try {
+      await deleteData();
+      onDeleted();
+    } catch (failure) {
+      toast.show(errorMessage(failure), { id: "profile-error" });
+    }
+  };
+  return (
+    <Sheet
+      m={m}
+      title={t.profile.deleteTitle}
+      message={t.profile.deleteText}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+    >
+      <SheetActions m={m}>
+        <Button
+          flex={1}
+          label={t.cancel}
+          color={colors.lilac}
+          height={54 * m.s}
+          text={20 * m.s}
+          disabled={saving}
+          onPress={onClose}
+        />
+        <Button
+          flex={1.25}
+          label={t.profile.deleteAction}
+          color={colors.heart}
+          height={54 * m.s}
+          text={20 * m.s}
+          busy={saving}
+          onPress={() => void remove()}
+        />
+      </SheetActions>
     </Sheet>
   );
 }
@@ -153,6 +211,11 @@ function Row({
   );
 }
 
+const PAGES = [
+  { page: "support", icon: glyphs.mail },
+  { page: "privacy", icon: glyphs.shield },
+] as const;
+
 export function Settings({
   m,
   onBack,
@@ -163,7 +226,7 @@ export function Settings({
   onTutorial: () => void;
 }) {
   const locale = useLocale();
-  const [open, setOpen] = useState<"language" | "credits" | null>(null);
+  const [open, setOpen] = useState<"language" | "credits" | "delete" | null>(null);
   const close = () => setOpen(null);
   const swipe = useMemo(
     () =>
@@ -210,10 +273,26 @@ export function Settings({
               label={t.settings.credits}
               onPress={() => setOpen("credits")}
             />
+            {PAGES.map(({ page, icon }) => (
+              <Row
+                key={page}
+                m={m}
+                icon={icon}
+                label={t.settings[page]}
+                onPress={() => openPage(`${SITE_URL}/${page}${locale === "it" ? "#it" : ""}`)}
+              />
+            ))}
+            <Row
+              m={m}
+              icon={glyphs.bin}
+              label={t.profile.delete}
+              onPress={() => setOpen("delete")}
+            />
           </Animated.View>
         </Page>
         {open === "language" && <Languages m={m} onClose={close} />}
         {open === "credits" && <Credits m={m} onClose={close} />}
+        {open === "delete" && <DeleteData m={m} onClose={close} onDeleted={onBack} />}
       </View>
     </GestureDetector>
   );

@@ -14,7 +14,7 @@ let session: Session;
 
 function open(room = "") {
   session = new Session({
-    token: "guest-token",
+    token: () => "guest-token",
     name: "bot_1",
     room,
     host: { base: "https://game.test", hidden: () => false, watch: () => () => {} },

@@ -3,11 +3,12 @@ import { API_URL } from "../config";
 import { errorMessage } from "../strings";
 import { toast } from "../ui/toast";
 import { host } from "./host";
-import { remember, restore } from "./identity";
+import { newToken, remember, restore } from "./identity";
 import { Session } from "./session";
 import { Stats } from "./stats";
 
 const identity = restore();
+let token = identity.token;
 
 function notify(id: string, error: unknown) {
   toast.show(errorMessage(error), { id });
@@ -16,7 +17,7 @@ function notify(id: string, error: unknown) {
 export const savedRoom = identity.room;
 
 export const session = new Session({
-  token: identity.token,
+  token: () => token,
   name: identity.name,
   room: identity.room,
   host,
@@ -26,7 +27,7 @@ export const session = new Session({
 });
 
 export const stats = new Stats({
-  token: identity.token,
+  token: () => token,
   base: API_URL,
   notify,
   dismiss: toast.dismiss,
@@ -34,6 +35,14 @@ export const stats = new Stats({
     session.rename(profile.name);
   },
 });
+
+export async function deleteData() {
+  await stats.remove();
+  token = newToken();
+  remember("room", "");
+  session.rename("");
+  void stats.load();
+}
 
 export function useSession() {
   return useSyncExternalStore(session.subscribe, session.getState);

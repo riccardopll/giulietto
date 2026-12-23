@@ -6,7 +6,7 @@ const linkClass =
 
 export function PageFooter() {
   return (
-    <footer className="mx-auto mt-auto flex w-full max-w-md justify-center gap-6 border-t py-5 text-sm text-muted-foreground">
+    <footer className="mx-auto mt-auto flex w-full max-w-md flex-wrap justify-center gap-x-6 gap-y-3 border-t py-5 text-sm text-muted-foreground">
       <button
         type="button"
         className={linkClass}
@@ -27,6 +27,13 @@ export function PageFooter() {
         </svg>
         Source on GitHub
       </a>
+      <span className="flex w-full justify-center gap-6">
+        {(["privacy", "support", "credits"] as const).map((page) => (
+          <a key={page} className={linkClass} href={locale === "it" ? `/${page}#it` : `/${page}`}>
+            {t.footer[page]}
+          </a>
+        ))}
+      </span>
     </footer>
   );
 }

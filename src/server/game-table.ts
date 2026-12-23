@@ -18,6 +18,7 @@ import {
   findPlayer,
 } from "../shared/game";
 import { historyStatements } from "./match-history";
+import { deletionStatements } from "./player-deletion";
 import { eventStatements, gameEvents, type EventSource, type GameEvent } from "./game-events";
 import { apply, command, displayName, failure, lobbyCode } from "./protocol";
 
@@ -539,6 +540,8 @@ export class GameTable extends DurableObject<Env> {
         this.ctx.storage.kv.put("room", room);
         await this.schedule(room);
       });
+      if (pending.last && pending.game.phase === "finished")
+        await this.env.DB.batch(deletionStatements(this.env.DB));
     } catch (error) {
       console.error("Match history delivery will retry", error);
     }

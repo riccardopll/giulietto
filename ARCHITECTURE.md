@@ -28,6 +28,12 @@ scans. Update totals and `matches.stats_counted` in the same finalization batch
 so a retry cannot count a match twice. Keep timing totals and sample counts
 separate. Matches with bots do not contribute to player statistics or rankings.
 
+Deleting a player keeps their matches, which belong to the others too, and
+renames them there. It waits for the end of a match they joined, because a
+running match would write their name again. `players.deleting` marks who is
+waiting, and every finished match clears whoever is due, so a missed one is
+picked up by the next.
+
 The finished table opens rematch lobbies itself, with a code derived from the
 command ID, so one invite exists per table and retries reuse the same lobby.
 Invites expire after a minute; the table then accepts a new one. The new lobby
@@ -42,7 +48,8 @@ run it after changing an SVG and never ship the SVGs. The web client and the
 app's matches and leaderboard share the bitmaps in `public/cards/neapolitan`,
 sized for the largest card there at three pixels per point. The cards on the
 app's home screen are larger and have their own set in `mobile/assets/wheel`.
-Their licence, CC BY-SA 3.0, requires the credits in the app's settings.
+Their licence, CC BY-SA 3.0, requires the credits in the app's settings
+and on the website.
 The same script draws the app icon from `art/icon.svg`. The icon follows Apple's
 grid: everything is centred, the disc fills the outer circle (80% of the width)
 and the star the middle one (50%).
@@ -156,6 +163,11 @@ table and keeps their neighbours and colours in the match; it picks who starts
 at random. The middle of the ring shows only the player count. Rules live in a bar
 below it and in its sheet, so a new rule is one more row and never crowds the
 ring.
+
+The privacy, support and credits pages are plain HTML in `public`, so they open
+without JavaScript for store reviewers. Each holds both languages, and `#it`
+shows the Italian one. Update the privacy policy when what is stored, for how
+long, or who handles it changes.
 
 "How to play" is a match, not a page to read. It runs on the phone alone, with
 the shared rules and the server's bot, so it needs no connection, never touches

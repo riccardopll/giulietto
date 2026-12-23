@@ -17,7 +17,7 @@ const english = {
     noInvite: "No Giulietto invite link found. Copy the link again.",
   },
   profile: { won: "First", second: "Second", other: "Lower" },
-  settings: { title: "Settings", language: "Language", credits: "Credits" },
+  settings: { title: "Settings", language: "Language" },
   credits: {
     cards:
       "The cards are redrawn from scans by Despues on Wikimedia Commons. The drawings are shared under the same licence, CC BY-SA 3.0.",
@@ -111,7 +111,7 @@ const italian: typeof english = {
     noInvite: "Nessun invito di Giulietto trovato. Copia di nuovo il link.",
   },
   profile: { won: "Primo", second: "Secondo", other: "Oltre" },
-  settings: { title: "Impostazioni", language: "Lingua", credits: "Crediti" },
+  settings: { title: "Impostazioni", language: "Lingua" },
   credits: {
     cards:
       "Le carte sono ridisegnate dalle scansioni di Despues su Wikimedia Commons. I disegni hanno la stessa licenza, CC BY-SA 3.0.",
@@ -217,7 +217,7 @@ function build(web: Messages, app: typeof english) {
       failed: web.errors.statsFailed,
       seconds: (value: string) => `${value} s`,
     },
-    settings: app.settings,
+    settings: { ...app.settings, ...web.footer },
     credits: app.credits,
     tutorial: app.tutorial,
     leaderboard: { ...web.leaderboard, ...app.leaderboard },
