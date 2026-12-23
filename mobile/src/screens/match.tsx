@@ -3,13 +3,9 @@ import { findPlayer, type GameView } from "../../../src/shared/game";
 import { createSceneQueue, type Scene } from "../match/scene";
 import { Table } from "../match/table";
 import { session, useSession } from "../session/store";
-import { t } from "../strings";
 import { useBack } from "../ui/back";
 import type { Metrics } from "../ui/metrics";
-import { toast } from "../ui/toast";
 import { LeaveSheet } from "./leave";
-
-const INVITE = "rematch-invite";
 
 export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady: () => void }) {
   const { connection } = useSession();
@@ -36,25 +32,14 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
   const arrived = scene?.at ?? 0;
   const offer = game?.phase === "finished" ? game.rematch : undefined;
   const invite = offer && offer.by !== game?.you && offer.code !== lapsed ? offer : undefined;
-  const inviter = (game && invite && findPlayer(game, invite.by)?.name) || "";
-  const left = game && invite ? invite.expiresAt - game.serverTime : 0;
+  const until = game && invite ? arrived + invite.expiresAt - game.serverTime : 0;
   const target = invite?.code ?? "";
 
   useEffect(() => {
     if (!target) return;
-    const remaining = Math.max(0, left - (Date.now() - arrived));
-    if (remaining)
-      toast.show(t.table.rematchWith(inviter), {
-        id: INVITE,
-        duration: remaining,
-        action: { label: t.join, onPress: () => void session.moveTo(target) },
-      });
-    const timer = setTimeout(() => setLapsed(target), remaining);
-    return () => {
-      clearTimeout(timer);
-      toast.dismiss(INVITE);
-    };
-  }, [target, inviter, left, arrived]);
+    const timer = setTimeout(() => setLapsed(target), Math.max(0, until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [target, until]);
 
   if (!scene || !game) return null;
   const me = findPlayer(game, game.you);
@@ -66,7 +51,7 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
         scene={scene}
         connection={connection}
         onReady={onReady}
-        rematch={invite ? t.table.rematchJoin : t.results.rematch}
+        invite={invite && { by: invite.by, until }}
         onBid={(bid) => session.act({ action: "bid", bid })}
         onPlay={(card, mode) => session.act({ action: "play", card, ...(mode ? { mode } : {}) })}
         onLeave={() => setLeaving(true)}

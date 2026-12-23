@@ -46,6 +46,7 @@ const english = {
     offline: (name: string) => `${name} is offline`,
     predict: (bid: number) => `Predict ${bid}`,
     tapToPredict: "Tap to predict",
+    rematchAsk: (name: string) => `${name} wants a rematch!`,
   },
   results: { home: "Home" },
   errors: {
@@ -96,6 +97,7 @@ const italian: typeof english = {
     offline: (name) => `${name} è offline`,
     predict: (bid) => `Dichiara ${bid}`,
     tapToPredict: "Dichiara ora",
+    rematchAsk: (name) => `${name} vuole la rivincita!`,
   },
   results: { home: "Home" },
   errors: {
@@ -139,7 +141,6 @@ function build(web: Messages, app: typeof english) {
       tally: web.match.tally,
       aceLow: web.cards.lowOption,
       aceHigh: web.cards.highOption,
-      rematchJoin: web.join,
     },
     results: { ...web.results, ...app.results, place: (place: number) => `${place}` },
     errors: { ...web.errors, ...app.errors },

@@ -1,12 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type Toast = {
-  id: string;
-  message: string;
-  action?: { label: string; onPress: () => void };
-  until?: number;
-  total?: number;
-};
+export type Toast = { id: string; message: string };
 
 const HOLD_MS = 4500;
 let toasts: Toast[] = [];
@@ -19,26 +13,12 @@ function publish(next: Toast[]) {
 }
 
 export const toast = {
-  show(
-    message: string,
-    {
-      id = message,
-      action,
-      duration,
-    }: Partial<Pick<Toast, "id" | "action">> & { duration?: number } = {},
-  ) {
+  show(message: string, { id = message }: { id?: string } = {}) {
     clearTimeout(timers.get(id));
-    const hold = duration ?? HOLD_MS;
-    const entry: Toast = {
-      id,
-      message,
-      action,
-      ...(duration ? { until: Date.now() + duration, total: duration } : {}),
-    };
-    publish([...toasts.filter((other) => other.id !== id), entry]);
+    publish([...toasts.filter((other) => other.id !== id), { id, message }]);
     timers.set(
       id,
-      setTimeout(() => toast.dismiss(id), hold),
+      setTimeout(() => toast.dismiss(id), HOLD_MS),
     );
   },
   dismiss(id: string) {

@@ -5,6 +5,7 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { clock } from "../clock";
 import { sprites } from "../match/sprites";
@@ -16,6 +17,28 @@ export function Spinner({ size, speed = 5 }: { size: number; speed?: number }) {
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${clock.value * speed}rad` }] }));
   return (
     <Animated.Image source={{ uri: sprites.spark }} style={[{ width: size, height: size }, spin]} />
+  );
+}
+
+function Drain({
+  left,
+  color,
+  radius,
+}: {
+  left: SharedValue<number>;
+  color: string;
+  radius: number;
+}) {
+  const bar = useAnimatedStyle(() => ({
+    width: `${left.value * 100}%`,
+    opacity: Math.min(1, left.value * 5),
+  }));
+  const fill = { backgroundColor: color, borderRadius: radius };
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <View style={[StyleSheet.absoluteFill, styles.spent, fill]} />
+      <Animated.View style={[styles.left, fill, { minWidth: radius * 2 }, bar]} />
+    </View>
   );
 }
 
@@ -31,6 +54,7 @@ export function Button({
   busy = false,
   round = false,
   flex,
+  left,
   onPress,
   accessibilityLabel,
   style,
@@ -46,6 +70,7 @@ export function Button({
   busy?: boolean;
   round?: boolean;
   flex?: number;
+  left?: SharedValue<number>;
   onPress: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -72,7 +97,7 @@ export function Button({
               gap: height * 0.14,
               paddingHorizontal: round ? 0 : height * 0.3,
               borderRadius: radius - rim,
-              backgroundColor: disabled ? colors.muted : color,
+              backgroundColor: disabled ? colors.muted : left ? colors.paper : color,
             },
           ]}
           disabled={off}
@@ -87,6 +112,7 @@ export function Button({
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityState={{ disabled: off, busy }}
         >
+          {left && <Drain left={left} color={color} radius={radius - rim} />}
           {icon && (
             <Image
               source={{ uri: icon }}
@@ -119,6 +145,8 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, backgroundColor: ink },
   face: { backgroundColor: ink },
   press: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  left: { flex: 1 },
+  spent: { opacity: 0.35 },
   label: { flexShrink: 1 },
   dim: { opacity: 0.55 },
 });

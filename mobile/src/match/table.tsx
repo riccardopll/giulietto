@@ -93,6 +93,7 @@ export function Table({
   scene,
   connection = "",
   rematch = t.results.rematch,
+  invite,
   onBid,
   onPlay,
   onLeave,
@@ -103,6 +104,7 @@ export function Table({
   scene: Scene;
   connection?: string;
   rematch?: string;
+  invite?: { by: string; until: number };
   onBid: (bid: number) => Outcome;
   onPlay: (card: number, mode?: "high" | "low") => Outcome;
   onLeave: () => void;
@@ -467,6 +469,8 @@ export function Table({
           champion={champion}
           rows={rows}
           rematch={rematch}
+          inviter={invite ? standing(invite.by, 0) : null}
+          until={invite?.until ?? 0}
           onRematch={onRematch}
           onHome={onHome}
         />
