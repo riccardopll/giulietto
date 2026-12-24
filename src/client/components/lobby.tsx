@@ -288,13 +288,13 @@ export function Lobby({
             {copied ? t.lobby.copied : t.lobby.copyLink}
           </Button>
         )}
-        {inCharge(game, game.you) && (
+        {(game.public || game.host === game.you) && (
           <Button
             size="lg"
             onClick={onStart}
             disabled={busy || (!game.public && game.players.length < 2)}
           >
-            {game.public ? t.lobby.fillBots : t.lobby.start}
+            {game.public && game.players.length === 1 ? t.lobby.fillBots : t.lobby.start}
             <ArrowRight />
           </Button>
         )}

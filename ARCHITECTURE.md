@@ -45,8 +45,8 @@ global queue, shared by the app and the website. An online table has no host and
 no invites. Its rules lock when a second player joins, so strangers cannot change
 the match for each other, and go back to the usual ones when it empties.
 The server starts it 15 seconds after the last player joined, or at once when all
-six seats are taken. Only a player who is still alone can start it, with bots in
-the empty seats.
+six seats are taken. Any player can start it sooner; bots take the empty seats only
+if that player is alone.
 
 The queue remembers one table, because the next one opens only when that one
 stops taking players. It stays there for as long as someone waits. A player who

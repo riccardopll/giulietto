@@ -84,15 +84,22 @@ test("nobody can change, invite bots to or empty an online table once it is shar
   const other = await api.state(guest(2), match);
   for (const input of [{ action: "addBot" }, { action: "kick", playerId: other.you }])
     expect((await api.post(first, { ...input, code })).status).toBe(400);
-  for (const input of [
-    { action: "settings", option: "startingLives", value: 5 },
-    { action: "start" },
-  ])
-    expect(await api.state(first, { ...input, code })).toMatchObject({
-      phase: "lobby",
-      startingLives: 3,
-      deadline: other.deadline,
-    });
+  const settings = { action: "settings", option: "startingLives", value: 5 };
+  expect(await api.state(first, { ...settings, code })).toMatchObject({
+    startingLives: 3,
+    deadline: other.deadline,
+  });
+});
+
+test("any player online can start without waiting, and a second tap changes nothing", async () => {
+  const [first, second] = [guest(1), guest(2)];
+  const { code } = await api.state(first, match);
+  await api.state(second, match);
+  const started = await api.state(second, { action: "start", code });
+  expect(started.phase).toBe("bidding");
+  expect(started.players.filter((player) => player.bot)).toHaveLength(0);
+  const again = await api.state(first, { action: "start", code });
+  expect(again).toMatchObject({ matchId: started.matchId, deadline: started.deadline });
 });
 
 test("a player alone online picks the rules, which last until the table is empty", async () => {

@@ -1,7 +1,7 @@
 import { Canvas, Circle, Path } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import Animated, { LinearTransition, useAnimatedStyle } from "react-native-reanimated";
 import type { LobbyOption } from "../../../src/shared/commands";
 import {
   findPlayer,
@@ -13,6 +13,7 @@ import {
   SEATS,
   type GameView,
 } from "../../../src/shared/game";
+import { calm, drift } from "../clock";
 import { glyphs, sprites } from "../match/sprites";
 import { secondsUntil } from "../match/timer";
 import { session } from "../session/store";
@@ -40,6 +41,7 @@ const HEADER = 58;
 const FOOTER = 224;
 const BADGE = 66;
 const LABEL = 116;
+const SWEEP = 2.4;
 const LIMITS = {
   startingLives: { min: MIN_STARTING_LIVES, max: MAX_STARTING_LIVES, step: 1 },
   turnSeconds: { min: MIN_TURN_SECONDS, max: MAX_TURN_SECONDS, step: 5 },
@@ -195,14 +197,34 @@ function Seat({
   );
 }
 
+function Searching({ index, radius }: { index: number; radius: number }) {
+  const glow = useAnimatedStyle(() => {
+    const at = (((drift.value / SWEEP) * SEATS - index) % SEATS) / 2;
+    return { opacity: calm.value || at < 0 || at > 1 ? 0 : 0.8 * Math.sin(at * Math.PI) ** 2 };
+  });
+  return (
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        { borderRadius: radius, backgroundColor: colors.glow },
+        glow,
+      ]}
+    />
+  );
+}
+
 function OpenSeat({
   m,
   spot,
+  index,
+  searching,
   busy,
   onAdd,
 }: {
   m: Metrics;
   spot: Spot;
+  index: number;
+  searching: boolean;
   busy: boolean;
   onAdd?: () => void;
 }) {
@@ -216,6 +238,7 @@ function OpenSeat({
       style={{ width: size }}
       inner={[box.middle, { height: size - 8 }]}
     >
+      {searching && <Searching index={index} radius={size * 0.32 - 4} />}
       {onAdd && (
         <Image
           source={{ uri: glyphs.plus }}
@@ -257,9 +280,11 @@ function RulesBar({
     <Tap label={label} onPress={onOpen}>
       <Panel
         {...surface("row", m.s)}
+        color={locked ? colors.socket : colors.violet}
         inner={[
           box.row,
           { height: 44 * m.s, paddingLeft: 10 * m.s, paddingRight: 13 * m.s, gap: 5 * m.s },
+          locked && styles.locked,
         ]}
       >
         <Image source={{ uri: sprites.heart }} style={icon} />
@@ -271,12 +296,10 @@ function RulesBar({
         <Txt size={textSize.body * m.s} color={colors.lilac}>
           {t.lobby.rules}
         </Txt>
-        {!locked && (
-          <Image
-            source={{ uri: glyphs.pencil }}
-            style={{ width: 20 * m.s, height: 20 * m.s, tintColor: colors.lilac }}
-          />
-        )}
+        <Image
+          source={{ uri: glyphs.pencil }}
+          style={{ width: 20 * m.s, height: 20 * m.s, tintColor: colors.lilac }}
+        />
       </Panel>
     </Tap>
   );
@@ -499,7 +522,7 @@ export function Lobby({
       <View style={{ height: at.height }}>
         <Ring m={m} at={at} tints={tints} />
         <View
-          style={[box.abs, styles.centre, { top: at.y - 38 * m.s }]}
+          style={[box.abs, styles.centre, { top: at.y - 60 * m.s, height: 120 * m.s }]}
           pointerEvents="none"
           accessible
           accessibilityLabel={t.lobby.count(count, SEATS)}
@@ -515,7 +538,6 @@ export function Lobby({
               {`${t.lobby.startsIn} ${start}s`}
             </Txt>
           )}
-          {online && !start && <Spinner size={26 * m.s} speed={3.2} />}
           {host && count < SEATS && (
             <Txt
               size={textSize.note * m.s}
@@ -534,6 +556,8 @@ export function Lobby({
               key={`open-${index}`}
               m={m}
               spot={at.spots[index]}
+              index={index}
+              searching={online}
               busy={spinning(`addBot-${seat}`)}
               onAdd={
                 host
@@ -583,15 +607,11 @@ export function Lobby({
           />
         )}
         {online && !connection ? (
-          <View style={{ height: 73 * m.s }}>
-            {!locked && (
-              <Button
-                label={t.lobby.fillBots}
-                height={buttonSize.large * m.s}
-                onPress={() => void session.act({ action: "start" })}
-              />
-            )}
-          </View>
+          <Button
+            label={locked ? t.lobby.start : t.lobby.fillBots}
+            height={buttonSize.large * m.s}
+            onPress={() => void session.act({ action: "start" })}
+          />
         ) : !connection && host ? (
           <Button
             label={t.lobby.start}
@@ -653,8 +673,9 @@ export function Lobby({
 }
 
 const styles = StyleSheet.create({
-  centre: { left: 0, right: 0, alignItems: "center" },
+  centre: { left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   footer: { flex: 1, justifyContent: "flex-end" },
   header: { justifyContent: "center" },
+  locked: { opacity: 0.55 },
   name: { maxWidth: "100%" },
 });

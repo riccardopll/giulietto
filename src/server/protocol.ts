@@ -172,14 +172,8 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     sendEmote(game, id, input.emote, now);
   } else if (input.action === "chat") {
     sendChat(game, id, input.text, now);
-  } else if (
-    game.public &&
-    game.phase === "lobby" &&
-    !inCharge(game, id) &&
-    (input.action === "settings" || input.action === "start")
-  ) {
-    return;
   } else if (input.action === "settings") {
+    if (game.public && game.phase === "lobby" && game.players.length > 1) return;
     if (!inCharge(game, id)) throw new GameError("hostOnlyOptions");
     if (game.phase !== "lobby") throw new GameError("optionsLocked");
     game[input.option] = input.value;
@@ -198,8 +192,9 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     game.players = game.players.filter((member) => member !== target);
     if (!target.bot) (game.kicked ??= []).push(target.id);
   } else if (input.action === "start") {
-    if (!inCharge(game, id)) throw new GameError("hostOnlyStart");
-    if (game.public && game.phase === "lobby")
+    if (game.public && game.phase !== "lobby") return;
+    if (!game.public && game.host !== id) throw new GameError("hostOnlyStart");
+    if (game.public && game.players.length === 1)
       while (game.players.length < SEATS) seatBot(game, now);
     if (game.phase !== "lobby" || game.players.length < 2) throw new GameError("needTwoPlayers");
     deal(game, now);
