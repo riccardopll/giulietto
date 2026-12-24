@@ -72,14 +72,6 @@ h2 {
   font-size: 1.25rem;
   line-height: 1.35;
 }
-h3 {
-  margin: 1.35rem 0 0.35rem;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-h2 + h3 {
-  margin-top: 0.85rem;
-}
 p,
 ul {
   margin: 0.65rem 0;
