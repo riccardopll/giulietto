@@ -25,13 +25,13 @@ const options = [
     name: "startingLives",
     min: MIN_STARTING_LIVES,
     max: MAX_STARTING_LIVES,
-    step: 1,
+    mark: 1,
   },
   {
     name: "turnSeconds",
     min: MIN_TURN_SECONDS,
     max: MAX_TURN_SECONDS,
-    step: 5,
+    mark: 5,
   },
 ] as const;
 type SaveSettings = (option: LobbyOption, value: number) => Promise<unknown>;
@@ -56,7 +56,7 @@ function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; sav
         {t.lobby.options}
       </h2>
       <div className="grid gap-4">
-        {options.map(({ name, min, max, step }) => {
+        {options.map(({ name, min, max, mark }) => {
           const selected = draft?.name === name ? draft.value : game[name];
           return (
             <div key={name}>
@@ -73,7 +73,6 @@ function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; sav
                 type="range"
                 min={min}
                 max={max}
-                step={step}
                 value={selected}
                 className="range-slider m-0 h-12 w-full rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-valuetext={name === "startingLives" ? t.lives(selected) : t.seconds(selected)}
@@ -89,8 +88,8 @@ function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; sav
                 className="flex justify-between px-1 text-xs text-muted-foreground"
                 aria-hidden="true"
               >
-                {Array.from({ length: (max - min) / step + 1 }, (_, i) => (
-                  <span key={i}>{min + i * step}</span>
+                {Array.from({ length: (max - min) / mark + 1 }, (_, i) => (
+                  <span key={i}>{min + i * mark}</span>
                 ))}
               </div>
             </div>

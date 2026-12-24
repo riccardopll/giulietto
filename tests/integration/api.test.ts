@@ -17,7 +17,7 @@ test("a private lobby lets only its host configure lives and move time and start
   expect(created).toMatchObject({
     phase: "lobby",
     startingLives: 3,
-    turnSeconds: 20,
+    turnSeconds: 22,
     host: created.you,
   });
   expect((await api.post(host, { action: "start", code })).status).toBe(400);
@@ -392,7 +392,7 @@ test.each([
     });
     await evictDurableObject(stub);
     const restored = (await (await api.get(host, code)).json()) as GameView;
-    expect(restored.turnSeconds).toBe(turnSeconds ?? 20);
+    expect(restored.turnSeconds).toBe(turnSeconds ?? 22);
     const stored = await runInDurableObject(
       stub,
       (_instance, ctx) => (ctx.storage.kv.get("room") as { game: Game }).game,
@@ -400,7 +400,7 @@ test.each([
     expect(stored.turnSeconds).toBe(restored.turnSeconds);
     expect(stored.deadline).toBe(restored.deadline);
     const active = phase === "lobby" ? await api.state(host, { action: "start", code }) : restored;
-    expect(active.deadline).toBe(active.startedAt! + (turnSeconds ?? 20) * 1000);
+    expect(active.deadline).toBe(active.startedAt! + (turnSeconds ?? 22) * 1000);
   },
 );
 
