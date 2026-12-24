@@ -587,8 +587,7 @@ export function Lobby({
             {!locked && (
               <Button
                 label={t.lobby.fillBots}
-                color={colors.lilac}
-                height={buttonSize.medium * m.s}
+                height={buttonSize.large * m.s}
                 onPress={() => void session.act({ action: "start" })}
               />
             )}
