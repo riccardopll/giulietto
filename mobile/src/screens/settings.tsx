@@ -1,3 +1,4 @@
+import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
 import { useMemo, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -276,6 +277,9 @@ export function Settings({
               label={t.settings.delete}
               onPress={() => setOpen("delete")}
             />
+            <Txt size={textSize.caption * m.s} color={colors.lilac} center>
+              {`${t.settings.version} ${nativeApplicationVersion} (${nativeBuildVersion})`}
+            </Txt>
           </Animated.View>
         </Page>
         {open === "language" && <Languages m={m} onClose={close} />}

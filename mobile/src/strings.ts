@@ -27,6 +27,7 @@ const english = {
     deleteText:
       "You'll lose your name, avatar, stats and leaderboard rank for good, and start from scratch.",
     deleteAction: "Delete",
+    version: "Version",
   },
   credits: {
     cards:
@@ -128,6 +129,7 @@ const italian: typeof english = {
     deleteText:
       "Perderai per sempre nome, avatar, statistiche e posizione in classifica. Ripartirai da zero.",
     deleteAction: "Elimina",
+    version: "Versione",
   },
   credits: {
     cards:
