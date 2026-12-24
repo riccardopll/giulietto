@@ -48,6 +48,25 @@ test("players online share one table that has no host and starts by itself", asy
   expect(next.code).not.toBe(code);
 });
 
+test("a player who disconnects just before the start is not dealt in", async () => {
+  const at = freeze();
+  const [first, second, third] = [guest(1), guest(2), guest(3)];
+  const { code } = await api.state(first, match);
+  await api.state(second, match);
+  const { you } = await api.state(third, match);
+  const observer = await api.connect(first, code);
+  await api.connect(second, code);
+  const leaving = await api.connect(third, code);
+  at(START_PAUSE_MS - 1000);
+  leaving.close();
+  await expect.poll(() => findPlayer(observer.latest()!, you)?.connected).toBe(false);
+  at(START_PAUSE_MS);
+  await alarm(code);
+  const started = (await (await api.get(first, code)).json()) as GameView;
+  expect(started.phase).toBe("bidding");
+  expect(started.players).toHaveLength(2);
+});
+
 test("a full online table starts straight away", async () => {
   const { code } = await api.state(guest(1), match);
   const joined = await Promise.all(
@@ -59,20 +78,42 @@ test("a full online table starts straight away", async () => {
   expect(next.code).not.toBe(code);
 });
 
-test("nobody can change, invite bots to or empty an online table", async () => {
+test("nobody can change, invite bots to or empty an online table once it is shared", async () => {
   const first = guest(1);
   const { code } = await api.state(first, match);
   const other = await api.state(guest(2), match);
+  for (const input of [{ action: "addBot" }, { action: "kick", playerId: other.you }])
+    expect((await api.post(first, { ...input, code })).status).toBe(400);
   for (const input of [
     { action: "settings", option: "startingLives", value: 5 },
-    { action: "addBot" },
-    { action: "kick", playerId: other.you },
+    { action: "start" },
   ])
-    expect((await api.post(first, { ...input, code })).status).toBe(400);
-  expect(await api.state(first, { action: "start", code })).toMatchObject({
-    phase: "lobby",
-    deadline: other.deadline,
-  });
+    expect(await api.state(first, { ...input, code })).toMatchObject({
+      phase: "lobby",
+      startingLives: 3,
+      deadline: other.deadline,
+    });
+});
+
+test("a player alone online picks the rules, which last until the table is empty", async () => {
+  const [first, second] = [guest(1), guest(2)];
+  const { code } = await api.state(first, match);
+  await api.state(first, { action: "settings", option: "startingLives", value: 5, code });
+  const joined = await api.state(second, match);
+  expect(joined.players.map((player) => player.lives)).toEqual([5, 5]);
+  await api.state(first, { action: "leave", code });
+  await api.state(second, { action: "leave", code });
+  expect(await api.state(first, match)).toMatchObject({ code, startingLives: 3 });
+});
+
+test("playing online again never returns to the match a player left or finished", async () => {
+  const first = guest(1);
+  const { code } = await api.state(first, match);
+  await api.state(first, { action: "start", code });
+  await api.state(first, { action: "leave", code });
+  const next = await api.state(first, match);
+  expect(next).toMatchObject({ phase: "lobby" });
+  expect(next.code).not.toBe(code);
 });
 
 test("a player alone online can fill the table with bots", async () => {

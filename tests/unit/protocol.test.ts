@@ -125,13 +125,12 @@ test("counts only connected spectators and eliminated players", () => {
   expect(view(game, "p0", new Set(["p0", "p2"])).spectatorCount).toBe(0);
 });
 
-test("resumes an owned seat on a matchmaking retry but rejects new spectators", () => {
+test("resumes an owned seat but never matches anyone into a started game", () => {
   const game = gameFixture();
-  join(game, "p0", "bot_1", 200, { matchmaking: true });
+  join(game, "p0", "bot_1", 200, { resume: true });
   expect(game.players[0].seen).toBe(200);
-  expect(() => join(game, "watcher", "Observer", 200, { matchmaking: true })).toThrow(
-    "tableClosed",
-  );
+  for (const id of ["p0", "watcher"])
+    expect(() => join(game, id, "bot_1", 200, { matchmaking: true })).toThrow("tableClosed");
   expect(game.spectators).toBeUndefined();
 });
 

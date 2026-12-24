@@ -11,6 +11,7 @@ import {
   forfeit,
   freeSeat,
   gather,
+  inCharge,
   deal,
   play,
   makePlayer,
@@ -116,7 +117,7 @@ export function join(
     game.kicked = game.kicked.filter((kicked) => kicked !== id);
   }
   const seated = findPlayer(game, id);
-  if (matchmaking && game.phase !== "lobby" && !seated) throw new GameError("tableClosed");
+  if (matchmaking && game.phase !== "lobby") throw new GameError("tableClosed");
   const existing = seated ?? game.spectators?.find((spectator) => spectator.id === id);
   if (resume && game.public && game.phase !== "lobby" && !existing)
     throw new GameError("tableClosed");
@@ -171,8 +172,15 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     sendEmote(game, id, input.emote, now);
   } else if (input.action === "chat") {
     sendChat(game, id, input.text, now);
+  } else if (
+    game.public &&
+    game.phase === "lobby" &&
+    !inCharge(game, id) &&
+    (input.action === "settings" || input.action === "start")
+  ) {
+    return;
   } else if (input.action === "settings") {
-    if (game.host !== id) throw new GameError("hostOnlyOptions");
+    if (!inCharge(game, id)) throw new GameError("hostOnlyOptions");
     if (game.phase !== "lobby") throw new GameError("optionsLocked");
     game[input.option] = input.value;
     if (input.option === "startingLives")
@@ -189,12 +197,10 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     if (!target || target.id === id) throw new GameError("playerRequired");
     game.players = game.players.filter((member) => member !== target);
     if (!target.bot) (game.kicked ??= []).push(target.id);
-  } else if (input.action === "start" && game.public && game.phase === "lobby") {
-    if (game.players.length > 1) return;
-    while (game.players.length < SEATS) seatBot(game, now);
-    deal(game, now);
   } else if (input.action === "start") {
-    if (game.host !== id) throw new GameError("hostOnlyStart");
+    if (!inCharge(game, id)) throw new GameError("hostOnlyStart");
+    if (game.public && game.phase === "lobby")
+      while (game.players.length < SEATS) seatBot(game, now);
     if (game.phase !== "lobby" || game.players.length < 2) throw new GameError("needTwoPlayers");
     deal(game, now);
   } else if (input.action === "bid") bid(game, id, input.bid, now);

@@ -5,6 +5,7 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import type { LobbyOption } from "../../../src/shared/commands";
 import {
   findPlayer,
+  inCharge,
   MAX_STARTING_LIVES,
   MAX_TURN_SECONDS,
   MIN_STARTING_LIVES,
@@ -447,6 +448,7 @@ export function Lobby({
 
   const online = game.public;
   const host = game.host === game.you;
+  const locked = !inCharge(game, game.you);
   const count = game.players.length;
   const home = findPlayer(game, game.you)?.seat ?? 0;
   const chairs = Array.from({ length: SEATS }, (_, index) => {
@@ -570,25 +572,19 @@ export function Lobby({
         entering={riseIn(120)}
         style={[styles.footer, { paddingHorizontal: m.left, gap: 12 * m.s }]}
       >
-        {online ? (
-          <Txt size={textSize.label * m.s} color={colors.lilac} center>
-            {`${t.lives(game.startingLives)} · ${t.secondsShort(game.turnSeconds)}`}
-          </Txt>
-        ) : (
-          <>
-            <RulesBar m={m} rules={rules} locked={!host} onOpen={() => setRuling(true)} />
-            <Button
-              label={t.lobby.invite}
-              icon={glyphs.share}
-              color={seatColors[2]}
-              height={buttonSize.medium * m.s}
-              onPress={() => void shareInvite(game.code)}
-            />
-          </>
+        <RulesBar m={m} rules={rules} locked={locked} onOpen={() => setRuling(true)} />
+        {!online && (
+          <Button
+            label={t.lobby.invite}
+            icon={glyphs.share}
+            color={seatColors[2]}
+            height={buttonSize.medium * m.s}
+            onPress={() => void shareInvite(game.code)}
+          />
         )}
         {online && !connection ? (
           <View style={{ height: 73 * m.s }}>
-            {!start && (
+            {!locked && (
               <Button
                 label={t.lobby.fillBots}
                 color={colors.lilac}
@@ -630,7 +626,7 @@ export function Lobby({
         <RulesSheet
           m={m}
           rules={rules}
-          locked={!host}
+          locked={locked}
           onChange={change}
           onClose={() => setRuling(false)}
         />

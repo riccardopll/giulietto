@@ -131,6 +131,9 @@ export function inPlay(game: { phase: Game["phase"] }) {
 export function seatMs(game: Game) {
   return game.public ? ONLINE_SEAT_MS : LOBBY_SEAT_MS;
 }
+export function inCharge(game: Pick<Game, "public" | "host"> & { players: unknown[] }, id: string) {
+  return game.public ? game.players.length === 1 : game.host === id;
+}
 export function strength(play: Play) {
   return play.card === 31 ? (play.mode === "low" ? 0 : 41) : play.card;
 }
@@ -325,8 +328,12 @@ export function gather(game: Game, now: number, joined = false) {
     if (!findPlayer(game, game.host))
       game.host = game.players.find((player) => !player.bot)?.id ?? "";
   } else if (game.players.length === SEATS) deal(game, now);
-  else if (game.players.length < 2) game.deadline = 0;
-  else if (joined || !game.deadline) game.deadline = now + START_PAUSE_MS;
+  else if (game.players.length < 2) {
+    game.deadline = 0;
+    if (game.players.length) return;
+    game.startingLives = DEFAULT_STARTING_LIVES;
+    game.turnSeconds = DEFAULT_TURN_SECONDS;
+  } else if (joined || !game.deadline) game.deadline = now + START_PAUSE_MS;
 }
 export function tick(game: Game, now: number, connected?: ReadonlySet<string>) {
   if (game.spectators)
@@ -335,11 +342,13 @@ export function tick(game: Game, now: number, connected?: ReadonlySet<string>) {
     );
   if (game.rematch && now >= game.rematch.expiresAt) delete game.rematch;
   if (game.phase === "lobby") {
+    const starting = game.deadline > 0 && now >= game.deadline;
+    const grace = starting ? 0 : seatMs(game);
     game.players = game.players.filter(
-      (player) => player.bot || connected?.has(player.id) || now - player.seen < seatMs(game),
+      (player) => player.bot || connected?.has(player.id) || now - player.seen < grace,
     );
     gather(game, now);
-    if (game.phase === "lobby" && game.deadline && now >= game.deadline) deal(game, now);
+    if (starting && game.deadline) deal(game, now);
     return;
   }
   if (!game.deadline || now < game.deadline) return;

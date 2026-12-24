@@ -14,24 +14,26 @@ export class MatchQueue extends DurableObject<Env> {
         const id = req.headers.get("x-player-id")!;
         const key = `request:${id}:${input.commandId}`;
         const saved = this.ctx.storage.kv.get(key) as { code: string; at: number } | undefined;
-        const send = (code: string, action: string, create = false, matchmaking = false) =>
+        const send = (code: string, action: string, create = false, join = {}) =>
           this.env.ROOMS.getByName(code).fetch(
             `https://internal/${code}${create ? "/create" : ""}`,
             {
               method: "POST",
               headers: { "x-player-id": id },
-              body: JSON.stringify({ ...input, action, matchmaking }),
+              body: JSON.stringify({ ...input, action, ...join }),
             },
           );
         if (saved) {
-          const resumed = await send(saved.code, "join", false, input.action === "match");
+          const resumed = await send(saved.code, "join", false, {
+            resume: input.action === "match",
+          });
           if (resumed.status !== 400) return resumed;
           this.ctx.storage.kv.delete(key);
         }
         const open = this.ctx.storage.kv.get("open") as string | undefined;
         if (input.action === "match" && open) {
           this.ctx.storage.kv.put(key, { code: open, at: Date.now() });
-          const response = await send(open, "join", false, true);
+          const response = await send(open, "join", false, { matchmaking: true });
           if (response.status !== 400) return response;
           this.ctx.storage.kv.delete(key);
         }

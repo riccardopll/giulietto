@@ -41,16 +41,18 @@ keeps the rules, the bots, and their seats and that of the player who asked.
 
 There are two ways to play. "Play with friends" opens a private table: its host
 picks the rules, adds bots, invites, and starts. "Play online" joins the one
-global queue, shared by the app and the website. An online table has no host, no
-invites, and fixed rules, so strangers cannot change the match for each other.
+global queue, shared by the app and the website. An online table has no host and
+no invites. Its rules lock when a second player joins, so strangers cannot change
+the match for each other, and go back to the usual ones when it empties.
 The server starts it 15 seconds after the last player joined, or at once when all
 six seats are taken. Only a player who is still alone can start it, with bots in
 the empty seats.
 
 The queue remembers one table, because the next one opens only when that one
 stops taking players. It stays there for as long as someone waits. A player who
-loses the connection gives up the seat after ten seconds, so nobody is matched
-with someone who left, and takes it back on return unless the match has started.
+loses the connection gives up the seat after ten seconds, or at the start of the
+match, so nobody is matched with someone who left, and takes it back on return
+unless the match has started.
 A rematch after an online match opens a private table.
 
 Deploy workers before applying remote migrations. Worker changes must run against the

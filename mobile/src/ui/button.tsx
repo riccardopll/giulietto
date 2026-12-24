@@ -46,6 +46,7 @@ function Drain({
 export function Button({
   label,
   icon,
+  slot,
   color = seatColors[0],
   height,
   width,
@@ -60,6 +61,7 @@ export function Button({
 }: {
   label?: string;
   icon?: string;
+  slot?: number;
   color?: string;
   height: number;
   width?: number;
@@ -96,6 +98,7 @@ export function Button({
               borderRadius: radius - rim,
               backgroundColor: disabled ? colors.muted : left ? colors.paper : color,
             },
+            slot !== undefined && { paddingHorizontal: 0, gap: 0, justifyContent: "flex-start" },
           ]}
           disabled={off}
           hitSlop={reach}
@@ -111,10 +114,12 @@ export function Button({
         >
           {left && <Drain left={left} color={color} radius={radius - rim} />}
           {icon && (
-            <Image
-              source={{ uri: icon }}
-              style={[{ width: glyph, height: glyph, opacity: off ? 0.55 : 1 }]}
-            />
+            <View style={{ width: slot, alignItems: "center" }}>
+              <Image
+                source={{ uri: icon }}
+                style={{ width: glyph, height: glyph, opacity: off ? 0.55 : 1 }}
+              />
+            </View>
           )}
           {label && (
             <Txt
