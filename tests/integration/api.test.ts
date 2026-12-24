@@ -40,7 +40,7 @@ test("a private lobby lets only its host configure lives and move time and start
       ).status,
     ).toBe(400);
   }
-  for (const turnSeconds of [0, 14, 41, 15.5, "35", null]) {
+  for (const turnSeconds of [0, 14, 31, 15.5, "25", null]) {
     expect(
       (
         await api.post(host, {
