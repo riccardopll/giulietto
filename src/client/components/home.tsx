@@ -1,4 +1,4 @@
-import { ChevronRight, CircleHelp, Loader2, Play, Trophy, Users } from "lucide-react";
+import { ChevronRight, CircleHelp, Globe, Loader2, Trophy, Users } from "lucide-react";
 import { t } from "../i18n";
 import { toast } from "../toast";
 import { Button } from "@ui/button";
@@ -37,8 +37,8 @@ export function Home({
       </div>
       <div className="grid gap-3">
         <Button size="lg" disabled={!ready || busy} onClick={() => void onAction("match")}>
-          {busy ? <Loader2 className="animate-spin" /> : <Play className="size-5 fill-current" />}
-          {t.home.findGame}
+          {busy ? <Loader2 className="animate-spin" /> : <Globe className="size-5" />}
+          {t.home.playOnline}
         </Button>
         <Button
           size="lg"
@@ -46,7 +46,7 @@ export function Home({
           disabled={!ready || busy}
           onClick={() => void onAction("create")}
         >
-          <Users className="size-5" /> {t.home.createLobby}
+          <Users className="size-5" /> {t.home.playFriends}
         </Button>
       </div>
       <form

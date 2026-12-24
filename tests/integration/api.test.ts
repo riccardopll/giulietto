@@ -9,101 +9,72 @@ import {
 import { expect, test } from "vitest";
 import { api, captureLogs, guest } from "./helpers";
 
-test("public matchmaking fills a lobby that waits for its host to start", async () => {
-  const players = Array.from({ length: 6 }, (_, index) => guest(index + 1));
-  const created = await api.state(players[0], { action: "match" });
-  const joined = await Promise.all(
-    players.slice(1).map((player) => api.state(player, { action: "match" })),
-  );
-  const codes = new Set(joined.map((state) => state.code));
-  expect(codes).toEqual(new Set([created.code]));
-  expect(joined.every((state) => state.phase === "lobby")).toBe(true);
-  const response = await api.get(players[0], created.code);
-  const state = (await response.json()) as GameView;
-  expect(state.phase).toBe("lobby");
-  expect(state.players).toHaveLength(6);
-  expect(new Set(state.players.map((player) => player.id)).size).toBe(6);
-  const next = await api.state(guest(1), { action: "match" });
-  expect(codes.has(next.code)).toBe(false);
-  expect(next.phase).toBe("lobby");
-  expect((await api.post(players[1], { action: "start", code: created.code })).status).toBe(400);
-  const started = await api.state(players[0], { action: "start", code: created.code });
-  expect(started.phase).toBe("bidding");
-  expect(started.players.every((player) => player.hand.length === 6)).toBe(true);
-});
-
-for (const { visibility, action } of [
-  { visibility: "private", action: "create" },
-  { visibility: "public", action: "match" },
-]) {
-  test(`a ${visibility} lobby lets only its host configure lives and move time and start the game`, async () => {
-    const host = guest(1);
-    const other = guest(2);
-    const created = await api.state(host, { action });
-    const { code } = created;
-    expect(created).toMatchObject({
-      phase: "lobby",
-      startingLives: 3,
-      turnSeconds: 30,
-      host: created.you,
-    });
-    expect((await api.post(host, { action: "start", code })).status).toBe(400);
-    await api.state(other, { action: "join", code });
-
-    for (const action of ["settings", "start"]) {
-      expect(
-        (await api.post(other, { action, code, option: "startingLives", value: 5 })).status,
-      ).toBe(400);
-    }
-    for (const startingLives of [0, 6, 1.5, "5"]) {
-      expect(
-        (
-          await api.post(host, {
-            action: "settings",
-            code,
-            option: "startingLives",
-            value: startingLives,
-          })
-        ).status,
-      ).toBe(400);
-    }
-    for (const turnSeconds of [0, 14, 41, 15.5, "35", null]) {
-      expect(
-        (
-          await api.post(host, {
-            action: "settings",
-            code,
-            option: "turnSeconds",
-            value: turnSeconds,
-          })
-        ).status,
-      ).toBe(400);
-    }
-    await api.state(host, { action: "settings", code, option: "startingLives", value: 5 });
-    const configured = await api.state(host, {
-      action: "settings",
-      option: "turnSeconds",
-      value: 20,
-      code,
-    });
-    expect(configured.startingLives).toBe(5);
-    expect(configured.turnSeconds).toBe(20);
-    const joined = await api.state(guest(3), { action: "join", code });
-    expect(joined.players.map((player) => player.lives)).toEqual([5, 5, 5]);
-
-    const started = await api.state(host, { action: "start", code });
-    expect(started.phase).toBe("bidding");
-    expect(started.turnSeconds).toBe(20);
-    expect(started.deadline).toBe(started.startedAt! + 20000);
-    expect(started.players.every((player) => player.lives === 5 && player.hand.length === 6)).toBe(
-      true,
-    );
-    expect(
-      (await api.post(host, { action: "settings", code, option: "startingLives", value: 1 }))
-        .status,
-    ).toBe(400);
+test("a private lobby lets only its host configure lives and move time and start the game", async () => {
+  const host = guest(1);
+  const other = guest(2);
+  const created = await api.state(host, { action: "create" });
+  const { code } = created;
+  expect(created).toMatchObject({
+    phase: "lobby",
+    startingLives: 3,
+    turnSeconds: 30,
+    host: created.you,
   });
-}
+  expect((await api.post(host, { action: "start", code })).status).toBe(400);
+  await api.state(other, { action: "join", code });
+
+  for (const action of ["settings", "start"]) {
+    expect(
+      (await api.post(other, { action, code, option: "startingLives", value: 5 })).status,
+    ).toBe(400);
+  }
+  for (const startingLives of [0, 6, 1.5, "5"]) {
+    expect(
+      (
+        await api.post(host, {
+          action: "settings",
+          code,
+          option: "startingLives",
+          value: startingLives,
+        })
+      ).status,
+    ).toBe(400);
+  }
+  for (const turnSeconds of [0, 14, 41, 15.5, "35", null]) {
+    expect(
+      (
+        await api.post(host, {
+          action: "settings",
+          code,
+          option: "turnSeconds",
+          value: turnSeconds,
+        })
+      ).status,
+    ).toBe(400);
+  }
+  await api.state(host, { action: "settings", code, option: "startingLives", value: 5 });
+  const configured = await api.state(host, {
+    action: "settings",
+    option: "turnSeconds",
+    value: 20,
+    code,
+  });
+  expect(configured.startingLives).toBe(5);
+  expect(configured.turnSeconds).toBe(20);
+  const joined = await api.state(guest(3), { action: "join", code });
+  expect(joined.players.map((player) => player.lives)).toEqual([5, 5, 5]);
+
+  const started = await api.state(host, { action: "start", code });
+  expect(started.phase).toBe("bidding");
+  expect(started.turnSeconds).toBe(20);
+  expect(started.deadline).toBe(started.startedAt! + 20000);
+  expect(started.players.every((player) => player.lives === 5 && player.hand.length === 6)).toBe(
+    true,
+  );
+  expect(
+    (await api.post(host, { action: "settings", code, option: "startingLives", value: 1 })).status,
+  ).toBe(400);
+});
 
 test("players rename only themselves in the lobby and keep the name on reconnect", async () => {
   const host = guest(1);
@@ -346,17 +317,6 @@ test("reconnected players resume and late spectators receive live updates", asyn
   expect(restored.latest()!.spectating).toBe(true);
   expect(restored.latest()!.players).toHaveLength(2);
   expect(JSON.stringify(logs)).not.toContain(watcher.token);
-});
-
-test("matchmaking skips games that have started", async () => {
-  const host = guest(1);
-  const { code } = await api.state(host, { action: "match" });
-  await api.state(guest(2), { action: "match" });
-  await api.state(host, { action: "start", code });
-  const next = await api.state(guest(3), { action: "match" });
-  expect(next.code).not.toBe(code);
-  expect(next.phase).toBe("lobby");
-  expect(next.spectating).toBe(false);
 });
 
 test("disconnecting from a started game preserves the seat and rejoining restores play", async () => {

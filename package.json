@@ -17,9 +17,9 @@
     "typecheck": "tsc -p tsconfig.client.json && tsc -p tsconfig.server.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "check": "npm run lint && npm run fmt:check && npm run typecheck && npm test && npm run build",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "deploy": "npm run build && wrangler deploy && npm run db:migrate:remote",
+    "db:migrate:local": "cf d1 migrations apply acd32fd2-5cf0-4f21-87af-391265c61e5a --local",
+    "db:migrate:remote": "cf d1 migrations apply acd32fd2-5cf0-4f21-87af-391265c61e5a",
+    "deploy": "cf deploy && npm run db:migrate:remote",
     "logs": "node scripts/logs.mjs",
     "test:ui": "playwright test",
     "test:watch": "vitest",
@@ -34,8 +34,8 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.54.4",
-    "@cloudflare/vitest-pool-workers": "0.22.0",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "@cloudflare/vitest-plugin": "1.13.2",
     "@cloudflare/workers-types": "5.20260907.1",
     "@playwright/test": "1.63.0",
     "@shadcn/lint": "0.2.0",
@@ -45,19 +45,13 @@
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-basic-ssl": "2.3.0",
     "@vitejs/plugin-react": "6.1.1",
+    "cf": "1.4.0",
     "oxfmt": "0.66.0",
     "oxlint": "1.81.0",
     "tailwindcss": "4.3.3",
     "typescript": "7.0.2",
     "vite": "8.2.2",
-    "vitest": "4.1.11",
-    "wrangler": "4.129.0"
-  },
-  "overrides": {
-    "@cloudflare/vitest-pool-workers": {
-      "miniflare": "5.20260903.0-alpha",
-      "wrangler": "$wrangler"
-    }
+    "vitest": "4.1.11"
   },
   "engines": {
     "node": "24.21.0"

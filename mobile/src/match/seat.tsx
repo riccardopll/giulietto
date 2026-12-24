@@ -463,7 +463,8 @@ export const Seat = memo(function Seat({
 
   useEffect(() => {
     fall.set(withSpring(out ? 1 : 0, { duration: 500, dampingRatio: 0.55 }));
-  }, [out, fall]);
+    fx.out[seat].set(out ? 1 : 0);
+  }, [out, fall, fx, seat]);
 
   const root = useAnimatedStyle(() => ({
     transform: [
@@ -616,7 +617,12 @@ export const Seat = memo(function Seat({
             { borderRadius: badge * 0.3, transform: tilt },
           ]}
         >
-          <View style={[styles.face, { borderRadius: badge * 0.3 - 4, backgroundColor: color }]}>
+          <View
+            style={[
+              styles.face,
+              { borderRadius: badge * 0.3 - 4, backgroundColor: out ? colors.ash : color },
+            ]}
+          >
             <Animated.Image source={portrait(bot)} style={[styles.avatar, fade]} />
             {call !== null && (
               <Animated.View
@@ -670,6 +676,7 @@ export const Seat = memo(function Seat({
           <NameTag
             name={name}
             color={color}
+            faded={out}
             size={type}
             avatar={badge}
             moving
@@ -685,9 +692,9 @@ const styles = StyleSheet.create({
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
   badgeShadow: { backgroundColor: ink },
   badge: { padding: 4, backgroundColor: ink },
-  face: { flex: 1, padding: 3, ...smooth },
-  avatar: { flex: 1, width: "100%" },
-  cross: { position: "absolute", left: "8%", top: "8%", width: "84%", height: "84%" },
+  face: { flex: 1, ...smooth },
+  avatar: { flex: 1, margin: 3 },
+  cross: { position: "absolute", left: "-4%", top: "-4%", width: "108%", height: "108%" },
   pip: { flex: 1, backgroundColor: ink },
   pipFill: { flex: 1, alignItems: "center", justifyContent: "center", ...smooth },
   hoop: { width: "100%", height: "100%", ...smooth },

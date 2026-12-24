@@ -39,6 +39,22 @@ command ID, so one invite exists per table and retries reuse the same lobby.
 Invites expire after a minute; the table then accepts a new one. The new lobby
 keeps the rules, the bots, and their seats and that of the player who asked.
 
+There are two ways to play. "Play with friends" opens a private table: its host
+picks the rules, adds bots, invites, and starts. "Play online" joins the one
+global queue, shared by the app and the website. An online table has no host and
+no invites. Its rules lock when a second player joins, so strangers cannot change
+the match for each other, and go back to the usual ones when it empties.
+The server starts it 15 seconds after the last player joined, or at once when all
+six seats are taken. Any player can start it sooner; bots take the empty seats only
+if that player is alone.
+
+The queue remembers one table, because the next one opens only when that one
+stops taking players. It stays there for as long as someone waits. A player who
+loses the connection gives up the seat after ten seconds, or at the start of the
+match, so nobody is matched with someone who left, and takes it back on return
+unless the match has started.
+A rematch after an online match opens a private table.
+
 Deploy workers before applying remote migrations. Worker changes must run against the
 previous schema until migrations finish. This keeps old finalizers from restoring
 bot-match totals after the statistics rebuild.
@@ -124,8 +140,9 @@ comes from `mobile/src/theme.ts`; the lint rule `mobile/theme-colors` enforces
 this. Menus also take their text sizes, button heights, and panel shapes from
 there; use the closest one before adding another. Pieces drawn to fit the table
 keep their own sizes. A name tag has the ring colour of its seat and the same
-distance from the avatar everywhere, and every question with two answers uses
-`SheetActions`. The app is in one of three worlds: menu, lobby, or table. Every change of world hides its
+distance from the avatar everywhere. The seat, its part of the ring and
+its name tag turn grey when the player is out of the match. Every question with
+two answers uses `SheetActions`. The app is in one of three worlds: menu, lobby, or table. Every change of world hides its
 loading behind a purple sheet with a thin yellow edge: it slides over the screen
 as soon as the player taps, the screens swap once nothing shows, and it slides
 off the other side to show the finished screen, or the old one with a message
@@ -164,9 +181,9 @@ The app does not show levels or XP.
 The lobby is the table before the match: six fixed seats on the same ring, the
 player at the bottom. The server stores each seat, so every player sees the same
 table and keeps their neighbours and colours in the match; it picks who starts
-at random. The middle of the ring shows only the player count. Rules live in a bar
-below it and in its sheet, so a new rule is one more row and never crowds the
-ring.
+at random. The middle of the ring shows the player count and, online, the seconds
+left to the start. Rules live in a bar below it and in its sheet, so a new rule is
+one more row and never crowds the ring.
 
 Apple requires the privacy and support pages, the delete button and a filter for
 offensive names. Keep them minimal. The pages are plain HTML in `public`, where

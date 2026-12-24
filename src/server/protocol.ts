@@ -10,10 +10,11 @@ import {
   bid,
   forfeit,
   freeSeat,
+  gather,
+  inCharge,
   deal,
   play,
   makePlayer,
-  tick,
   MIN_STARTING_LIVES,
   MIN_TURN_SECONDS,
   MAX_TURN_SECONDS,
@@ -116,8 +117,10 @@ export function join(
     game.kicked = game.kicked.filter((kicked) => kicked !== id);
   }
   const seated = findPlayer(game, id);
-  if (matchmaking && game.phase !== "lobby" && !seated) throw new GameError("tableClosed");
+  if (matchmaking && game.phase !== "lobby") throw new GameError("tableClosed");
   const existing = seated ?? game.spectators?.find((spectator) => spectator.id === id);
+  if (resume && game.public && game.phase !== "lobby" && !existing)
+    throw new GameError("tableClosed");
   if (existing) {
     existing.seen = now;
     return;
@@ -128,8 +131,16 @@ export function join(
   }
   if (game.players.length >= SEATS) throw new GameError("tableFull");
   game.players.push({ ...makePlayer(id, name, now, freeSeat(game)), lives: game.startingLives });
-  if (!game.host) game.host = id;
-  tick(game, now);
+  gather(game, now, true);
+}
+function seatBot(game: Game, now: number, wish?: number) {
+  const names = botNames.filter((name) => !game.players.some((member) => member.name === name));
+  const name = names[Math.floor(Math.random() * names.length)];
+  game.players.push({
+    ...makePlayer(`bot:${crypto.randomUUID()}`, name, now, freeSeat(game, wish)),
+    lives: game.startingLives,
+    bot: true,
+  });
 }
 export function apply(game: Game, id: string, input: Command, now: number) {
   if (input.action === "join") {
@@ -162,7 +173,8 @@ export function apply(game: Game, id: string, input: Command, now: number) {
   } else if (input.action === "chat") {
     sendChat(game, id, input.text, now);
   } else if (input.action === "settings") {
-    if (game.host !== id) throw new GameError("hostOnlyOptions");
+    if (game.public && game.phase === "lobby" && game.players.length > 1) return;
+    if (!inCharge(game, id)) throw new GameError("hostOnlyOptions");
     if (game.phase !== "lobby") throw new GameError("optionsLocked");
     game[input.option] = input.value;
     if (input.option === "startingLives")
@@ -171,13 +183,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     if (game.host !== id) throw new GameError("hostOnlyBots");
     if (game.phase !== "lobby") throw new GameError("botsLobbyOnly");
     if (game.players.length >= SEATS) throw new GameError("tableFull");
-    const names = botNames.filter((name) => !game.players.some((member) => member.name === name));
-    const name = names[Math.floor(Math.random() * names.length)];
-    game.players.push({
-      ...makePlayer(`bot:${crypto.randomUUID()}`, name, now, freeSeat(game, input.seat)),
-      lives: game.startingLives,
-      bot: true,
-    });
+    seatBot(game, now, input.seat);
   } else if (input.action === "kick") {
     if (game.host !== id) throw new GameError("hostOnlyRemove");
     if (game.phase !== "lobby") throw new GameError("removeLobbyOnly");
@@ -186,7 +192,10 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     game.players = game.players.filter((member) => member !== target);
     if (!target.bot) (game.kicked ??= []).push(target.id);
   } else if (input.action === "start") {
-    if (game.host !== id) throw new GameError("hostOnlyStart");
+    if (game.public && game.phase !== "lobby") return;
+    if (!game.public && game.host !== id) throw new GameError("hostOnlyStart");
+    if (game.public && game.players.length === 1)
+      while (game.players.length < SEATS) seatBot(game, now);
     if (game.phase !== "lobby" || game.players.length < 2) throw new GameError("needTwoPlayers");
     deal(game, now);
   } else if (input.action === "bid") bid(game, id, input.bid, now);
@@ -198,7 +207,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     inviteRematch(game, id, input.code, now);
   } else if (input.action === "leave" && game.phase === "lobby") {
     game.players = game.players.filter((member) => member.id !== id);
-    if (game.host === id) game.host = game.players.find((member) => !member.bot)?.id ?? "";
+    gather(game, now);
   } else if (input.action === "leave") forfeit(game, id, now);
 }
 export function displayName(value: unknown) {

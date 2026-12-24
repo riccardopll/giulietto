@@ -250,6 +250,25 @@ function cards() {
   });
 }
 
+function people() {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(2.4, 2.4);
+    const gap = line(ink, 21);
+    gap.setBlendMode(BlendMode.Clear);
+    const far = ["M71 24 A14 14 0 1 1 70.9 24 Z", "M46 80 C46 66 56 60 71 60 C86 60 94 68 94 80 Z"];
+    const near = ["M37 16 A17 17 0 1 1 36.9 16 Z", "M8 84 C8 68 20 60 37 60 C54 60 66 68 66 84 Z"];
+    for (const svg of far) {
+      canvas.drawPath(path(svg), line(ink, 7));
+      canvas.drawPath(path(svg), fill(ink));
+    }
+    for (const svg of near) canvas.drawPath(path(svg), gap);
+    for (const svg of near) {
+      canvas.drawPath(path(svg), line(ink, 7));
+      canvas.drawPath(path(svg), fill(ink));
+    }
+  });
+}
+
 function gear() {
   return sprite(240, 240, (canvas) => {
     canvas.scale(2.6, 2.6);
@@ -371,6 +390,7 @@ export const glyphs = {
   cards: cards(),
   trophy: trophy(),
   person: solid("M50 12 A19 19 0 1 1 49.9 12 Z", "M16 86 C16 68 30 60 50 60 C70 60 84 68 84 86 Z"),
+  people: people(),
   gear: gear(),
   back: lines("M60 20 L30 50 L60 80", 17),
   exit: lines("M46 16 H20 V84 H46 M42 50 H86 M68 31 L87 50 L68 69", 13),

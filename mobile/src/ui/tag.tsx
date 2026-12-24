@@ -42,6 +42,7 @@ export function NameTag({
   color,
   size,
   avatar,
+  faded = false,
   moving = false,
   style,
 }: {
@@ -49,18 +50,25 @@ export function NameTag({
   color: string;
   size: number;
   avatar: number;
+  faded?: boolean;
   moving?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
     <Plate
-      color={color}
+      color={faded ? colors.ash : color}
       radius={size * 0.75}
       rim={Math.max(2, size * 0.14)}
       style={[{ height: size * 1.8, marginTop: avatar * -0.06 }, style]}
       inner={[styles.name, { paddingHorizontal: size * 0.4 }, moving && smooth]}
     >
-      <Txt size={size} center numberOfLines={1} style={{ lineHeight: size * 1.16 }}>
+      <Txt
+        size={size}
+        color={faded ? colors.ash : colors.white}
+        center
+        numberOfLines={1}
+        style={{ lineHeight: size * 1.16 }}
+      >
         {name}
       </Txt>
     </Plate>

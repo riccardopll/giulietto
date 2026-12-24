@@ -16,6 +16,7 @@
       "bundleIdentifier": "online.giulietto.app",
       "config": { "usesNonExemptEncryption": false },
       "infoPlist": {
+        "CFBundleLocalizations": ["en", "it"],
         "UIViewEdgeAntialiasing": true,
         "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
       },

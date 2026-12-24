@@ -18,6 +18,7 @@ export const colors = {
   unlit: "#7d2350",
   socket: "#24115f",
   muted: "#7a69c4",
+  ash: "#8f8b9c",
   shine: "#fff3a0",
   skyBlue: "#2aa8ff",
   skyPink: "#ff3f9d",

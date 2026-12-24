@@ -14,41 +14,33 @@ export class MatchQueue extends DurableObject<Env> {
         const id = req.headers.get("x-player-id")!;
         const key = `request:${id}:${input.commandId}`;
         const saved = this.ctx.storage.kv.get(key) as { code: string; at: number } | undefined;
-        const send = (code: string, action: string, create = false, matchmaking = false) =>
+        const send = (code: string, action: string, create = false, join = {}) =>
           this.env.ROOMS.getByName(code).fetch(
             `https://internal/${code}${create ? "/create" : ""}`,
             {
               method: "POST",
               headers: { "x-player-id": id },
-              body: JSON.stringify({ ...input, action, matchmaking }),
+              body: JSON.stringify({ ...input, action, ...join }),
             },
           );
         if (saved) {
-          const resumed = await send(saved.code, "join", false, input.action === "match");
+          const resumed = await send(saved.code, "join", false, {
+            resume: input.action === "match",
+          });
           if (resumed.status !== 400) return resumed;
           this.ctx.storage.kv.delete(key);
         }
-        const candidates = (
-          (this.ctx.storage.kv.get("lobbies") as { code: string; at: number }[] | undefined) ?? []
-        ).filter((lobby) => Date.now() - lobby.at < 120000);
-        const unavailable = new Set<string>();
-        if (input.action === "match") {
-          for (const candidate of candidates) {
-            this.ctx.storage.kv.put(key, { code: candidate.code, at: Date.now() });
-            const response = await send(candidate.code, "join", false, true);
-            if (response.status !== 400) return response;
-            this.ctx.storage.kv.delete(key);
-            unavailable.add(candidate.code);
-          }
+        const open = this.ctx.storage.kv.get("open") as string | undefined;
+        if (input.action === "match" && open) {
+          this.ctx.storage.kv.put(key, { code: open, at: Date.now() });
+          const response = await send(open, "join", false, { matchmaking: true });
+          if (response.status !== 400) return response;
+          this.ctx.storage.kv.delete(key);
         }
         const code = await lobbyCode(key);
         const response = await send(code, input.action, true);
         if (!response.ok) return response;
-        if (input.action === "match") candidates.push({ code, at: Date.now() });
-        this.ctx.storage.kv.put(
-          "lobbies",
-          candidates.filter((lobby) => !unavailable.has(lobby.code)),
-        );
+        if (input.action === "match") this.ctx.storage.kv.put("open", code);
         this.ctx.storage.kv.put(key, { code, at: Date.now() });
         if (!(await this.ctx.storage.getAlarm()))
           await this.ctx.storage.setAlarm(Date.now() + TABLE_RETENTION_MS);

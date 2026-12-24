@@ -50,5 +50,5 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 5e685011a567671bf6498aa211e42cb4
         run: |
-          npx wrangler deploy
+          npx cf deploy --prebuilt
           npm run db:migrate:remote

@@ -37,12 +37,14 @@ function Arc({
   seats,
   color,
   turn,
+  out,
 }: {
   g: Geometry;
   spot: Geometry["seats"][number];
   seats: number;
   color: string;
   turn: SharedValue<number>;
+  out: SharedValue<number>;
 }) {
   const path = useMemo(() => {
     const middle = Math.atan2(spot.dy, spot.dx);
@@ -51,6 +53,7 @@ function Arc({
       `${(g.cx + Math.cos(angle) * g.radius).toFixed(1)} ${(g.cy + Math.sin(angle) * g.radius).toFixed(1)}`;
     return `M${at(middle - span / 2)} A${g.radius} ${g.radius} 0 0 1 ${at(middle + span / 2)}`;
   }, [g, spot, seats]);
+  const tint = useDerivedValue(() => (out.value ? colors.ash : color));
   const opacity = useDerivedValue(() => 0.55 + 0.45 * turn.value);
   const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(drift.value * 6)));
   return (
@@ -59,7 +62,7 @@ function Arc({
       style="stroke"
       strokeWidth={width}
       strokeCap="round"
-      color={color}
+      color={tint}
       opacity={opacity}
     />
   );
@@ -391,6 +394,7 @@ export const Backdrop = memo(function Backdrop({
           seats={g.seats.length}
           color={tints[seat]}
           turn={fx.turn[seat]}
+          out={fx.out[seat]}
         />
       ))}
       <Circle

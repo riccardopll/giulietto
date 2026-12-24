@@ -16,6 +16,7 @@ import {
   TABLE_RETENTION_MS,
   type Game,
   findPlayer,
+  seatMs,
 } from "../shared/game";
 import { historyStatements } from "./match-history";
 import { deletionStatements } from "./player-deletion";
@@ -137,7 +138,7 @@ export class GameTable extends DurableObject<Env> {
     return Math.min(
       ...(game.phase === "lobby" ? game.players : [])
         .filter((player) => !player.bot && !connected.has(player.id))
-        .map((player) => player.seen + 120000),
+        .map((player) => player.seen + seatMs(game)),
       ...(game.spectators ?? [])
         .filter((spectator) => !connected.has(spectator.id))
         .map((spectator) => spectator.seen + SPECTATOR_RETENTION_MS),
@@ -202,7 +203,7 @@ export class GameTable extends DurableObject<Env> {
   private async advance(room: Room) {
     const game = structuredClone(room.game);
     const now = Date.now();
-    if (game.phase === "lobby") {
+    if (game.phase === "lobby" && !game.public) {
       const ids = new Set(
         this.ctx.getWebSockets().map((ws) => (ws.deserializeAttachment() as Attachment).id),
       );
@@ -217,6 +218,9 @@ export class GameTable extends DurableObject<Env> {
       return this.save(room, game, undefined, { source: "system" });
     }
     tick(game, now, this.connected());
+    for (const { id } of room.game.players)
+      if (!findPlayer(game, id))
+        for (const socket of this.ctx.getWebSockets(id)) socket.close(4000, "No reply");
     return JSON.stringify(game) === JSON.stringify(room.game)
       ? room
       : this.save(room, game, undefined, {
@@ -314,7 +318,7 @@ export class GameTable extends DurableObject<Env> {
         if (rematch || url.pathname.endsWith("/create")) {
           const game = rematch ? await req.json<Game>() : newGame(code, id, await req.json());
           let room = this.read();
-          if (room && room.game.host !== id) throw new GameError("tableExists");
+          if (room && !findPlayer(room.game, id)) throw new GameError("tableExists");
           if (!room) {
             room = { game, updated: Date.now(), deliveredSequence: 0 };
             this.ctx.storage.kv.put("room", room);

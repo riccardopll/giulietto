@@ -49,7 +49,7 @@ test("entry retries reuse the create command, refresh the join command, and leav
         { times: 1 },
       );
       const button = page.getByRole("button", {
-        name: action === "create" ? "Create private lobby" : "Join",
+        name: action === "create" ? "Play with friends" : "Join",
         exact: true,
       });
       await button.click();

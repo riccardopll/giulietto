@@ -69,9 +69,12 @@ const SEATING = [0, 3, 2, 5, 1, 4];
 export const DEFAULT_TURN_SECONDS = 30;
 export const MIN_TURN_SECONDS = 15;
 export const MAX_TURN_SECONDS = 40;
-export const ROUND_PAUSE_MS = 8000;
+export const ROUND_PAUSE_MS = 6000;
 export const TRICK_PAUSE_MS = 1900;
 export const AUTO_PLAY_MS = 700;
+export const START_PAUSE_MS = 15000;
+export const ONLINE_SEAT_MS = 10000;
+export const LOBBY_SEAT_MS = 120000;
 export const TABLE_RETENTION_MS = 86400000;
 export const SPECTATOR_RETENTION_MS = 120000;
 export const DEFAULT_STARTING_LIVES = 3;
@@ -82,7 +85,7 @@ export function makeGame(code: string, host: Player, isPublic: boolean): Game {
     code,
     revision: 0,
     public: isPublic,
-    host: host.id,
+    host: isPublic ? "" : host.id,
     startingLives: DEFAULT_STARTING_LIVES,
     turnSeconds: DEFAULT_TURN_SECONDS,
     phase: "lobby",
@@ -124,6 +127,12 @@ export function findPlayer<T extends { id: string }>(game: { players: T[] }, id:
 }
 export function inPlay(game: { phase: Game["phase"] }) {
   return game.phase === "bidding" || game.phase === "playing" || game.phase === "trick";
+}
+export function seatMs(game: Game) {
+  return game.public ? ONLINE_SEAT_MS : LOBBY_SEAT_MS;
+}
+export function inCharge(game: Pick<Game, "public" | "host"> & { players: unknown[] }, id: string) {
+  return game.public ? game.players.length === 1 : game.host === id;
 }
 export function strength(play: Play) {
   return play.card === 31 ? (play.mode === "low" ? 0 : 41) : play.card;
@@ -314,6 +323,18 @@ export function score(game: Game, now: number) {
     game.deadline = now + ROUND_PAUSE_MS;
   }
 }
+export function gather(game: Game, now: number, joined = false) {
+  if (!game.public) {
+    if (!findPlayer(game, game.host))
+      game.host = game.players.find((player) => !player.bot)?.id ?? "";
+  } else if (game.players.length === SEATS) deal(game, now);
+  else if (game.players.length < 2) {
+    game.deadline = 0;
+    if (game.players.length) return;
+    game.startingLives = DEFAULT_STARTING_LIVES;
+    game.turnSeconds = DEFAULT_TURN_SECONDS;
+  } else if (joined || !game.deadline) game.deadline = now + START_PAUSE_MS;
+}
 export function tick(game: Game, now: number, connected?: ReadonlySet<string>) {
   if (game.spectators)
     game.spectators = game.spectators.filter(
@@ -321,9 +342,13 @@ export function tick(game: Game, now: number, connected?: ReadonlySet<string>) {
     );
   if (game.rematch && now >= game.rematch.expiresAt) delete game.rematch;
   if (game.phase === "lobby") {
-    game.players = game.players.filter((player) => player.bot || now - player.seen < 120000);
-    if (!findPlayer(game, game.host))
-      game.host = game.players.find((player) => !player.bot)?.id ?? "";
+    const starting = game.deadline > 0 && now >= game.deadline;
+    const grace = starting ? 0 : seatMs(game);
+    game.players = game.players.filter(
+      (player) => player.bot || connected?.has(player.id) || now - player.seen < grace,
+    );
+    gather(game, now);
+    if (starting && game.deadline) deal(game, now);
     return;
   }
   if (!game.deadline || now < game.deadline) return;

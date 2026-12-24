@@ -46,7 +46,7 @@ export const test = base.extend<{ players: Player[] }>({
         players.push(player);
         if (i === 0) {
           await page.goto("/");
-          await page.getByRole("button", { name: "Create private lobby", exact: true }).click();
+          await page.getByRole("button", { name: "Play with friends", exact: true }).click();
         } else {
           await page.goto(`/?table=${players[0].state!.code.toLowerCase()}`);
         }

@@ -1,15 +1,18 @@
 import type { LobbyOption } from "../../shared/commands";
 import { Avatar } from "./avatar";
 import { useState } from "react";
-import { ArrowRight, Check, Globe, Link, Lock, Minus, Pencil, Plus, User } from "lucide-react";
+import { ArrowRight, Check, Link, Lock, Minus, Pencil, Plus, User } from "lucide-react";
 import {
   MAX_STARTING_LIVES,
   MIN_STARTING_LIVES,
   MIN_TURN_SECONDS,
   MAX_TURN_SECONDS,
+  START_PAUSE_MS,
+  inCharge,
   type GameView,
 } from "../../shared/game";
 import { t } from "../i18n";
+import { useCountdown } from "../use-countdown";
 import { cn } from "../utils";
 import { ChatButton, type ChatState } from "./chat";
 import { Lives } from "./lives";
@@ -35,9 +38,9 @@ type SaveSettings = (option: LobbyOption, value: number) => Promise<unknown>;
 
 function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; save: SaveSettings }) {
   const [draft, setDraft] = useState<{ name: LobbyOption; value: number } | null>(null);
-  const host = game.host === game.you;
+  const open = inCharge(game, game.you);
   async function commit() {
-    if (!host || busy || !draft) return;
+    if (!open || busy || !draft) return;
     try {
       if (draft.value !== game[draft.name]) await save(draft.name, draft.value);
     } finally {
@@ -74,7 +77,7 @@ function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; sav
                 value={selected}
                 className="range-slider m-0 h-12 w-full rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-valuetext={name === "startingLives" ? t.lives(selected) : t.seconds(selected)}
-                disabled={!host || busy}
+                disabled={!open || busy}
                 onChange={(event) => setDraft({ name, value: Number(event.target.value) })}
                 onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
                 onPointerUp={() => void commit()}
@@ -96,6 +99,11 @@ function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; sav
       </div>
     </section>
   );
+}
+
+function StartsIn({ game }: { game: GameView }) {
+  const remaining = useCountdown(game, START_PAUSE_MS);
+  return `${t.lobby.startsIn} ${Math.max(1, Math.ceil(remaining / 1000))}s`;
 }
 
 export function Lobby({
@@ -154,15 +162,21 @@ export function Lobby({
         }}
       />
       <div className="mb-4 flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">{t.lobby.players}</h1>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground">
-          {game.public ? (
-            <Globe className="size-4" aria-hidden="true" />
+        <h1 className="text-2xl font-semibold tabular-nums">
+          {!game.public ? (
+            t.lobby.title
+          ) : game.deadline ? (
+            <StartsIn game={game} />
           ) : (
-            <Lock className="size-4" aria-hidden="true" />
+            t.lobby.finding
           )}
-          {game.public ? t.lobby.public : t.lobby.private}
-        </span>
+        </h1>
+        {!game.public && (
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground">
+            <Lock className="size-4" aria-hidden="true" />
+            {t.lobby.private}
+          </span>
+        )}
         <ChatButton
           className="-my-1.5 ml-auto"
           unread={chat.unread}
@@ -268,13 +282,19 @@ export function Lobby({
       </ul>
       <LobbyOptions game={game} busy={busy} save={onSettings} />
       <div className="mt-5 grid gap-2.5">
-        <Button variant="outline" size="lg" onClick={onCopy}>
-          {copied ? <Check /> : <Link />}
-          {copied ? t.lobby.copied : t.lobby.copyLink}
-        </Button>
-        {game.host === game.you && (
-          <Button size="lg" onClick={onStart} disabled={busy || game.players.length < 2}>
-            {t.lobby.start}
+        {!game.public && (
+          <Button variant="outline" size="lg" onClick={onCopy}>
+            {copied ? <Check /> : <Link />}
+            {copied ? t.lobby.copied : t.lobby.copyLink}
+          </Button>
+        )}
+        {(game.public || game.host === game.you) && (
+          <Button
+            size="lg"
+            onClick={onStart}
+            disabled={busy || (!game.public && game.players.length < 2)}
+          >
+            {game.public && game.players.length === 1 ? t.lobby.fillBots : t.lobby.start}
             <ArrowRight />
           </Button>
         )}

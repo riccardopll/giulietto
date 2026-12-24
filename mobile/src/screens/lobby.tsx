@@ -1,10 +1,11 @@
 import { Canvas, Circle, Path } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import Animated, { LinearTransition, useAnimatedStyle } from "react-native-reanimated";
 import type { LobbyOption } from "../../../src/shared/commands";
 import {
   findPlayer,
+  inCharge,
   MAX_STARTING_LIVES,
   MAX_TURN_SECONDS,
   MIN_STARTING_LIVES,
@@ -12,7 +13,9 @@ import {
   SEATS,
   type GameView,
 } from "../../../src/shared/game";
+import { calm, drift } from "../clock";
 import { glyphs, sprites } from "../match/sprites";
+import { secondsUntil } from "../match/timer";
 import { session } from "../session/store";
 import { t } from "../strings";
 import { buttonSize, colors, seatColors, surface, textSize } from "../theme";
@@ -38,6 +41,7 @@ const HEADER = 58;
 const FOOTER = 224;
 const BADGE = 66;
 const LABEL = 116;
+const SWEEP = 2.4;
 const LIMITS = {
   startingLives: { min: MIN_STARTING_LIVES, max: MAX_STARTING_LIVES, step: 1 },
   turnSeconds: { min: MIN_TURN_SECONDS, max: MAX_TURN_SECONDS, step: 5 },
@@ -193,14 +197,34 @@ function Seat({
   );
 }
 
+function Searching({ index, radius }: { index: number; radius: number }) {
+  const glow = useAnimatedStyle(() => {
+    const at = (((drift.value / SWEEP) * SEATS - index) % SEATS) / 2;
+    return { opacity: calm.value || at < 0 || at > 1 ? 0 : 0.8 * Math.sin(at * Math.PI) ** 2 };
+  });
+  return (
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        { borderRadius: radius, backgroundColor: colors.glow },
+        glow,
+      ]}
+    />
+  );
+}
+
 function OpenSeat({
   m,
   spot,
+  index,
+  searching,
   busy,
   onAdd,
 }: {
   m: Metrics;
   spot: Spot;
+  index: number;
+  searching: boolean;
   busy: boolean;
   onAdd?: () => void;
 }) {
@@ -214,6 +238,7 @@ function OpenSeat({
       style={{ width: size }}
       inner={[box.middle, { height: size - 8 }]}
     >
+      {searching && <Searching index={index} radius={size * 0.32 - 4} />}
       {onAdd && (
         <Image
           source={{ uri: glyphs.plus }}
@@ -255,9 +280,11 @@ function RulesBar({
     <Tap label={label} onPress={onOpen}>
       <Panel
         {...surface("row", m.s)}
+        color={locked ? colors.socket : colors.violet}
         inner={[
           box.row,
           { height: 44 * m.s, paddingLeft: 10 * m.s, paddingRight: 13 * m.s, gap: 5 * m.s },
+          locked && styles.locked,
         ]}
       >
         <Image source={{ uri: sprites.heart }} style={icon} />
@@ -269,12 +296,10 @@ function RulesBar({
         <Txt size={textSize.body * m.s} color={colors.lilac}>
           {t.lobby.rules}
         </Txt>
-        {!locked && (
-          <Image
-            source={{ uri: glyphs.pencil }}
-            style={{ width: 20 * m.s, height: 20 * m.s, tintColor: colors.lilac }}
-          />
-        )}
+        <Image
+          source={{ uri: glyphs.pencil }}
+          style={{ width: 20 * m.s, height: 20 * m.s, tintColor: colors.lilac }}
+        />
       </Panel>
     </Tap>
   );
@@ -386,6 +411,19 @@ function RulesSheet({
   );
 }
 
+function useStart({ deadline, serverTime }: GameView) {
+  const [left, setLeft] = useState(Math.ceil((deadline - serverTime) / 1000));
+  useEffect(() => {
+    if (!deadline) return;
+    const end = Date.now() + deadline - serverTime;
+    const show = () => setLeft(secondsUntil(end));
+    show();
+    const timer = setInterval(show, 200);
+    return () => clearInterval(timer);
+  }, [deadline, serverTime]);
+  return deadline ? Math.max(1, left) : 0;
+}
+
 function useRules(game: GameView, busy: boolean) {
   const [draft, setDraft] = useState<Partial<Rules>>({});
   useEffect(() => {
@@ -428,9 +466,12 @@ export function Lobby({
   const [removing, setRemoving] = useState<string | null>(null);
   const [pending, setPending] = useState("");
   const [rules, change] = useRules(game, busy);
+  const start = useStart(game);
   useBack(() => setLeaving(true));
 
+  const online = game.public;
   const host = game.host === game.you;
+  const locked = !inCharge(game, game.you);
   const count = game.players.length;
   const home = findPlayer(game, game.you)?.seat ?? 0;
   const chairs = Array.from({ length: SEATS }, (_, index) => {
@@ -454,7 +495,7 @@ export function Lobby({
       >
         <Header
           m={m}
-          title={t.lobby.title}
+          title={online ? t.lobby.finding : t.lobby.title}
           left={
             <CornerButton
               s={m.s}
@@ -464,22 +505,24 @@ export function Lobby({
             />
           }
           right={
-            <View style={box.column}>
-              <Image
-                source={{ uri: game.public ? glyphs.globe : glyphs.lock }}
-                style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
-              />
-              <Txt size={textSize.tag * m.s} color={colors.lilac} caps>
-                {game.public ? t.lobby.public : t.lobby.private}
-              </Txt>
-            </View>
+            !online && (
+              <View style={box.column}>
+                <Image
+                  source={{ uri: glyphs.lock }}
+                  style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
+                />
+                <Txt size={textSize.tag * m.s} color={colors.lilac} caps>
+                  {t.lobby.private}
+                </Txt>
+              </View>
+            )
           }
         />
       </Animated.View>
       <View style={{ height: at.height }}>
         <Ring m={m} at={at} tints={tints} />
         <View
-          style={[box.abs, styles.centre, { top: at.y - 38 * m.s }]}
+          style={[box.abs, styles.centre, { top: at.y - 60 * m.s, height: 120 * m.s }]}
           pointerEvents="none"
           accessible
           accessibilityLabel={t.lobby.count(count, SEATS)}
@@ -490,6 +533,11 @@ export function Lobby({
               /{SEATS}
             </Txt>
           </Txt>
+          {start > 0 && (
+            <Txt size={textSize.label * m.s} color={seatColors[0]} center>
+              {`${t.lobby.startsIn} ${start}s`}
+            </Txt>
+          )}
           {host && count < SEATS && (
             <Txt
               size={textSize.note * m.s}
@@ -508,6 +556,8 @@ export function Lobby({
               key={`open-${index}`}
               m={m}
               spot={at.spots[index]}
+              index={index}
+              searching={online}
               busy={spinning(`addBot-${seat}`)}
               onAdd={
                 host
@@ -546,15 +596,23 @@ export function Lobby({
         entering={riseIn(120)}
         style={[styles.footer, { paddingHorizontal: m.left, gap: 12 * m.s }]}
       >
-        <RulesBar m={m} rules={rules} locked={!host} onOpen={() => setRuling(true)} />
-        <Button
-          label={t.lobby.invite}
-          icon={glyphs.share}
-          color={seatColors[2]}
-          height={buttonSize.medium * m.s}
-          onPress={() => void shareInvite(game.code)}
-        />
-        {!connection && host ? (
+        <RulesBar m={m} rules={rules} locked={locked} onOpen={() => setRuling(true)} />
+        {!online && (
+          <Button
+            label={t.lobby.invite}
+            icon={glyphs.share}
+            color={seatColors[2]}
+            height={buttonSize.medium * m.s}
+            onPress={() => void shareInvite(game.code)}
+          />
+        )}
+        {online && !connection ? (
+          <Button
+            label={locked ? t.lobby.start : t.lobby.fillBots}
+            height={buttonSize.large * m.s}
+            onPress={() => void session.act({ action: "start" })}
+          />
+        ) : !connection && host ? (
           <Button
             label={t.lobby.start}
             height={buttonSize.large * m.s}
@@ -587,7 +645,7 @@ export function Lobby({
         <RulesSheet
           m={m}
           rules={rules}
-          locked={!host}
+          locked={locked}
           onChange={change}
           onClose={() => setRuling(false)}
         />
@@ -615,8 +673,9 @@ export function Lobby({
 }
 
 const styles = StyleSheet.create({
-  centre: { left: 0, right: 0, alignItems: "center" },
+  centre: { left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   footer: { flex: 1, justifyContent: "flex-end" },
   header: { justifyContent: "center" },
+  locked: { opacity: 0.55 },
   name: { maxWidth: "100%" },
 });
