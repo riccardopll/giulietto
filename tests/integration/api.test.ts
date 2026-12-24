@@ -17,7 +17,7 @@ test("a private lobby lets only its host configure lives and move time and start
   expect(created).toMatchObject({
     phase: "lobby",
     startingLives: 3,
-    turnSeconds: 22,
+    turnSeconds: 25,
     host: created.you,
   });
   expect((await api.post(host, { action: "start", code })).status).toBe(400);
@@ -56,18 +56,18 @@ test("a private lobby lets only its host configure lives and move time and start
   const configured = await api.state(host, {
     action: "settings",
     option: "turnSeconds",
-    value: 25,
+    value: 20,
     code,
   });
   expect(configured.startingLives).toBe(5);
-  expect(configured.turnSeconds).toBe(25);
+  expect(configured.turnSeconds).toBe(20);
   const joined = await api.state(guest(3), { action: "join", code });
   expect(joined.players.map((player) => player.lives)).toEqual([5, 5, 5]);
 
   const started = await api.state(host, { action: "start", code });
   expect(started.phase).toBe("bidding");
-  expect(started.turnSeconds).toBe(25);
-  expect(started.deadline).toBe(started.startedAt! + 25000);
+  expect(started.turnSeconds).toBe(20);
+  expect(started.deadline).toBe(started.startedAt! + 20000);
   expect(started.players.every((player) => player.lives === 5 && player.hand.length === 6)).toBe(
     true,
   );
@@ -373,7 +373,7 @@ test.each([
   { turnSeconds: undefined, phase: "lobby" },
   { turnSeconds: undefined, phase: "bidding" },
   { turnSeconds: undefined, phase: "playing" },
-  { turnSeconds: 25, phase: "bidding" },
+  { turnSeconds: 20, phase: "bidding" },
 ] as const)(
   "restores $phase tables with move time $turnSeconds",
   async ({ turnSeconds, phase }) => {
@@ -392,7 +392,7 @@ test.each([
     });
     await evictDurableObject(stub);
     const restored = (await (await api.get(host, code)).json()) as GameView;
-    expect(restored.turnSeconds).toBe(turnSeconds ?? 22);
+    expect(restored.turnSeconds).toBe(turnSeconds ?? 25);
     const stored = await runInDurableObject(
       stub,
       (_instance, ctx) => (ctx.storage.kv.get("room") as { game: Game }).game,
@@ -400,7 +400,7 @@ test.each([
     expect(stored.turnSeconds).toBe(restored.turnSeconds);
     expect(stored.deadline).toBe(restored.deadline);
     const active = phase === "lobby" ? await api.state(host, { action: "start", code }) : restored;
-    expect(active.deadline).toBe(active.startedAt! + (turnSeconds ?? 22) * 1000);
+    expect(active.deadline).toBe(active.startedAt! + (turnSeconds ?? 25) * 1000);
   },
 );
 

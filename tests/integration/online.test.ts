@@ -41,7 +41,7 @@ test("players online share one table that has no host and starts by itself", asy
   at(joined.deadline - alone.serverTime);
   await alarm(code);
   const started = (await (await api.get(first, code)).json()) as GameView;
-  expect(started).toMatchObject({ phase: "bidding", startingLives: 3, turnSeconds: 22 });
+  expect(started).toMatchObject({ phase: "bidding", startingLives: 3, turnSeconds: 25 });
   expect(started.players).toHaveLength(3);
   const next = await api.state(guest(4), match);
   expect(next).toMatchObject({ phase: "lobby", spectating: false });

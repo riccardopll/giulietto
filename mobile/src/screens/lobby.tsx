@@ -340,7 +340,7 @@ function Stepper({
         color={colors.lilac}
         height={height}
         disabled={locked || value <= min}
-        onPress={() => onChange(option, (Math.ceil(value / step) - 1) * step)}
+        onPress={() => onChange(option, value - step)}
         accessibilityLabel={t.lobby.less(label)}
       />
       <Txt
@@ -358,7 +358,7 @@ function Stepper({
         color={colors.lilac}
         height={height}
         disabled={locked || value >= max}
-        onPress={() => onChange(option, (Math.floor(value / step) + 1) * step)}
+        onPress={() => onChange(option, value + step)}
         accessibilityLabel={t.lobby.more(label)}
       />
     </View>

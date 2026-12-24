@@ -10,7 +10,7 @@ async function finishedTable(players: ReturnType<typeof guest>[]) {
   const { code } = await api.state(players[0], { action: "create" });
   for (const player of players.slice(1)) await api.state(player, { action: "join", code });
   await api.state(players[0], { action: "settings", option: "startingLives", value: 5, code });
-  await api.state(players[0], { action: "settings", option: "turnSeconds", value: 25, code });
+  await api.state(players[0], { action: "settings", option: "turnSeconds", value: 20, code });
   await api.state(players[0], { action: "addBot", seat: 5, code });
   const started = await api.state(players[0], { action: "start", code });
   await runInDurableObject(env.ROOMS.getByName(code), (_instance, ctx) => {
@@ -58,7 +58,7 @@ test("a rematch opens one private lobby that invited players can join until it e
     public: false,
     host: state.host,
     startingLives: 5,
-    turnSeconds: 25,
+    turnSeconds: 20,
   });
   const bot = state.players.find((player) => player.bot)!;
   expect(lobby.players).toMatchObject([
