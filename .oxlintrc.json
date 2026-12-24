@@ -35,5 +35,5 @@
       "rules": { "mobile/theme-colors": "off" }
     }
   ],
-  "ignorePatterns": ["dist/**", ".wrangler/**", "src/client/cn-tables.ts"]
+  "ignorePatterns": ["dist/**", ".cloudflare/**", "src/client/cn-tables.ts"]
 }

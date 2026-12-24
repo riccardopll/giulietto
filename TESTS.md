@@ -11,7 +11,7 @@ tests; API, WebSocket, and persistence behavior in integration tests. Do not
 add preview permutations.
 
 Integration tests run inside the Workers runtime through
-`@cloudflare/vitest-pool-workers`. Reach the worker with `SELF` and bindings with
+`@cloudflare/vitest-plugin`. Reach the worker with `SELF` and bindings with
 `env` from `cloudflare:test`; storage resets before each test.
 
 Name automated players in live test matches `bot_1` through `bot_6`.
