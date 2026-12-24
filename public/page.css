@@ -1,11 +1,12 @@
 @font-face {
   font-family: GiuliettoScript;
   src: url("/fonts/pacifico-wordmark.woff") format("woff");
+  font-display: swap;
 }
 body {
-  max-width: 40rem;
+  max-width: 38rem;
   margin: 0 auto;
-  padding: 0.75rem 1rem 2rem;
+  padding: 0.75rem 1.125rem 3rem;
   background: #fbf8fa;
   color: #302a30;
   font:
@@ -22,12 +23,34 @@ nav {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.5rem;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e4dce0;
 }
 nav > a {
   padding: 0 0.25rem;
-  font: 2.25rem/1.6 GiuliettoScript;
+  font: 2.125rem/1.3 GiuliettoScript;
   text-decoration: none;
+}
+.lang {
+  display: inline-flex;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+.lang a {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  color: #786c73;
+  text-decoration: none;
+}
+.lang a:hover {
+  color: #302a30;
+}
+body:not(:has(#it:target)) .lang a[href="#en"],
+body:has(#it:target) .lang a[href="#it"] {
+  background: #f3e2ea;
+  color: #7e2048;
+  font-weight: 600;
 }
 article {
   scroll-margin-top: 6rem;
@@ -40,25 +63,42 @@ body:has(#it:target) article[lang="en"] {
   display: block;
 }
 h1 {
-  margin: 1rem 0 0.25rem;
+  margin: 1.5rem 0 0.35rem;
   font-size: 1.75rem;
   line-height: 1.25;
 }
 h2 {
-  margin: 2rem 0 0.5rem;
-  font-size: 1.125rem;
+  margin: 2.25rem 0 0.6rem;
+  font-size: 1.25rem;
   line-height: 1.35;
+}
+h3 {
+  margin: 1.35rem 0 0.35rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+h2 + h3 {
+  margin-top: 0.85rem;
 }
 p,
 ul {
-  margin: 0.5rem 0;
+  margin: 0.65rem 0;
 }
 ul {
   padding-left: 1.25rem;
 }
 li {
-  margin: 0.35rem 0;
+  margin: 0.45rem 0;
 }
 .quiet {
+  margin-top: 0;
   color: #786c73;
+  font-size: 0.9375rem;
+}
+.foot {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e4dce0;
+  color: #786c73;
+  font-size: 0.9375rem;
 }
