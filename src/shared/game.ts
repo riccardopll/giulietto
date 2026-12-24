@@ -66,9 +66,9 @@ export type Game = {
 };
 export const SEATS = 6;
 const SEATING = [0, 3, 2, 5, 1, 4];
-export const DEFAULT_TURN_SECONDS = 30;
+export const DEFAULT_TURN_SECONDS = 25;
 export const MIN_TURN_SECONDS = 15;
-export const MAX_TURN_SECONDS = 40;
+export const MAX_TURN_SECONDS = 30;
 export const ROUND_PAUSE_MS = 6000;
 export const TRICK_PAUSE_MS = 1900;
 export const AUTO_PLAY_MS = 700;
