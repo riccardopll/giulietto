@@ -167,8 +167,7 @@ const italian: typeof english = {
       lost: "Una di troppo ◆ e perdi una vita. Io ho detto 1 e ne ho fatta 1: salvo!",
       next: "Ogni round si gioca con una carta in meno. Facciamone un altro!",
       last: "Ora l'ultimo round, con una sola carta a testa. Il bello è che non vedi la tua!",
-      blind:
-        "Questa è la mia carta, la tua è coperta.\nDichiara 1 se pensi di batterla, altrimenti 0.",
+      blind: "Questa è la mia carta, la tua è coperta.\nDi' 1 se pensi di batterla, altrimenti 0.",
       end: "Tutto qui! Ora si riparte da 6 carte. Tocca ⎋ per uscire quando vuoi.",
     },
   },
