@@ -37,9 +37,9 @@ test("three players complete a game, including round results and elimination", a
   await players[0].page.getByRole("slider", { name: "Starting lives" }).press("Home");
   await synced(players, (state) => state.startingLives === 1);
   const moveTime = players[0].page.getByRole("slider", { name: "Turn time" });
-  await expect(moveTime).toHaveValue("30");
+  await expect(moveTime).toHaveValue("20");
   await expect(players[1].page.getByRole("slider", { name: "Turn time" })).toBeDisabled();
-  await moveTime.press("ArrowLeft");
+  await moveTime.press("ArrowRight");
   await synced(players, (state) => state.turnSeconds === 25);
   await start(players);
   await expect(
