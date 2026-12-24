@@ -23,7 +23,7 @@ test("entry retries reuse the create command, refresh the join command, and leav
       { action: "create", expires: true },
     ].entries()) {
       const page = players[index].page;
-      if (action === "join") await page.getByLabel("Lobby code").fill(players[0].state!.code);
+      if (action === "join") await page.getByLabel("Table code").fill(players[0].state!.code);
       let committed: { code: string } | undefined;
       let commandId: string | undefined;
       await page.route(

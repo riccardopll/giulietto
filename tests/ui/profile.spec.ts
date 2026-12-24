@@ -6,7 +6,7 @@ test("profile edits recover from failed saves and stats loads without shifting l
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Open your profile" }).click();
-  await page.getByRole("button", { name: "Edit your name", exact: true }).click();
+  await page.getByRole("button", { name: "Change name", exact: true }).click();
   await page.getByLabel("New name").fill("bot_1");
   await expect(page.getByRole("radio")).toHaveCount(0);
   let statsRefresh: Route | undefined;
@@ -14,7 +14,7 @@ test("profile edits recover from failed saves and stats loads without shifting l
     statsRefresh = route;
   });
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Edit your name" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Change name" })).toBeHidden();
   await expect.poll(() => !!statsRefresh).toBe(true);
 
   await page.getByRole("button", { name: "Edit your avatar", exact: true }).click();
@@ -48,7 +48,7 @@ test("profile edits recover from failed saves and stats loads without shifting l
   await expect(avatarDialog).toBeHidden();
   await page.waitForLoadState("networkidle");
 
-  const editName = page.getByRole("button", { name: "Edit your name", exact: true });
+  const editName = page.getByRole("button", { name: "Change name", exact: true });
   const editAvatar = page.getByRole("button", { name: "Edit your avatar", exact: true });
   const avatarBounds = await editAvatar.boundingBox();
   await page.route("**/api/stats", (route) => route.fulfill({ status: 503 }), { times: 1 });
@@ -86,5 +86,5 @@ test("profile edits recover from failed saves and stats loads without shifting l
     name: "bot_1",
     avatar: "king-cups",
   });
-  await expect(page.getByRole("dialog", { name: "Edit your name" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Change name" })).toBeHidden();
 });

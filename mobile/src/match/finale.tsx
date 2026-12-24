@@ -250,7 +250,7 @@ export const Finale = memo(function Finale({
         {onRematch && (
           <Button
             flex={1.6}
-            label={asked ? t.join : rematch}
+            label={asked ? t.accept : rematch}
             left={asked ? left : undefined}
             height={buttonSize.large * u}
             onPress={onRematch}

@@ -168,7 +168,7 @@ export function useGameSession(preview?: PreviewSession, onExit?: () => void) {
       id: "rematch-invite",
       duration: current.rematch!.expiresAt - current.serverTime,
       countdown: t.table.expiresIn,
-      action: { label: t.join, icon: Check, onClick: () => void moveTo(code) },
+      action: { label: t.accept, icon: Check, onClick: () => void moveTo(code) },
     });
   });
   useEffect(() => {
