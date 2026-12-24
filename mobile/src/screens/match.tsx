@@ -13,7 +13,6 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
   const [queue] = useState(() => createSceneQueue(setScene));
   const [leaving, setLeaving] = useState(false);
   const [lapsed, setLapsed] = useState("");
-  useBack(() => setLeaving(true));
 
   useEffect(() => {
     const feed = (game: GameView, at: number) => {
@@ -29,6 +28,8 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
   }, [queue, code]);
 
   const game = scene?.game;
+  const goHome = () => void session.act({ action: "leave" });
+  useBack(() => (scene?.stage === "finale" ? goHome() : setLeaving(true)));
   const arrived = scene?.at ?? 0;
   const offer = game?.phase === "finished" ? game.rematch : undefined;
   const invite = offer && offer.by !== game?.you && offer.code !== lapsed ? offer : undefined;
@@ -55,7 +56,7 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
         onBid={(bid) => session.act({ action: "bid", bid })}
         onPlay={(card, mode) => session.act({ action: "play", card, ...(mode ? { mode } : {}) })}
         onLeave={() => setLeaving(true)}
-        onHome={() => void session.act({ action: "leave" })}
+        onHome={goHome}
         onRematch={
           seated ? () => void (invite ? session.moveTo(invite.code) : session.rematch()) : undefined
         }
