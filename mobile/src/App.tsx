@@ -1,4 +1,5 @@
 import { LilitaOne_400Regular, useFonts } from "@expo-google-fonts/lilita-one";
+import { useKeepAwake } from "expo-keep-awake";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -52,6 +53,11 @@ function world(game: GameView | null, starting: boolean, offline: Offline) {
   return offline ?? "menu";
 }
 
+function ScreenOn() {
+  useKeepAwake("table", { suppressDeactivateWarnings: true });
+  return null;
+}
+
 function Shell() {
   useLocale();
   const m = useMetrics();
@@ -69,6 +75,7 @@ function Shell() {
   const moving = target !== stage.key;
   const away = travelling || moving;
   const kind = stage.key.split(":")[0];
+  const playing = game ? game.phase !== "finished" : offline !== null;
 
   if (game && offline) setOffline(null);
   if (game && !moving && game !== stage.game) setStage({ key: target, game });
@@ -198,6 +205,7 @@ function Shell() {
         </Animated.View>
       )}
       <Toaster />
+      {playing && <ScreenOn />}
     </View>
   );
 }
