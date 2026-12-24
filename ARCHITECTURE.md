@@ -107,11 +107,12 @@ without a store release. The build checks when it starts, downloads in the
 background, and runs the update from the next cold start; the app has no code
 for this. `production` builds read the channel `production`; `preview` and
 `simulator` builds read `preview`. An update goes to `preview` first and to
-`production` only after it was tried on a test build. The runtime version is
-`version` in `app.json`, so an update reaches every installed build with the
-same `version`. A change that needs a new native build, such as a package with
-native code, an Expo SDK upgrade, or a native setting in `app.json`, must raise
-`version` and ship as a store build, never as an update. `eas update` needs
+`production` only after it was tried on a test build. The runtime version is a
+fingerprint of the app's native part, so an update reaches only installed builds
+with the same one, whatever their `version`. A change that needs a new native
+build, such as a package with native code, an Expo SDK upgrade, or a native
+setting in `app.json`, changes the fingerprint and must ship as a store build.
+Raise `version` only for a new public release. `eas update` needs
 `--environment`, which adds that EAS environment's variables to the shell's. An
 update bakes in whatever `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_DEV_TOOLS` it
 finds there, so keep both out of the EAS environments and unset in the shell

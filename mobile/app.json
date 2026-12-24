@@ -4,7 +4,7 @@
     "slug": "giulietto",
     "owner": "riccardopll",
     "scheme": "giulietto",
-    "version": "1.1.0",
+    "version": "1.0.0",
     "platforms": ["ios", "android"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -68,7 +68,7 @@
       ]
     ],
     "extra": { "eas": { "projectId": "225e17c6-9a60-4437-a86b-44b1df5ab2a7" } },
-    "runtimeVersion": { "policy": "appVersion" },
+    "runtimeVersion": { "policy": "fingerprint" },
     "updates": { "url": "https://u.expo.dev/225e17c6-9a60-4437-a86b-44b1df5ab2a7" }
   }
 }
