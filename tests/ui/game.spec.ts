@@ -36,9 +36,9 @@ test("three players complete a game, including round results and elimination", a
   await screenshot(players[0].page, testInfo, "lobby", { fullPage: true });
   await players[0].page.getByRole("slider", { name: "Starting lives" }).press("Home");
   await synced(players, (state) => state.startingLives === 1);
-  const moveTime = players[0].page.getByRole("slider", { name: "Move time" });
+  const moveTime = players[0].page.getByRole("slider", { name: "Turn time" });
   await expect(moveTime).toHaveValue("30");
-  await expect(players[1].page.getByRole("slider", { name: "Move time" })).toBeDisabled();
+  await expect(players[1].page.getByRole("slider", { name: "Turn time" })).toBeDisabled();
   await moveTime.press("ArrowLeft");
   await synced(players, (state) => state.turnSeconds === 25);
   await start(players);
@@ -193,7 +193,7 @@ test("three players complete a game, including round results and elimination", a
   await screenshot(players[1].page, testInfo, "rematch-invite", { fullPage: true });
   await expect(otherTab.getByRole("button", { name: "Rematch", exact: true })).toBeDisabled();
   await expect(otherTab.getByText("Rematch with bot_1?")).toHaveCount(0);
-  await invites[1].getByRole("button", { name: "Join", exact: true }).click();
+  await invites[1].getByRole("button", { name: "Accept", exact: true }).click();
   await synced(
     players.slice(0, 2),
     (state) => state.code === rematchCode && state.phase === "lobby" && state.players.length === 2,

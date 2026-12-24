@@ -63,7 +63,7 @@ test("six players and full hands fit the smallest supported phone", async ({ pag
   await expect(spectators).toBeVisible();
   const title = await page.getByRole("heading", { name: "Round I", exact: true }).boundingBox();
   const spectatorBounds = await spectators.boundingBox();
-  const copyBounds = await page.getByRole("button", { name: "Copy lobby invite" }).boundingBox();
+  const copyBounds = await page.getByRole("button", { name: "Copy table invite" }).boundingBox();
   expect(spectatorBounds!.x).toBeGreaterThan(title!.x + title!.width);
   expect(spectatorBounds!.x + spectatorBounds!.width).toBeLessThanOrEqual(copyBounds!.x);
 

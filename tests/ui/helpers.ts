@@ -16,10 +16,10 @@ export function observe(page: Page): Player {
 }
 
 export async function rename(page: Page, name: string) {
-  await page.getByRole("button", { name: "Edit your name", exact: true }).click();
+  await page.getByRole("button", { name: "Change name", exact: true }).click();
   await page.getByLabel("New name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Edit your name" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Change name" })).toBeHidden();
 }
 
 export async function screenshot(
@@ -52,9 +52,7 @@ export const test = base.extend<{ players: Player[] }>({
         }
         await expect(page.getByRole("list", { name: "Players", exact: true })).toBeVisible();
         await expect.poll(() => player.state?.phase).toBe("lobby");
-        await expect(page.getByRole("button", { name: "Edit your name", exact: true })).toHaveCount(
-          1,
-        );
+        await expect(page.getByRole("button", { name: "Change name", exact: true })).toHaveCount(1);
         await rename(page, `bot_${i + 1}`);
         await expect.poll(() => player.state?.viewerName).toBe(`bot_${i + 1}`);
       }
