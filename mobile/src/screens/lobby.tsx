@@ -13,6 +13,7 @@ import {
   type GameView,
 } from "../../../src/shared/game";
 import { glyphs, sprites } from "../match/sprites";
+import { secondsUntil } from "../match/timer";
 import { session } from "../session/store";
 import { t } from "../strings";
 import { buttonSize, colors, seatColors, surface, textSize } from "../theme";
@@ -386,6 +387,19 @@ function RulesSheet({
   );
 }
 
+function useStart({ deadline, serverTime }: GameView) {
+  const [left, setLeft] = useState(Math.ceil((deadline - serverTime) / 1000));
+  useEffect(() => {
+    if (!deadline) return;
+    const end = Date.now() + deadline - serverTime;
+    const show = () => setLeft(secondsUntil(end));
+    show();
+    const timer = setInterval(show, 200);
+    return () => clearInterval(timer);
+  }, [deadline, serverTime]);
+  return deadline ? Math.max(1, left) : 0;
+}
+
 function useRules(game: GameView, busy: boolean) {
   const [draft, setDraft] = useState<Partial<Rules>>({});
   useEffect(() => {
@@ -428,8 +442,10 @@ export function Lobby({
   const [removing, setRemoving] = useState<string | null>(null);
   const [pending, setPending] = useState("");
   const [rules, change] = useRules(game, busy);
+  const start = useStart(game);
   useBack(() => setLeaving(true));
 
+  const online = game.public;
   const host = game.host === game.you;
   const count = game.players.length;
   const home = findPlayer(game, game.you)?.seat ?? 0;
@@ -454,7 +470,7 @@ export function Lobby({
       >
         <Header
           m={m}
-          title={t.lobby.title}
+          title={online ? t.lobby.finding : t.lobby.title}
           left={
             <CornerButton
               s={m.s}
@@ -464,15 +480,17 @@ export function Lobby({
             />
           }
           right={
-            <View style={box.column}>
-              <Image
-                source={{ uri: game.public ? glyphs.globe : glyphs.lock }}
-                style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
-              />
-              <Txt size={textSize.tag * m.s} color={colors.lilac} caps>
-                {game.public ? t.lobby.public : t.lobby.private}
-              </Txt>
-            </View>
+            !online && (
+              <View style={box.column}>
+                <Image
+                  source={{ uri: glyphs.lock }}
+                  style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
+                />
+                <Txt size={textSize.tag * m.s} color={colors.lilac} caps>
+                  {t.lobby.private}
+                </Txt>
+              </View>
+            )
           }
         />
       </Animated.View>
@@ -490,6 +508,12 @@ export function Lobby({
               /{SEATS}
             </Txt>
           </Txt>
+          {start > 0 && (
+            <Txt size={textSize.label * m.s} color={seatColors[0]} center>
+              {`${t.lobby.startsIn} ${start}s`}
+            </Txt>
+          )}
+          {online && !start && <Spinner size={26 * m.s} speed={3.2} />}
           {host && count < SEATS && (
             <Txt
               size={textSize.note * m.s}
@@ -546,15 +570,34 @@ export function Lobby({
         entering={riseIn(120)}
         style={[styles.footer, { paddingHorizontal: m.left, gap: 12 * m.s }]}
       >
-        <RulesBar m={m} rules={rules} locked={!host} onOpen={() => setRuling(true)} />
-        <Button
-          label={t.lobby.invite}
-          icon={glyphs.share}
-          color={seatColors[2]}
-          height={buttonSize.medium * m.s}
-          onPress={() => void shareInvite(game.code)}
-        />
-        {!connection && host ? (
+        {online ? (
+          <Txt size={textSize.label * m.s} color={colors.lilac} center>
+            {`${t.lives(game.startingLives)} · ${t.secondsShort(game.turnSeconds)}`}
+          </Txt>
+        ) : (
+          <>
+            <RulesBar m={m} rules={rules} locked={!host} onOpen={() => setRuling(true)} />
+            <Button
+              label={t.lobby.invite}
+              icon={glyphs.share}
+              color={seatColors[2]}
+              height={buttonSize.medium * m.s}
+              onPress={() => void shareInvite(game.code)}
+            />
+          </>
+        )}
+        {online && !connection ? (
+          <View style={{ height: 73 * m.s }}>
+            {!start && (
+              <Button
+                label={t.lobby.fillBots}
+                color={colors.lilac}
+                height={buttonSize.medium * m.s}
+                onPress={() => void session.act({ action: "start" })}
+              />
+            )}
+          </View>
+        ) : !connection && host ? (
           <Button
             label={t.lobby.start}
             height={buttonSize.large * m.s}

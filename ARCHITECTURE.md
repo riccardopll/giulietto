@@ -39,6 +39,20 @@ command ID, so one invite exists per table and retries reuse the same lobby.
 Invites expire after a minute; the table then accepts a new one. The new lobby
 keeps the rules, the bots, and their seats and that of the player who asked.
 
+There are two ways to play. "Play with friends" opens a private table: its host
+picks the rules, adds bots, invites, and starts. "Play online" joins the one
+global queue, shared by the app and the website. An online table has no host, no
+invites, and fixed rules, so strangers cannot change the match for each other.
+The server starts it 15 seconds after the last player joined, or at once when all
+six seats are taken. Only a player who is still alone can start it, with bots in
+the empty seats.
+
+The queue remembers one table, because the next one opens only when that one
+stops taking players. It stays there for as long as someone waits. A player who
+loses the connection gives up the seat after ten seconds, so nobody is matched
+with someone who left, and takes it back on return unless the match has started.
+A rematch after an online match opens a private table.
+
 Deploy workers before applying remote migrations. Worker changes must run against the
 previous schema until migrations finish. This keeps old finalizers from restoring
 bot-match totals after the statistics rebuild.
@@ -165,9 +179,9 @@ The app does not show levels or XP.
 The lobby is the table before the match: six fixed seats on the same ring, the
 player at the bottom. The server stores each seat, so every player sees the same
 table and keeps their neighbours and colours in the match; it picks who starts
-at random. The middle of the ring shows only the player count. Rules live in a bar
-below it and in its sheet, so a new rule is one more row and never crowds the
-ring.
+at random. The middle of the ring shows the player count and, online, the seconds
+left to the start. Rules live in a bar below it and in its sheet, so a new rule is
+one more row and never crowds the ring.
 
 Apple requires the privacy and support pages, the delete button and a filter for
 offensive names. Keep them minimal. The pages are plain HTML in `public`, where

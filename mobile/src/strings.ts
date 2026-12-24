@@ -12,7 +12,6 @@ const english = {
   namePlaceholder: "Your name",
   tabs: { play: "Play", profile: "Profile" },
   home: {
-    createLobby: "Create a lobby",
     joinCopied: "Join copied invite",
     noInvite: "No Giulietto invite link found. Copy the link again.",
   },
@@ -80,7 +79,6 @@ const english = {
     stats: (name: string) => `${name}, more stats`,
   },
   lobby: {
-    title: "Lobby",
     invite: "Invite friends",
     share: (link: string) => `Join my Giulietto table: ${link}`,
     waiting: "Waiting for the host to start",
@@ -116,7 +114,6 @@ const italian: typeof english = {
   namePlaceholder: "Il tuo nome",
   tabs: { play: "Gioca", profile: "Profilo" },
   home: {
-    createLobby: "Crea una lobby",
     joinCopied: "Usa l'invito copiato",
     noInvite: "Nessun invito di Giulietto trovato. Copia di nuovo il link.",
   },
@@ -183,7 +180,6 @@ const italian: typeof english = {
     stats: (name) => `${name}, altre statistiche`,
   },
   lobby: {
-    title: "Lobby",
     invite: "Invita amici",
     share: (link) => `Entra nel mio tavolo di Giulietto: ${link}`,
     waiting: "In attesa che l'host inizi",
@@ -230,7 +226,7 @@ function build(web: Messages, app: typeof english) {
     namePlaceholder: app.namePlaceholder,
     cards: web.cards,
     tabs: { ...app.tabs, leaderboard: web.leaderboard.title },
-    home: { findGame: web.home.findGame, ...app.home },
+    home: { ...web.home, ...app.home },
     profile: {
       ...web.profile,
       ...app.profile,

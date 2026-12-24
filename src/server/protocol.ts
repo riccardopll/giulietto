@@ -10,10 +10,10 @@ import {
   bid,
   forfeit,
   freeSeat,
+  gather,
   deal,
   play,
   makePlayer,
-  tick,
   MIN_STARTING_LIVES,
   MIN_TURN_SECONDS,
   MAX_TURN_SECONDS,
@@ -118,6 +118,8 @@ export function join(
   const seated = findPlayer(game, id);
   if (matchmaking && game.phase !== "lobby" && !seated) throw new GameError("tableClosed");
   const existing = seated ?? game.spectators?.find((spectator) => spectator.id === id);
+  if (resume && game.public && game.phase !== "lobby" && !existing)
+    throw new GameError("tableClosed");
   if (existing) {
     existing.seen = now;
     return;
@@ -128,8 +130,16 @@ export function join(
   }
   if (game.players.length >= SEATS) throw new GameError("tableFull");
   game.players.push({ ...makePlayer(id, name, now, freeSeat(game)), lives: game.startingLives });
-  if (!game.host) game.host = id;
-  tick(game, now);
+  gather(game, now, true);
+}
+function seatBot(game: Game, now: number, wish?: number) {
+  const names = botNames.filter((name) => !game.players.some((member) => member.name === name));
+  const name = names[Math.floor(Math.random() * names.length)];
+  game.players.push({
+    ...makePlayer(`bot:${crypto.randomUUID()}`, name, now, freeSeat(game, wish)),
+    lives: game.startingLives,
+    bot: true,
+  });
 }
 export function apply(game: Game, id: string, input: Command, now: number) {
   if (input.action === "join") {
@@ -171,13 +181,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     if (game.host !== id) throw new GameError("hostOnlyBots");
     if (game.phase !== "lobby") throw new GameError("botsLobbyOnly");
     if (game.players.length >= SEATS) throw new GameError("tableFull");
-    const names = botNames.filter((name) => !game.players.some((member) => member.name === name));
-    const name = names[Math.floor(Math.random() * names.length)];
-    game.players.push({
-      ...makePlayer(`bot:${crypto.randomUUID()}`, name, now, freeSeat(game, input.seat)),
-      lives: game.startingLives,
-      bot: true,
-    });
+    seatBot(game, now, input.seat);
   } else if (input.action === "kick") {
     if (game.host !== id) throw new GameError("hostOnlyRemove");
     if (game.phase !== "lobby") throw new GameError("removeLobbyOnly");
@@ -185,6 +189,10 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     if (!target || target.id === id) throw new GameError("playerRequired");
     game.players = game.players.filter((member) => member !== target);
     if (!target.bot) (game.kicked ??= []).push(target.id);
+  } else if (input.action === "start" && game.public && game.phase === "lobby") {
+    if (game.players.length > 1) return;
+    while (game.players.length < SEATS) seatBot(game, now);
+    deal(game, now);
   } else if (input.action === "start") {
     if (game.host !== id) throw new GameError("hostOnlyStart");
     if (game.phase !== "lobby" || game.players.length < 2) throw new GameError("needTwoPlayers");
@@ -198,7 +206,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
     inviteRematch(game, id, input.code, now);
   } else if (input.action === "leave" && game.phase === "lobby") {
     game.players = game.players.filter((member) => member.id !== id);
-    if (game.host === id) game.host = game.players.find((member) => !member.bot)?.id ?? "";
+    gather(game, now);
   } else if (input.action === "leave") forfeit(game, id, now);
 }
 export function displayName(value: unknown) {

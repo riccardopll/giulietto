@@ -67,19 +67,21 @@ export function TableHeader({
       )}
       <div className="col-start-3 row-start-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center">
         {!waiting && game.spectatorCount > 0 && <SpectatorCount count={game.spectatorCount} />}
-        <Button
-          variant="muted"
-          className="col-start-2 row-start-1"
-          onClick={onCopy}
-          aria-label={t.table.copyInvite}
-        >
-          <span
-            className={`font-mono text-2xs leading-none min-[360px]:text-xs ${!waiting ? "hidden min-[440px]:inline" : ""}`}
+        {!(waiting && game.public) && (
+          <Button
+            variant="muted"
+            className="col-start-2 row-start-1"
+            onClick={onCopy}
+            aria-label={t.table.copyInvite}
           >
-            {game.code}
-          </span>
-          {copied ? <Check className="size-5" /> : <Copy className="size-5" />}
-        </Button>
+            <span
+              className={`font-mono text-2xs leading-none min-[360px]:text-xs ${!waiting ? "hidden min-[440px]:inline" : ""}`}
+            >
+              {game.code}
+            </span>
+            {copied ? <Check className="size-5" /> : <Copy className="size-5" />}
+          </Button>
+        )}
         <div className="col-start-3 row-start-1">
           {exitControl ?? (
             <Button variant="muted" size="icon" aria-label={t.table.leave} onClick={onLeave}>

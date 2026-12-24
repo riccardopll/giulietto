@@ -70,14 +70,16 @@ export function Home({
         )}
         <Animated.View entering={intro ? riseIn(420) : undefined}>
           <Button
-            label={t.home.findGame}
+            label={t.home.playOnline}
+            icon={glyphs.globe}
             height={buttonSize.hero * m.s}
             onPress={() => void session.act({ action: "match" })}
           />
         </Animated.View>
         <Animated.View entering={intro ? riseIn(490) : undefined}>
           <Button
-            label={t.home.createLobby}
+            label={t.home.playFriends}
+            icon={glyphs.people}
             color={seatColors[2]}
             height={buttonSize.large * m.s}
             onPress={() => void session.act({ action: "create" })}

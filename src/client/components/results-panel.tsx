@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { findPlayer, ROUND_PAUSE_MS, type GameView, type Rematch } from "../../shared/game";
 import { t } from "../i18n";
+import { useCountdown } from "../use-countdown";
 import { cn, toRoman } from "../utils";
 import { ChatButton, type ChatState } from "./chat";
 import { Confetti } from "./confetti";
@@ -9,22 +9,6 @@ import { WinnerPodium } from "./winner-podium";
 import { Countdown, CountdownBar } from "@ui/countdown";
 
 const cellClass = "px-1 py-3 text-center align-middle whitespace-normal wrap-anywhere";
-
-function useCountdown({ deadline, serverTime }: GameView, frozen: boolean) {
-  const [clock, setClock] = useState({ deadline, serverTime, elapsed: 0 });
-  if (clock.deadline !== deadline || clock.serverTime !== serverTime)
-    setClock({ deadline, serverTime, elapsed: 0 });
-  useEffect(() => {
-    if (frozen) return;
-    const received = Date.now();
-    const timer = setInterval(
-      () => setClock((current) => ({ ...current, elapsed: Date.now() - received })),
-      50,
-    );
-    return () => clearInterval(timer);
-  }, [frozen, deadline, serverTime]);
-  return Math.max(0, Math.min(ROUND_PAUSE_MS, clock.deadline - clock.serverTime - clock.elapsed));
-}
 
 export function ResultsPanel({
   game,
@@ -43,7 +27,7 @@ export function ResultsPanel({
   onRematch: () => void;
   onReset: () => void;
 }) {
-  const remaining = useCountdown(game, preview);
+  const remaining = useCountdown(game, ROUND_PAUSE_MS, preview);
   if (game.phase === "finished")
     return (
       <WinnerPodium

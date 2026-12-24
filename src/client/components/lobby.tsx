@@ -1,19 +1,22 @@
 import type { LobbyOption } from "../../shared/commands";
 import { Avatar } from "./avatar";
 import { useState } from "react";
-import { ArrowRight, Check, Globe, Link, Lock, Minus, Pencil, Plus, User } from "lucide-react";
+import { ArrowRight, Bot, Check, Link, Lock, Minus, Pencil, Plus, User } from "lucide-react";
 import {
   MAX_STARTING_LIVES,
   MIN_STARTING_LIVES,
   MIN_TURN_SECONDS,
   MAX_TURN_SECONDS,
+  START_PAUSE_MS,
   type GameView,
 } from "../../shared/game";
 import { t } from "../i18n";
+import { useCountdown } from "../use-countdown";
 import { cn } from "../utils";
 import { ChatButton, type ChatState } from "./chat";
 import { Lives } from "./lives";
 import { Button } from "@ui/button";
+import { Countdown } from "@ui/countdown";
 import { NameChangeInput } from "@ui/name-change-input";
 import { ActionDialog } from "@ui/action-dialog";
 
@@ -98,6 +101,25 @@ function LobbyOptions({ game, busy, save }: { game: GameView; busy: boolean; sav
   );
 }
 
+function Finding({ game, busy, onStart }: { game: GameView; busy: boolean; onStart: () => void }) {
+  const remaining = useCountdown(game, START_PAUSE_MS);
+  return (
+    <div className="mt-5 grid justify-items-center gap-5">
+      <p className="text-sm text-muted-foreground">
+        {t.lives(game.startingLives)} · {t.secondsShort(game.turnSeconds)}
+      </p>
+      {game.deadline > 0 ? (
+        <Countdown label={t.lobby.startsIn} remaining={remaining} />
+      ) : (
+        <Button variant="outline" size="lg" className="w-full" onClick={onStart} disabled={busy}>
+          <Bot />
+          {t.lobby.fillBots}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function Lobby({
   game,
   busy,
@@ -154,15 +176,13 @@ export function Lobby({
         }}
       />
       <div className="mb-4 flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">{t.lobby.players}</h1>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground">
-          {game.public ? (
-            <Globe className="size-4" aria-hidden="true" />
-          ) : (
+        <h1 className="text-2xl font-semibold">{game.public ? t.lobby.finding : t.lobby.title}</h1>
+        {!game.public && (
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground">
             <Lock className="size-4" aria-hidden="true" />
-          )}
-          {game.public ? t.lobby.public : t.lobby.private}
-        </span>
+            {t.lobby.private}
+          </span>
+        )}
         <ChatButton
           className="-my-1.5 ml-auto"
           unread={chat.unread}
@@ -266,19 +286,25 @@ export function Lobby({
           );
         })}
       </ul>
-      <LobbyOptions game={game} busy={busy} save={onSettings} />
-      <div className="mt-5 grid gap-2.5">
-        <Button variant="outline" size="lg" onClick={onCopy}>
-          {copied ? <Check /> : <Link />}
-          {copied ? t.lobby.copied : t.lobby.copyLink}
-        </Button>
-        {game.host === game.you && (
-          <Button size="lg" onClick={onStart} disabled={busy || game.players.length < 2}>
-            {t.lobby.start}
-            <ArrowRight />
-          </Button>
-        )}
-      </div>
+      {game.public ? (
+        <Finding game={game} busy={busy} onStart={onStart} />
+      ) : (
+        <>
+          <LobbyOptions game={game} busy={busy} save={onSettings} />
+          <div className="mt-5 grid gap-2.5">
+            <Button variant="outline" size="lg" onClick={onCopy}>
+              {copied ? <Check /> : <Link />}
+              {copied ? t.lobby.copied : t.lobby.copyLink}
+            </Button>
+            {game.host === game.you && (
+              <Button size="lg" onClick={onStart} disabled={busy || game.players.length < 2}>
+                {t.lobby.start}
+                <ArrowRight />
+              </Button>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { observe, rename, screenshot, test } from "./helpers";
 test("a host fills seats with bots and plays against them online", async ({ page }, testInfo) => {
   const host = observe(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Create private lobby", exact: true }).click();
+  await page.getByRole("button", { name: "Play with friends", exact: true }).click();
   await expect(page.getByRole("list", { name: "Players", exact: true })).toBeVisible();
   await rename(page, "bot_1");
   const add = page.getByRole("button", { name: "Add bot", exact: true });
