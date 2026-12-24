@@ -25,6 +25,7 @@ export function createFx() {
     timerSeat: makeMutable(-1),
     urgent: makeMutable(0),
     turn: each(SEATS, () => makeMutable(0)),
+    out: each(SEATS, () => makeMutable(0)),
     bump: each(SEATS, () => makeMutable(0)),
     win: { seat: makeMutable(0), p: makeMutable(1) },
     burst: each(SEATS, () => ({ x: makeMutable(0), y: makeMutable(0), p: makeMutable(1) })),

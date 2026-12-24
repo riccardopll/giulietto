@@ -124,8 +124,9 @@ comes from `mobile/src/theme.ts`; the lint rule `mobile/theme-colors` enforces
 this. Menus also take their text sizes, button heights, and panel shapes from
 there; use the closest one before adding another. Pieces drawn to fit the table
 keep their own sizes. A name tag has the ring colour of its seat and the same
-distance from the avatar everywhere, and every question with two answers uses
-`SheetActions`. The app is in one of three worlds: menu, lobby, or table. Every change of world hides its
+distance from the avatar everywhere. The seat, its part of the ring and
+its name tag turn grey when the player is out of the match. Every question with
+two answers uses `SheetActions`. The app is in one of three worlds: menu, lobby, or table. Every change of world hides its
 loading behind a purple sheet with a thin yellow edge: it slides over the screen
 as soon as the player taps, the screens swap once nothing shows, and it slides
 off the other side to show the finished screen, or the old one with a message
