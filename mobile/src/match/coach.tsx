@@ -8,7 +8,7 @@ import { Bubble } from "../ui/bubble";
 import { popIn, popOut } from "../ui/motion";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
-import { Deck } from "./deck";
+import { Ranks, Suits } from "./deck";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { Legend } from "./legend";
@@ -150,7 +150,8 @@ export function Coach({
           bubble
         )}
       </Animated.View>
-      {(step === "deck" || step === "suits") && <Deck g={g} fx={fx} ranked={step === "suits"} />}
+      {step === "deck" && <Ranks g={g} fx={fx} />}
+      {step === "suits" && <Suits g={g} fx={fx} />}
     </>
   );
 }
