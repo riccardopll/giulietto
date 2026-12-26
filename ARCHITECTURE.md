@@ -132,8 +132,7 @@ for a flipped one.
 
 Text is never smaller than 11 points and buttons take taps on about 44, Apple's
 limits. Reanimated follows Reduce Motion unless told not to, so the app turns that
-off. The app does not support VoiceOver: components take no accessibility props,
-except in the dev tools, where they let scripts drive the simulator.
+off. The app does not support VoiceOver: components take no accessibility props.
 
 Menus are built from the pieces in `mobile/src/ui` and nothing else. Every colour
 comes from `mobile/src/theme.ts`; the lint rule `mobile/theme-colors` enforces

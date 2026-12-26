@@ -54,9 +54,6 @@ function Row({
         <Pressable
           key={option}
           onPress={() => onPick(option)}
-          accessibilityRole="button"
-          accessibilityLabel={`${label} ${option}`}
-          accessibilityState={{ selected: option === value }}
           style={[
             styles.chip,
             {
@@ -94,9 +91,6 @@ function Toggle({
       </Text>
       <Pressable
         onPress={onFlip}
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        accessibilityState={{ checked: on }}
         style={[
           styles.chip,
           {
@@ -254,9 +248,6 @@ export function DevButton({
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
-        accessible
-        accessibilityRole="button"
-        accessibilityLabel="Dev tools"
         style={[styles.abs, { left: -size / 2, top: -size / 2, width: size, height: size }, place]}
       >
         <View style={[styles.shade, { top: 5 * u, borderRadius: size / 2 }]} />
@@ -295,13 +286,7 @@ export function DevTools({
   return (
     <>
       {fps && <Fps u={u} style={{ top: top + 4 * u, ...far }} />}
-      {open && (
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setOpen(false)}
-          accessibilityLabel="Close dev tools"
-        />
-      )}
+      {open && <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />}
       {open && (
         <Animated.View
           entering={popIn()}
