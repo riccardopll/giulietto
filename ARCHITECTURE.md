@@ -199,8 +199,9 @@ hands cost at most one life each, so everyone reaches the one-card round, where
 the player bids first because the last of two players would have only one legal
 bid. Then the match goes on against the bot, and the player leaves at any time.
 The coach shows cards under the table, where the hand comes later, because they
-do not fit inside the ring. The order from Ace to King is shown with Cups: the Ace
-of Coins turns out to be special a few steps later.
+do not fit inside the ring. Rows go from the strongest to the weakest, and the
+picture cards have names because the coach asks for them by name. The ranks use
+Cups: the Ace of Coins turns out to be special a few steps later.
 The coach's bubble talks about the game; symbols on the table get labels on a
 dimmed screen instead. A turn there lasts 30 seconds, counted from the tap that
 closes a waiting bubble; when it runs out, the move the coach asks for plays

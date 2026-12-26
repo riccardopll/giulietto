@@ -40,8 +40,7 @@ const english = {
   tutorial: {
     title: "How to play",
     tip: "New here? Learn in one quick match!",
-    weakest: "Weakest",
-    strongest: "Strongest",
+    numbers: "7 to 2",
     legend: {
       lives: "Your lives",
       marks: "Fills up as you win the tricks you predicted",
@@ -140,8 +139,7 @@ const italian: typeof english = {
   tutorial: {
     title: "Come si gioca",
     tip: "Prima volta? Impara in una partita!",
-    weakest: "Più debole",
-    strongest: "Più forte",
+    numbers: "Dal 7 al 2",
     legend: {
       lives: "Le tue vite",
       marks: "Si riempie quando fai la presa che hai dichiarato",
