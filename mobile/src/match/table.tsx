@@ -371,7 +371,7 @@ export function Table({
                 mode={item.mode}
                 fx={fx}
                 hand={hand}
-                peek={!item.mine && ["hand", "play", "peek"].includes(item.pose.kind)}
+                peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
                 ready={hand && playable && allowed(item.card)}
                 line={g.floor - 226 * g.u}
                 onTap={onTap}

@@ -5,6 +5,7 @@ import {
   autoPlays,
   bid,
   play,
+  turnMs,
   view,
   type Game,
   type GameView,
@@ -43,11 +44,14 @@ export function createOffline({
 
   function wait(ms: number) {
     clearTimeout(timer);
-    if (game.phase === "finished" || mine() || hold(view(game, you))) return;
-    timer = setTimeout(() => {
-      game = advance(game);
-      send();
-    }, ms);
+    if (game.phase === "finished" || hold(view(game, you))) return;
+    timer = setTimeout(
+      () => {
+        game = advance(game);
+        send();
+      },
+      mine() ? game.deadline - Date.now() : ms,
+    );
   }
 
   function send() {
@@ -72,7 +76,12 @@ export function createOffline({
       send();
     },
     resume() {
-      wait(RESUME_MS);
+      if (!mine()) {
+        wait(RESUME_MS);
+        return;
+      }
+      game.deadline = Date.now() + turnMs(game);
+      send();
     },
     bid(prediction: number) {
       act((next) => bid(next, you, prediction, Date.now()));

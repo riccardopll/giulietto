@@ -11,3 +11,8 @@ export function popIn(delay = 0) {
 export function popOut(duration = 140) {
   return (isCalm() ? FadeOut : ZoomOut).duration(duration);
 }
+
+export function zoom(by: number) {
+  "worklet";
+  return [{ scaleX: by }, { scaleY: by }] as const;
+}

@@ -21,7 +21,7 @@ import { FlyingHeart, heartLands, LIFT } from "./comeback";
 import { Drain } from "./drain";
 import type { Fx } from "./fx";
 import { nameTag, type SeatSpot } from "./layout";
-import { popIn, popOut } from "./pop";
+import { popIn, popOut, zoom } from "./pop";
 import { DECK_MS } from "./scene";
 import { isCalm } from "../clock";
 import { sprites } from "./sprites";
@@ -84,7 +84,7 @@ function Lives({
   const side = size * 1.2;
   const rim = size * 0.1;
   const type = { fontSize: size * 1.15 };
-  const grow = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const grow = useAnimatedStyle(() => ({ transform: [...zoom(pop.value)] }));
   return (
     <Animated.View
       style={[
@@ -203,9 +203,9 @@ function Marker({
 
   const lean = state === "open" ? "0deg" : order % 2 ? "5deg" : "-5deg";
   const arrive = useAnimatedStyle(() => ({
-    transform: [{ translateX: slide.value }, { scale: born.value }],
+    transform: [{ translateX: slide.value }, ...zoom(born.value)],
   }));
-  const grow = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }, { rotate: lean }] }));
+  const grow = useAnimatedStyle(() => ({ transform: [...zoom(pop.value), { rotate: lean }] }));
   return (
     <Animated.View
       exiting={popOut(160)}
@@ -326,6 +326,7 @@ export const Seat = memo(function Seat({
   const digit = 0.88 * u;
   const tilt = [{ rotate: `${TILT[seat]}deg` }];
   const drop = 6 * u;
+  const shade = 2 * u;
   const { type, width: tag } = nameTag(u);
 
   const [shown, setShown] = useState(lives);
@@ -440,13 +441,12 @@ export const Seat = memo(function Seat({
       { translateX: shake.value * 7 },
       { translateY: -active.value * 3 + fall.value * 4 },
       { rotate: `${shake.value * 5 + punch.value * -8}deg` },
-      {
-        scale:
-          (1 + 0.08 * active.value) *
+      ...zoom(
+        (1 + 0.08 * active.value) *
           (1 + 0.16 * bump.value) *
           (1 + 0.32 * punch.value) *
           (1 - 0.08 * fall.value),
-      },
+      ),
     ],
   }));
 
@@ -455,13 +455,16 @@ export const Seat = memo(function Seat({
   const wait = useAnimatedStyle(() => ({
     opacity: 1 - 0.5 * fx.busy.value * (1 - glow.value),
   }));
+  const clear = useAnimatedStyle(() => ({
+    opacity: 1 - 0.5 * fx.busy.value * (1 - glow.value) * (1 - veil.value),
+  }));
   const away = offline && !out;
   const fade = useAnimatedStyle(() => ({
     opacity: (out ? 0.35 : away ? 0.45 : 1) * (1 - veil.value),
-    transform: [{ scale: 1 - 0.3 * veil.value }],
+    transform: [...zoom(1 - 0.3 * veil.value)],
   }));
   const wobble = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${tick.value * -16}deg` }, { scale: 1 + 0.2 * tick.value }],
+    transform: [{ rotate: `${tick.value * -16}deg` }, ...zoom(1 + 0.2 * tick.value)],
   }));
 
   const marks: Mark[] =
@@ -539,118 +542,112 @@ export const Seat = memo(function Seat({
       </Animated.View>
     );
   return (
-    <>
-      <Animated.View style={[box.abs, { left: spot.x, top: spot.y }, root]} pointerEvents="none">
-        {hearts}
-        {markers}
-        {pondering && <Dots x={-1.5 * dot - 4} y={markY} color={color} size={dot} />}
-        <Animated.View style={wait} needsOffscreenAlphaCompositing>
+    <Animated.View style={[box.abs, { left: spot.x, top: spot.y }, root]} pointerEvents="none">
+      {hearts}
+      {markers}
+      {pondering && <Dots x={-1.5 * dot - 4} y={markY} color={color} size={dot} />}
+      <Animated.View style={clear} needsOffscreenAlphaCompositing>
+        <View
+          style={[
+            box.abs,
+            styles.badgeShadow,
+            { left: -half, top: shade - half, width: badge, height: badge },
+            { borderRadius: badge * 0.3, transform: tilt },
+          ]}
+        />
+        <View
+          style={[
+            box.abs,
+            styles.badge,
+            { left: -half, top: -half, width: badge, height: badge },
+            { borderRadius: badge * 0.3, transform: tilt },
+          ]}
+        >
           <View
             style={[
-              box.abs,
-              styles.badgeShadow,
-              { left: -half, top: drop - half, width: badge, height: badge },
-              { borderRadius: badge * 0.3, transform: tilt },
-            ]}
-          />
-          <View
-            style={[
-              box.abs,
-              styles.badge,
-              { left: -half, top: -half, width: badge, height: badge },
-              { borderRadius: badge * 0.3, transform: tilt },
+              styles.face,
+              { borderRadius: badge * 0.3 - 4, backgroundColor: out ? colors.ash : color },
             ]}
           >
-            <View
-              style={[
-                styles.face,
-                { borderRadius: badge * 0.3 - 4, backgroundColor: out ? colors.ash : color },
-              ]}
-            >
-              <Animated.Image source={portrait(bot)} style={[styles.avatar, fade]} />
-              {call !== null && (
-                <Animated.View
-                  entering={popIn()}
-                  exiting={popOut(180)}
-                  style={[styles.fill, box.middle]}
-                >
-                  <Animated.Text
-                    style={[styles.callText, { fontSize: 46 * digit }, wobble]}
-                    allowFontScaling={false}
-                  >
-                    {call}
-                  </Animated.Text>
-                </Animated.View>
-              )}
-              {hurt && (
-                <Animated.View
-                  entering={popIn()}
-                  exiting={popOut(160)}
-                  style={[styles.fill, box.middle]}
-                >
-                  <Stamp text={`-${lost}`} color={colors.warn} u={digit} />
-                </Animated.View>
-              )}
-              {out && !hurt && (
-                <Animated.Image
-                  entering={popIn()}
-                  source={{ uri: forfeited ? sprites.flag : sprites.cross }}
-                  style={styles.cross}
-                />
-              )}
-            </View>
-          </View>
-          {away && (
-            <Animated.Image
-              entering={popIn()}
-              exiting={popOut()}
-              source={{ uri: sprites.offline }}
-              style={[
-                box.abs,
-                { left: half - 17 * u, top: -half - 11 * u, width: 30 * u, height: 30 * u },
-              ]}
-            />
-          )}
-          {!turn && (
-            <NameTag
-              name={name}
-              color={color}
-              faded={out}
-              size={type}
-              avatar={badge}
-              moving
-              style={[box.abs, { left: -tag / 2, top: half + drop, width: tag }]}
-            />
-          )}
-          {turn && (
-            <Animated.View
-              entering={popIn()}
-              style={[box.abs, { left: -type * 3.25, top: half + drop - badge * 0.06 }]}
-            >
-              <Drain
-                fx={fx}
-                width={type * 6.5}
-                height={type * 2.15}
-                radius={type * 0.75}
-                rim={3 * u}
-                color={color}
-                style={smooth}
+            <Animated.Image source={portrait(bot)} style={[styles.avatar, fade]} />
+            {call !== null && (
+              <Animated.View
+                entering={popIn()}
+                exiting={popOut(180)}
+                style={[styles.fill, box.middle]}
               >
-                <Outlined
-                  size={type}
-                  color={colors.white}
-                  rim={1.7 * u}
-                  drop={0}
-                  style={styles.name}
+                <Animated.Text
+                  style={[styles.callText, { fontSize: 46 * digit }, wobble]}
+                  allowFontScaling={false}
                 >
-                  {name}
-                </Outlined>
-              </Drain>
-            </Animated.View>
-          )}
-        </Animated.View>
+                  {call}
+                </Animated.Text>
+              </Animated.View>
+            )}
+            {hurt && (
+              <Animated.View
+                entering={popIn()}
+                exiting={popOut(160)}
+                style={[styles.fill, box.middle]}
+              >
+                <Stamp text={`-${lost}`} color={colors.warn} u={digit} />
+              </Animated.View>
+            )}
+            {out && !hurt && (
+              <Animated.Image
+                entering={popIn()}
+                source={{ uri: forfeited ? sprites.flag : sprites.cross }}
+                style={styles.cross}
+              />
+            )}
+          </View>
+        </View>
+        {away && (
+          <Animated.Image
+            entering={popIn()}
+            exiting={popOut()}
+            source={{ uri: sprites.offline }}
+            style={[
+              box.abs,
+              { left: half - 17 * u, top: -half - 11 * u, width: 30 * u, height: 30 * u },
+            ]}
+          />
+        )}
       </Animated.View>
-    </>
+      <Animated.View style={wait} needsOffscreenAlphaCompositing>
+        {!turn && (
+          <NameTag
+            name={name}
+            color={color}
+            faded={out}
+            size={type}
+            avatar={badge}
+            moving
+            style={[box.abs, { left: -tag / 2, top: half + drop, width: tag }]}
+          />
+        )}
+      </Animated.View>
+      {turn && (
+        <Animated.View
+          entering={popIn()}
+          style={[box.abs, { left: -tag / 2, top: half + drop - badge * 0.06 }]}
+        >
+          <Drain
+            fx={fx}
+            width={tag}
+            height={type * 2.15}
+            radius={type * 0.75}
+            rim={3 * u}
+            color={color}
+            style={smooth}
+          >
+            <Outlined size={type} color={colors.white} rim={1.7 * u} drop={0} style={styles.name}>
+              {name}
+            </Outlined>
+          </Drain>
+        </Animated.View>
+      )}
+    </Animated.View>
   );
 });
 

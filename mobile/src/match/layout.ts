@@ -43,6 +43,7 @@ export type Touch = {
 };
 
 const CARD_WIDTH = 126;
+const TABLE_CARD_WIDTH = 64;
 const CARD_RATIO = 1.6;
 const HAND_REST = 3;
 const SLOT_ROT = [-1.5, -3, 2, 3, -2, 2.5];
@@ -52,45 +53,21 @@ export function nameTag(u: number) {
   return { type, width: type * 5.44, top: 30.6 * u, height: type * 1.8 };
 }
 
-function trickLayout(spots: SeatSpot[], u: number, width: number, topY: number, low: number) {
+function trickSlots(spots: SeatSpot[], u: number, cx: number, high: number, low: number) {
   const gap = 8 * u;
-  const from = topY + 58 * u;
-  const room = low - from;
-  const lanes = Math.min(3, spots.length - 1);
-  const largest = Math.min(
-    (room - gap) / 2 / CARD_RATIO,
-    (width - 180 * u - (lanes - 1) * gap) / lanes,
-  );
-  const middle = from + room / 2;
+  const width = TABLE_CARD_WIDTH * u;
+  const tall = width * CARD_RATIO;
+  const inner = (tall + gap) / 2;
+  const outer = Math.min(inner + 10 * u, (low - high - tall) / 2);
   const row = (spot: SeatSpot) => (Math.abs(spot.dy) < 0.1 ? 0 : Math.sign(spot.dy));
-  const place = (trickW: number) => {
-    const tall = trickW * CARD_RATIO;
-    const inner = (tall + gap) / 2;
-    const outer = Math.min(inner + 10 * u, (room - tall) / 2);
-    return spots.map((spot) => {
-      const side = Math.abs(spot.dx) < 0.1 ? 0 : Math.sign(spot.dx);
-      const paired =
-        row(spot) !== 0 && !spots.some((s) => row(s) === row(spot) && s.kind !== "side");
-      return {
-        x: width / 2 + side * (trickW + gap) * (paired ? 0.5 : 1),
-        y: middle + row(spot) * (side ? inner : outer),
-      };
-    });
-  };
-  const tag = nameTag(u);
-  const named = spots.filter((spot) => spot.kind !== "me");
-  const covers = (trickW: number) =>
-    place(trickW).some((slot) =>
-      named.some(
-        (spot) =>
-          Math.abs(slot.x - spot.x) < (trickW + tag.width) / 2 &&
-          Math.abs(slot.y - spot.y - tag.top - tag.height / 2) <
-            (trickW * CARD_RATIO + tag.height) / 2,
-      ),
-    );
-  let trickW = largest;
-  while (covers(trickW)) trickW -= u;
-  return { trickW, slots: place(trickW) };
+  return spots.map((spot) => {
+    const side = Math.abs(spot.dx) < 0.1 ? 0 : Math.sign(spot.dx);
+    const paired = row(spot) !== 0 && !spots.some((s) => row(s) === row(spot) && s.kind !== "side");
+    return {
+      x: cx + side * (width + gap) * (paired ? 0.5 : 1),
+      y: (high + low) / 2 + row(spot) * (side ? inner : outer),
+    };
+  });
 }
 
 export function geometry(
@@ -109,12 +86,14 @@ export function geometry(
   const radius = Math.min(width * 0.448, (meY - topY - 20 * u) / 2);
   const cy = (meY + topY) / 2;
   const edge = 51 * u;
+  const apart = (TABLE_CARD_WIDTH * u + nameTag(u).width / 2 + 16 * u) / (radius + 4 * u);
   const spots: SeatSpot[] = Array.from({ length: seats }, (_, index) => {
     const angle = Math.PI / 2 + (index * 2 * Math.PI) / seats;
-    const dx = Math.cos(angle);
-    const dy = Math.sin(angle);
+    const across = Math.cos(angle);
+    const upright = Math.abs(across) < 0.3;
+    const dx = upright ? across : Math.sign(across) * Math.max(Math.abs(across), apart);
+    const dy = Math.sign(Math.sin(angle)) * Math.sqrt(1 - dx * dx);
     const x = Math.max(edge, Math.min(width - edge, cx + dx * (radius + 4 * u)));
-    const upright = Math.abs(dx) < 0.3;
     const own = index === 0 && !watcher;
     return {
       x,
@@ -138,7 +117,8 @@ export function geometry(
     keysY: floor - 245 * u,
     deck: { x: cx, y: cy },
     seats: spots,
-    ...trickLayout(spots, u, width, topY, watcher ? meY - 42 * u : cy + radius - 24 * u),
+    trickW: TABLE_CARD_WIDTH * u,
+    slots: trickSlots(spots, u, cx, topY + 58 * u, watcher ? meY - 42 * u : cy + radius - 24 * u),
   };
 }
 
@@ -297,16 +277,12 @@ export function placeCards(
     cards.forEach((card, index) => {
       if (card === null && !dealing) return;
       const open = card !== null;
-      const top = spot.kind === "top";
-      const high = top || spot.dy < -0.6;
-      const up = open && card === picked;
-      const x = open ? spot.x - Math.sign(spot.dx) * (top ? 0 : high ? 74 : 76) * g.u : spot.x;
-      const y = open ? spot.y + (top ? 114 : high ? 54 : -14) * g.u : spot.y;
+      const { x, y } = open ? g.slots[seat] : spot;
       const pose: Pose = {
         x,
         y,
         rot: open ? SLOT_ROT[seat] : 160 + ((index * 53) % 60),
-        scale: ((open ? 58 : 31) * g.u) / size.width,
+        scale: open ? trickScale : (31 * g.u) / size.width,
         face: open,
         z: 20 + index,
         lift: 0,
@@ -321,7 +297,7 @@ export function placeCards(
         card,
         seat,
         mine: false,
-        pose: up ? enlarge(pose) : pose,
+        pose: open && card === picked ? enlarge(pose) : pose,
         spawn: deck(index * game.order.length + seat),
       });
     });
@@ -364,13 +340,14 @@ export function placeCards(
     }
     const spot = g.seats[seat];
     const own = seat === 0 && !watcher;
+    const peeked = winner < 0 && !own && move.card === picked;
     placed.push({
       key: `c${move.card}`,
       card: move.card,
       seat,
       mine: false,
       mode: move.mode,
-      pose: winner < 0 && move.card === picked ? { ...enlarge(pose), kind: "peek" } : pose,
+      pose: peeked ? { ...enlarge(pose), kind: "peek" } : pose,
       spawn: {
         x: own ? g.cx : spot.x,
         y: own ? handY : spot.y,

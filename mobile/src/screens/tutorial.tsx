@@ -22,11 +22,7 @@ export function Tutorial({ onExit, onReady }: { onExit: () => void; onReady: () 
       you: YOU,
       advance: (game) => advanceLesson(game, bot),
       hold: waits,
-      emit: (game) =>
-        queue.push({
-          ...game,
-          deadline: game.phase === "results" && !waits(game) ? game.deadline : 0,
-        }),
+      emit: (game) => queue.push({ ...game, deadline: waits(game) ? 0 : game.deadline }),
     });
     const next = () => {
       read++;

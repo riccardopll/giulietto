@@ -146,7 +146,7 @@ const italian: typeof english = {
     legend: {
       lives: "Le tue vite",
       marks: "Si riempie quando fai la presa che hai dichiarato",
-      total: "3 prese, 2 dichiarate,\nne avanza 1",
+      total: "3 carte,\n2 prese dichiarate,\nne avanza 1",
       go: "Tocca per continuare",
     },
     steps: {

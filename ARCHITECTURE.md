@@ -201,9 +201,10 @@ hands cost at most one life each, so everyone reaches the one-card round, where
 the player bids first because the last of two players would have only one legal
 bid. Then the match goes on against the bot, and the player leaves at any time.
 The coach's bubble talks about the game; symbols on the table get labels on a
-dimmed screen instead. It has no turn timer, so nobody is rushed while reading.
-An invite link opened meanwhile takes over. The first visit to the Play screen
-points at the button with a tooltip, once.
+dimmed screen instead. A turn there lasts 30 seconds, counted from the tap that
+closes a waiting bubble; when it runs out, the move the coach asks for plays
+itself. An invite link opened meanwhile takes over. The first visit to the Play
+screen points at the button with a tooltip, once.
 
 The app has no field for a lobby code and shows none. Invite links open the
 website until the app has a paid Apple team for universal links; until then, the
@@ -247,43 +248,50 @@ hand clears its own drag state. A tap raises a hand card to the front, and the
 cards after it slide aside until it shows in full, so the raised card covers no
 other card and the tap area of every card is the part of it that shows. On the
 viewer's turn a second tap on the raised card plays it; before that it lowers
-it. A tap on a played card, or on an opponent's card in the blind round,
-enlarges it toward the middle of the table, and a second tap puts it back. A
-card in flight ignores taps, so quick taps that play a card never enlarge it.
-The Aces in the lesson's deck are the same cards and do the same. Cards and
-seats hold still at rest. The viewer predicts with one tap on a row of number
-buttons right above the hand, off the table, because in the blind round the
-opponents' cards fill it. There is no confirm step. A number the rules forbid is
-dark with a red line, and shakes when tapped. The picked number flies to the
-viewer's little cards.
+it. A tap on another player's played card, or on an opponent's card in the blind
+round, enlarges it toward the middle of the table, and a second tap puts it
+back. The viewer's own played card takes no taps, so quick taps that play it
+never enlarge it. The Aces in the lesson's deck are the same cards and do the
+same. Cards and seats hold still at rest. The viewer predicts with one tap on a
+row of number buttons right above the hand, off the table, because in the blind
+round the opponents' cards fill it. There is no confirm step. A number the rules
+forbid is dark with a red line, and shakes when tapped. The picked number flies
+to the viewer's little cards.
+
+Every card on the table has the same size, one share of the screen for any
+number of players; only the arrangement changes. It is the largest size that
+clears the avatars and the name tags with six players. In the blind round the
+opponents' cards lie where they would in a normal trick, with the viewer's place
+empty.
 
 While the connection is down for more than 0.6 seconds, an animated signal
 symbol covers the middle of the dimmed table; it blocks no touches.
 
 A table seats two to six players and must fit every count. Played cards never
 overlap: each lies on its player's side of the table, in up to two rows of
-three, at the largest size that fits between the seats and covers no name. Lives
-show as a number beside one heart, and as the heart alone when one is left. A
-prediction is a row of little cards, one per trick: an outline fills with the
-seat colour when the trick is won, and a red one with an X is a trick too many.
-A prediction of zero shows nothing. The little cards have one size for every
-opponent; a long row at a side seat moves outward, so a played card never covers
-it. An opponent's row sits above the lives over one dark patch that fades out at
-its edges. The viewer's lives and row sit under the table on the left; the lives
-appear with the first hand and stay. The viewer has no avatar in a match, only
-their part of the ring, which leaves room under the table for the row, the bar
-and the number buttons. A white number at the right of that row shows all
-predictions added up minus the tricks in the round, from the first prediction
-until the round is scored.
+three. Side seats keep far enough from the middle for two cards to fit between
+their names. Lives show as a number beside one heart, and as the heart alone
+when one is left. A prediction is a row of little cards, one per trick: an
+outline fills with the seat colour when the trick is won, and a red one with an
+X is a trick too many. A prediction of zero shows nothing. The little cards have
+one size for every opponent; a long row at a side seat moves outward, so a
+played card never covers it. An opponent's row sits above the lives over one
+dark patch that fades out at its edges. The viewer's lives and row sit under the
+table on the left; the lives appear with the first hand and stay. The viewer has
+no avatar in a match, only their part of the ring, which leaves room under the
+table for the row, the bar and the number buttons. A white number at the right
+of that row shows all predictions added up minus the tricks in the round, from
+the first prediction until the round is scored.
 
 The seat to play is the only bright one: every other avatar, name and part of
-the ring fades, while lives and little cards never do. Its name tag grows and
-drains to show the time left. The viewer's turn shows as a bar across the screen
-between the lives and the hand, which drains the same way; a raised card never
-touches it. While predicting, the number buttons sit between the bar and the
-hand. All turn red for the last five seconds and stay full when the turn has no
-time limit. The time is never a number and the middle of the table never shows
-it. Between rounds the bar counts down to the next one.
+the ring fades, while lives, little cards and a prediction shown in an avatar
+never do. Its name tag gets taller, never wider, and drains to show the time
+left. The viewer's turn shows as a bar across the screen between the lives and
+the hand, which drains the same way; a raised card never touches it. While
+predicting, the number buttons sit between the bar and the hand. All turn red
+for the last five seconds and stay full when the turn has no time limit. The
+time is never a number and the middle of the table never shows it. Between
+rounds the bar counts down to the next one.
 
 An opponent's prediction and a seat's lost lives show inside the avatar frame,
 in place of the portrait. The prediction stays until four seconds after the last
@@ -311,6 +319,10 @@ view has a solid border, and no image has a corner radius: shape with a fill
 behind a smaller fill, and bake rounded corners into the bitmap. The lint rule
 `mobile/smooth-when-tilted` enforces this; the dev panel is exempt. Rasterising
 a tilted view smooths it too but blurs the card art.
+
+`scale` also scales depth, and iOS draws a view scaled that way inside another
+one at a third of the resolution. Seats nest scales, so they use `zoom`, which
+scales width and height only.
 
 Snapshots pass through a queue that plays them in order. A later snapshot never
 cuts off a running animation, and the choreography after a trick fits within

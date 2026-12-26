@@ -141,7 +141,6 @@ export const Card = memo(function Card({
   const drag = useSharedValue(0);
   const press = useSharedValue(0);
   const live = useSharedValue(ready);
-  const still = useSharedValue(true);
   const out = useSharedValue(false);
   const first = useRef(true);
   const last = useRef<Pose["kind"] | null>(null);
@@ -281,11 +280,10 @@ export const Card = memo(function Card({
       .maxDuration(600)
       .shouldCancelWhenOutside(false)
       .onBegin(() => {
-        still.set(arc.get() === 0);
         press.set(withTiming(1, { duration: 70 }));
       })
       .onEnd(() => {
-        if (still.get() && arc.get() === 0) runOnJS(onTap)(card);
+        runOnJS(onTap)(card);
       })
       .onFinalize(() => {
         press.set(withTiming(0, { duration: 180 }));
@@ -309,8 +307,6 @@ export const Card = memo(function Card({
     tilt,
     drag,
     press,
-    arc,
-    still,
   ]);
 
   const outer = useAnimatedStyle(() => {

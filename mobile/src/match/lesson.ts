@@ -4,6 +4,7 @@ import {
   findPlayer,
   makeGame,
   makePlayer,
+  MAX_TURN_SECONDS,
   type Game,
   type GameView,
 } from "../../../src/shared/game";
@@ -56,6 +57,7 @@ export function lessonGame(name: string, coach: string, now: number): Game {
   game.matchId = "lesson";
   game.startedAt = now;
   game.round = ROUND - 1;
+  game.turnSeconds = MAX_TURN_SECONDS;
   game.order = game.players.map((player) => player.id);
   game.phase = "results";
   game.deadline = now;
@@ -64,7 +66,8 @@ export function lessonGame(name: string, coach: string, now: number): Game {
 
 function script(game: GameView): ReturnType<Bot> {
   if (game.phase === "bidding") return { action: "bid", bid: 1 };
-  return { action: "play", card: findPlayer(game, game.you)!.hand[0]! };
+  const asked = lessonFor(game, Infinity)?.card;
+  return { action: "play", card: asked ?? findPlayer(game, game.you)!.hand[0]!, mode: "low" };
 }
 
 export function advanceLesson(game: Game, bot: Bot) {
