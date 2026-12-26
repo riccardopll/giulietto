@@ -149,6 +149,10 @@ export function canBid(scene: Scene) {
   );
 }
 
+export function handRise(game: GameView, g: Geometry) {
+  return (findPlayer(game, game.you)?.bid ?? null) === null ? 0 : g.keysY - g.barY;
+}
+
 function dealDelay(game: GameView, id: string, index: number) {
   return DECK_MS + (index * game.order.length + game.order.indexOf(id)) * DEAL_GAP_MS;
 }
@@ -198,7 +202,7 @@ export function placeCards(
   });
 
   const hand = findPlayer(game, game.you)?.hand ?? [];
-  const handY = g.floor - HAND_REST * g.u - size.height / 2;
+  const handY = g.floor - HAND_REST * g.u - size.height / 2 - handRise(game, g);
   const away = (card: number | null) =>
     card !== null && (touch.pending?.card === card || (touch.ace && card === 31));
   const fanned = hand.filter((card) => !away(card) && !(touch.out && card === touch.held));

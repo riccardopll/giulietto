@@ -24,7 +24,7 @@ import { TimeBar } from "./drain";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
 import { Hud } from "./hud";
-import { canBid, canPlay, cardSize, geometry, placeCards, type Touch } from "./layout";
+import { canBid, canPlay, cardSize, geometry, handRise, placeCards, type Touch } from "./layout";
 import type { Lesson } from "./lesson";
 import { Prediction } from "./prediction";
 import { CARDS_MS, DECK_MS, FIRST_DECK_MS, type Scene } from "./scene";
@@ -373,7 +373,7 @@ export function Table({
                 hand={hand}
                 peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
                 ready={hand && playable && allowed(item.card)}
-                line={g.floor - 226 * g.u}
+                line={g.floor - 226 * g.u - handRise(game, g)}
                 onTap={onTap}
                 onDrop={onDrop}
                 onHold={onHold}

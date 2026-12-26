@@ -60,7 +60,7 @@ export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
           style={[
             styles.label,
             styles.left,
-            { left: 14 * u, width: 230 * u, top: below, gap: 5 * u },
+            { left: 14 * u, width: 374 * u, top: below, gap: 5 * u },
           ]}
         >
           <View style={[styles.line, line, { marginLeft: x + MARKS * u - 6 * u }]} />

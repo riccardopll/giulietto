@@ -256,7 +256,8 @@ same. Cards and seats hold still at rest. The viewer predicts with one tap on a
 row of number buttons right above the hand, off the table, because in the blind
 round the opponents' cards fill it. There is no confirm step. A number the rules
 forbid is dark with a red line, and shakes when tapped. The picked number flies
-to the viewer's little cards.
+to the viewer's little cards. The hand then moves up into the row the buttons
+leave empty, and the next hand is dealt back at the bottom.
 
 Every card on the table has the same size, one share of the screen for any
 number of players; only the arrangement changes. It is the largest size that
