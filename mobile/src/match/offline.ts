@@ -18,13 +18,11 @@ export function createOffline({
   advance,
   emit,
   hold = () => false,
-  roundPause = ROUND_PAUSE_MS,
 }: {
   you: string;
   advance: (game: Game) => Game;
   emit: (game: GameView) => void;
   hold?: (game: GameView) => boolean;
-  roundPause?: number;
 }) {
   let game: Game;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -39,7 +37,7 @@ export function createOffline({
 
   function pause() {
     if (game.phase === "trick") return TRICK_PAUSE_MS;
-    if (game.phase === "results") return roundPause;
+    if (game.phase === "results") return ROUND_PAUSE_MS;
     return autoPlays(game) ? AUTO_PLAY_MS : 800 + Math.random() * 400;
   }
 

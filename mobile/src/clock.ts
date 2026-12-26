@@ -30,7 +30,7 @@ export function isCalm() {
   return still;
 }
 
-export function nudge(time: number) {
+function nudge(time: number) {
   "worklet";
   if (time < 0) return 0;
   const at = time % BEAT;

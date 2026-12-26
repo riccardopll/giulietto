@@ -26,7 +26,7 @@ function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
   const locale = useLocale();
   const gap = 6 * m.s;
   const cell = 46 * m.s;
-  const width = (m.column - 10 - 40 * m.s - gap * (COLUMNS - 1)) / COLUMNS;
+  const width = Math.floor((m.column - 10 - 40 * m.s - gap * (COLUMNS - 1)) / COLUMNS);
   const room = m.height * 0.55;
   const rows = Math.ceil(LANGUAGES.length / COLUMNS);
   const row = Math.floor(LANGUAGES.findIndex((each) => each.locale === locale) / COLUMNS);

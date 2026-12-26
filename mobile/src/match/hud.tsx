@@ -42,7 +42,7 @@ function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count:
       pointerEvents="none"
       accessible
       accessibilityLabel={t.table.tally(predicted, delta, count)}
-      style={[box.abs, box.row, { right: 20 * u, top: g.hintY - 22 * u, height: 44 * u }]}
+      style={[box.abs, box.row, { right: 20 * u, top: g.rail.y - 22 * u, height: 44 * u }]}
     >
       <Animated.View style={grow}>
         <Outlined size={27 * u} color={colors.white} rim={2.8 * u}>

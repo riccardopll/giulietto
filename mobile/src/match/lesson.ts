@@ -15,8 +15,8 @@ const FREE_ROUND = 5;
 const BLIND_ROUND = 6;
 const DEALS: Record<number, [string, number[]][]> = {
   [ROUND]: [
-    [COACH, [10, 23, 37]],
-    [YOU, [5, 12, 31]],
+    [COACH, [5, 23, 37]],
+    [YOU, [7, 29, 31]],
   ],
   [FREE_ROUND]: [
     [YOU, [3, 38]],
@@ -92,7 +92,7 @@ export function lessonFor(game: GameView, read: number): Lesson | null {
     return after === 0 ? { step: "look", waits: true } : null;
   }
   if (game.phase === "playing" && mine) {
-    if (game.played.length === 1) return { step: "beat", card: 12 };
+    if (game.played.length === 1) return { step: "beat", card: 29 };
     if (game.played.length !== 2) return null;
     return after === 2 ? { step: "special", waits: true } : { step: "ace", card: 31 };
   }

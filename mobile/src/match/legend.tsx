@@ -7,6 +7,7 @@ import { colors, fade, ink, seatColors } from "../theme";
 import { popIn } from "../ui/motion";
 import { Txt } from "../ui/text";
 import type { Geometry } from "./layout";
+import { MARKS } from "./seat";
 
 const LIT = 24;
 const FADE = 26;
@@ -15,11 +16,12 @@ const DARK = fade(ink, 0.92);
 const CLEAR = fade(ink, 0);
 
 export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
-  const { u, width, height, hintY } = g;
-  const { lives, ring, total, go } = t.tutorial.legend;
-  const at = (y: number) => (hintY + y * u) / height;
-  const above = height - hintY + LIT * u;
-  const below = hintY + LIT * u;
+  const { u, width, height } = g;
+  const { x, y: middle } = g.rail;
+  const { lives, marks, total, go } = t.tutorial.legend;
+  const at = (y: number) => (middle + y * u) / height;
+  const above = height - middle + LIT * u;
+  const below = middle + LIT * u;
   const line = { width: 2.5 * u, height: LINE * u, borderRadius: 2 * u };
   return (
     <Animated.View
@@ -44,25 +46,25 @@ export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
           onNext();
         }}
         accessibilityRole="button"
-        accessibilityLabel={`${lives}. ${ring}. ${total}. ${go}`}
+        accessibilityLabel={`${lives}. ${marks}. ${total}. ${go}`}
       >
         <Animated.View
           entering={popIn(300)}
-          style={[styles.label, { left: 14 * u, width: 108 * u, bottom: above, gap: 5 * u }]}
+          style={[styles.label, styles.left, { left: 14 * u, bottom: above, gap: 5 * u }]}
         >
-          <Txt size={17 * u} center>
-            {lives}
-          </Txt>
-          <View style={[styles.line, line]} />
+          <Txt size={17 * u}>{lives}</Txt>
+          <View style={[styles.line, line, { marginLeft: x - 14 * u }]} />
         </Animated.View>
         <Animated.View
           entering={popIn(900)}
-          style={[styles.label, { left: 36 * u, width: 200 * u, top: below, gap: 5 * u }]}
+          style={[
+            styles.label,
+            styles.left,
+            { left: 14 * u, width: 230 * u, top: below, gap: 5 * u },
+          ]}
         >
-          <View style={[styles.line, line]} />
-          <Txt size={17 * u} center>
-            {ring}
-          </Txt>
+          <View style={[styles.line, line, { marginLeft: x + MARKS * u - 6 * u }]} />
+          <Txt size={17 * u}>{marks}</Txt>
         </Animated.View>
         <Animated.View
           entering={popIn(1500)}
@@ -93,6 +95,7 @@ export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
   label: { position: "absolute", alignItems: "center" },
+  left: { alignItems: "flex-start" },
   right: { alignItems: "flex-end" },
   end: { textAlign: "right" },
   line: { backgroundColor: colors.white },

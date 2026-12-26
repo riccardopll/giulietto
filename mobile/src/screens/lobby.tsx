@@ -504,19 +504,6 @@ export function Lobby({
               onPress={() => void session.act({ action: "leave" })}
             />
           }
-          right={
-            !online && (
-              <View style={box.column}>
-                <Image
-                  source={{ uri: glyphs.lock }}
-                  style={{ width: 24 * m.s, height: 24 * m.s, tintColor: colors.lilac }}
-                />
-                <Txt size={textSize.tag * m.s} color={colors.lilac} caps>
-                  {t.lobby.private}
-                </Txt>
-              </View>
-            )
-          }
         />
       </Animated.View>
       <View style={{ height: at.height }}>

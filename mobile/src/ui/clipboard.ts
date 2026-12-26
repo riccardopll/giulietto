@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { AppState, Share } from "react-native";
 import { INVITE_URL } from "../config";
 import { inviteCode } from "../session/invite";
-import { t } from "../strings";
 
 const detector = requireOptionalNativeModule<{ hasLinkAsync(): Promise<boolean> }>("LinkDetector");
 let spent = false;
@@ -15,7 +14,7 @@ AppState.addEventListener("change", (state) => {
 
 export async function shareInvite(code: string) {
   spent = true;
-  await Share.share({ message: t.lobby.share(`${INVITE_URL}${code}`) }).catch(() => {});
+  await Share.share({ message: `${INVITE_URL}${code}` }).catch(() => {});
 }
 
 export async function pasteInvite() {

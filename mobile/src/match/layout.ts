@@ -44,32 +44,53 @@ export type Touch = {
 
 const CARD_WIDTH = 126;
 const CARD_RATIO = 1.6;
-const HAND_REST = 10;
+const HAND_REST = 3;
 const SLOT_ROT = [-1.5, -3, 2, 3, -2, 2.5];
 
-function trickLayout(spots: SeatSpot[], u: number, width: number, topY: number, meY: number) {
+export function nameTag(u: number) {
+  const type = Math.max(11, 12.5 * u);
+  return { type, width: type * 5.44, top: 30.6 * u, height: type * 1.8 };
+}
+
+function trickLayout(spots: SeatSpot[], u: number, width: number, topY: number, low: number) {
   const gap = 8 * u;
   const from = topY + 58 * u;
-  const room = meY - 42 * u - from;
+  const room = low - from;
   const lanes = Math.min(3, spots.length - 1);
-  const trickW = Math.min(
+  const largest = Math.min(
     (room - gap) / 2 / CARD_RATIO,
     (width - 180 * u - (lanes - 1) * gap) / lanes,
   );
-  const tall = trickW * CARD_RATIO;
   const middle = from + room / 2;
-  const inner = (tall + gap) / 2;
-  const outer = Math.min(inner + 10 * u, (room - tall) / 2);
   const row = (spot: SeatSpot) => (Math.abs(spot.dy) < 0.1 ? 0 : Math.sign(spot.dy));
-  const slots = spots.map((spot) => {
-    const side = Math.abs(spot.dx) < 0.1 ? 0 : Math.sign(spot.dx);
-    const paired = row(spot) !== 0 && !spots.some((s) => row(s) === row(spot) && s.kind !== "side");
-    return {
-      x: width / 2 + side * (trickW + gap) * (paired ? 0.5 : 1),
-      y: middle + row(spot) * (side ? inner : outer),
-    };
-  });
-  return { trickW, slots };
+  const place = (trickW: number) => {
+    const tall = trickW * CARD_RATIO;
+    const inner = (tall + gap) / 2;
+    const outer = Math.min(inner + 10 * u, (room - tall) / 2);
+    return spots.map((spot) => {
+      const side = Math.abs(spot.dx) < 0.1 ? 0 : Math.sign(spot.dx);
+      const paired =
+        row(spot) !== 0 && !spots.some((s) => row(s) === row(spot) && s.kind !== "side");
+      return {
+        x: width / 2 + side * (trickW + gap) * (paired ? 0.5 : 1),
+        y: middle + row(spot) * (side ? inner : outer),
+      };
+    });
+  };
+  const tag = nameTag(u);
+  const named = spots.filter((spot) => spot.kind !== "me");
+  const covers = (trickW: number) =>
+    place(trickW).some((slot) =>
+      named.some(
+        (spot) =>
+          Math.abs(slot.x - spot.x) < (trickW + tag.width) / 2 &&
+          Math.abs(slot.y - spot.y - tag.top - tag.height / 2) <
+            (trickW * CARD_RATIO + tag.height) / 2,
+      ),
+    );
+  let trickW = largest;
+  while (covers(trickW)) trickW -= u;
+  return { trickW, slots: place(trickW) };
 }
 
 export function geometry(
@@ -83,8 +104,7 @@ export function geometry(
   const u = Math.min(width / 402, height / 874);
   const cx = width / 2;
   const floor = height - Math.max(bottom, 14) + 14;
-  const hintY = floor - 254 * u;
-  const meY = floor - 324 * u;
+  const meY = floor - 349 * u;
   const topY = Math.max(top + 88 * u, meY - width * 0.896 - 60 * u);
   const radius = Math.min(width * 0.448, (meY - topY - 20 * u) / 2);
   const cy = (meY + topY) / 2;
@@ -98,7 +118,7 @@ export function geometry(
     const own = index === 0 && !watcher;
     return {
       x,
-      y: upright ? (dy > 0 ? meY + (own ? 0 : 44 * u) : topY) : cy + dy * radius,
+      y: upright ? (dy > 0 ? (own ? cy + radius : meY + 44 * u) : topY) : cy + dy * radius,
       dx,
       dy,
       kind: own ? "me" : upright ? "top" : "side",
@@ -113,11 +133,12 @@ export function geometry(
     cy,
     radius,
     floor,
-    hintY,
-    rail: { x: (cx - 64 * u) / 2, y: hintY },
+    rail: { x: 46 * u, y: floor - 319 * u },
+    barY: floor - (watcher ? 200 : 285) * u,
+    keysY: floor - 245 * u,
     deck: { x: cx, y: cy },
     seats: spots,
-    ...trickLayout(spots, u, width, topY, meY),
+    ...trickLayout(spots, u, width, topY, watcher ? meY - 42 * u : cy + radius - 24 * u),
   };
 }
 
@@ -198,7 +219,6 @@ export function placeCards(
 
   const hand = findPlayer(game, game.you)?.hand ?? [];
   const handY = g.floor - HAND_REST * g.u - size.height / 2;
-  const ready = canPlay(scene) && !touch.pending && !touch.ace;
   const away = (card: number | null) =>
     card !== null && (touch.pending?.card === card || (touch.ace && card === 31));
   const fanned = hand.filter((card) => !away(card) && !(touch.out && card === touch.held));
@@ -214,7 +234,7 @@ export function placeCards(
     const arc = Math.min(5, reach * reach * 1.4) * (reach ? 1 - (offset / reach) ** 2 : 0);
     return {
       x: g.cx - span / 2 + position * spread + (wide && position > open ? gap : 0),
-      y: handY - arc * g.u - (ready ? 12 * g.u : 0),
+      y: handY - arc * g.u,
       rot: offset * (total > 4 ? 1.6 : 2.4),
     };
   };
@@ -255,7 +275,7 @@ export function placeCards(
       mine: true,
       pose: {
         ...spot,
-        y: spot.y - (up ? 20 * g.u : 0),
+        y: spot.y - (up ? 16 * g.u : 0),
         scale: 1,
         face: card !== null,
         z: lifted ? 500 : up ? 10 + hand.length : 10 + index,
@@ -280,8 +300,8 @@ export function placeCards(
       const top = spot.kind === "top";
       const high = top || spot.dy < -0.6;
       const up = open && card === picked;
-      const x = open ? spot.x - Math.sign(spot.dx) * (top ? 0 : high ? 28 : 76) * g.u : spot.x;
-      const y = open ? spot.y + (top ? 108 : high ? 92 : -14) * g.u : spot.y;
+      const x = open ? spot.x - Math.sign(spot.dx) * (top ? 0 : high ? 74 : 76) * g.u : spot.x;
+      const y = open ? spot.y + (top ? 114 : high ? 54 : -14) * g.u : spot.y;
       const pose: Pose = {
         x,
         y,
