@@ -350,6 +350,12 @@ export function DevTools({
               u={u}
               onFlip={() => onChange({ ...options, tie: !options.tie })}
             />
+            <Toggle
+              label="Last life"
+              on={options.lastLife ?? false}
+              u={u}
+              onFlip={() => onChange({ ...options, lastLife: !options.lastLife })}
+            />
             <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
           </View>
         </Animated.View>

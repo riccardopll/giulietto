@@ -1,114 +1,85 @@
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-  runOnJS,
+  interpolate,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
-  withSequence,
   withSpring,
-  withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
-import { glyphs } from "../match/sprites";
+import { sprites } from "../match/sprites";
 import { t } from "../strings";
-import { colors, fade, ink, seatColors } from "../theme";
-import { Glass } from "./glass";
+import { colors, ink } from "../theme";
+import { box } from "./box";
 import type { Metrics } from "./metrics";
-import { dropUp, PRESS_IN, PRESS_OUT } from "./motion";
-import { Txt } from "./text";
+import { dropUp } from "./motion";
+import { raise, Txt } from "./text";
 
 export type Page = "leaderboard" | "home" | "profile" | "settings";
 
 const TABS: { page: Page; text: keyof typeof t.tabs; icon: string }[] = [
-  { page: "leaderboard", text: "leaderboard", icon: glyphs.trophy },
-  { page: "home", text: "play", icon: glyphs.cards },
-  { page: "profile", text: "profile", icon: glyphs.person },
+  { page: "leaderboard", text: "leaderboard", icon: sprites.cup },
+  { page: "home", text: "play", icon: sprites.deck },
+  { page: "profile", text: "profile", icon: sprites.player },
 ];
 export const PAGES: Page[] = [...TABS.map((tab) => tab.page), "settings"];
-const HEIGHT = 64;
-const INSET = 4;
-const PLAY = 78;
+export const RISE = 20;
+const HEIGHT = 58;
 const RIM = 4;
-const DROP = 5;
-export const RISE = PLAY + DROP - HEIGHT;
-const GLOW = { duration: 140 };
-const LEAD = { mass: 1, stiffness: 520, damping: 34 };
-const TRAIL = { mass: 1, stiffness: 210, damping: 24 };
+const WIDER = 0.4;
+const ICON = 66;
+const SMALL = 0.68;
+const BELOW = 60;
+const MOVE = { duration: 420, dampingRatio: 0.78 };
 
 function Tab({
+  m,
   tab,
-  selected,
+  index,
+  at,
+  slot,
   onPress,
 }: {
+  m: Metrics;
   tab: (typeof TABS)[number];
-  selected: boolean;
+  index: number;
+  at: SharedValue<number>;
+  slot: number;
   onPress: () => void;
 }) {
-  const hop = useSharedValue(1);
-  useEffect(() => {
-    if (selected)
-      hop.set(
-        withSequence(
-          withTiming(0.88, { duration: 70 }),
-          withSpring(1, { duration: 380, dampingRatio: 0.6 }),
-        ),
-      );
-  }, [hop, selected]);
-  const jump = useAnimatedStyle(() => ({ transform: [{ scale: hop.value }] }));
-  const color = selected ? seatColors[0] : colors.white;
+  const near = useDerivedValue(() => Math.max(0, 1 - Math.abs(at.value - index)));
+  const size = ICON * m.s;
+  const place = useAnimatedStyle(() => ({ width: slot * (1 + WIDER * near.value) }));
+  const pop = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(near.value, [0, 1], [HEIGHT / 2 + 2, 8]) * m.s - size / 2 },
+      { scale: interpolate(near.value, [0, 1], [SMALL, 1]) },
+    ],
+  }));
+  const show = useAnimatedStyle(() => ({
+    opacity: interpolate(near.value, [0.5, 1], [0, 1], "clamp"),
+    transform: [{ translateY: (1 - near.value) * 10 * m.s }],
+  }));
   return (
-    <Pressable
-      style={styles.tab}
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityLabel={t.tabs[tab.text]}
-      accessibilityState={{ selected }}
-    >
-      <Animated.View style={jump}>
-        <Image source={{ uri: tab.icon }} style={[styles.icon, { tintColor: color }]} />
-      </Animated.View>
-      <Txt size={12} color={color}>
-        {t.tabs[tab.text]}
-      </Txt>
-    </Pressable>
-  );
-}
-
-function Play({ selected, onPress }: { selected: boolean; onPress: () => void }) {
-  const pressed = useSharedValue(0);
-  const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * DROP }] }));
-  return (
-    <View style={styles.tab}>
-      <View style={styles.play}>
-        <View style={[styles.disc, styles.shade]} />
-        <Animated.View style={[styles.disc, face]}>
-          <Pressable
-            style={styles.face}
-            onPressIn={() => pressed.set(withTiming(1, PRESS_IN))}
-            onPressOut={() => pressed.set(withSpring(0, PRESS_OUT))}
-            onPress={onPress}
-            accessibilityRole="tab"
-            accessibilityLabel={t.tabs.play}
-            accessibilityState={{ selected }}
-          >
-            <Image source={{ uri: glyphs.cards }} style={styles.cards} />
-            <Txt size={16} color={ink}>
-              {t.tabs.play}
-            </Txt>
-          </Pressable>
+    <Animated.View style={place}>
+      <Pressable style={box.grow} onPress={onPress}>
+        <Animated.View style={[styles.icon, pop]}>
+          <Image source={{ uri: tab.icon }} style={{ width: size, height: size }} />
         </Animated.View>
-      </View>
-    </View>
+        <Animated.View style={[styles.label, { top: 41 * m.s }, show]}>
+          <Txt size={17 * m.s} center numberOfLines={1} style={raise(2 * m.s)}>
+            {t.tabs[tab.text]}
+          </Txt>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 export function barSpace(m: Metrics) {
-  return barBottom(m) + HEIGHT;
-}
-
-function barBottom(m: Metrics) {
-  return Math.max(12, m.bottom - 13);
+  return RIM + (HEIGHT - 8) * m.s + m.bottom;
 }
 
 export function TabBar({
@@ -120,113 +91,70 @@ export function TabBar({
   page: Page;
   onChange: (page: Page) => void;
 }) {
-  const width = m.column;
-  const slot = (width - INSET * 2) / TABS.length;
+  const slot = m.width / (TABS.length + WIDER);
   const current = page === "settings" ? "profile" : page;
   const active = TABS.findIndex((tab) => tab.page === current);
-  const shown = current === "home" ? 0 : 1;
-  const left = useSharedValue(INSET + active * slot);
-  const right = useSharedValue(INSET + (active + 1) * slot);
-  const held = useSharedValue(0);
-  const lit = useSharedValue(shown);
+  const at = useSharedValue(active);
 
   useEffect(() => {
-    lit.set(withTiming(shown, GLOW));
-    const target = INSET + active * slot;
-    const forward = target > left.get();
-    left.set(withSpring(target, forward ? TRAIL : LEAD));
-    right.set(withSpring(target + slot, forward ? LEAD : TRAIL));
-  }, [active, left, lit, right, shown, slot]);
+    at.set(withSpring(active, MOVE));
+  }, [active, at]);
 
-  const pan = useMemo(() => {
-    const choose = (index: number) => {
-      Haptics.selectionAsync();
-      onChange(TABS[index].page);
-    };
-    return Gesture.Pan()
-      .activeOffsetX([-8, 8])
-      .onStart(() => {
-        held.set(withSpring(1));
-        lit.set(withTiming(1, GLOW));
-      })
-      .onUpdate((event) => {
-        const x = Math.max(INSET, Math.min(width - INSET - slot, event.x - slot / 2));
-        left.set(withSpring(x, LEAD));
-        right.set(withSpring(x + slot, LEAD));
-      })
-      .onFinalize((event, success) => {
-        held.set(withSpring(0));
-        if (!success) {
-          lit.set(withTiming(shown, GLOW));
-          return;
-        }
-        const index = Math.max(0, Math.min(TABS.length - 1, Math.floor((event.x - INSET) / slot)));
-        left.set(withSpring(INSET + index * slot, TRAIL));
-        right.set(withSpring(INSET + (index + 1) * slot, TRAIL));
-        lit.set(withTiming(TABS[index].page === "home" ? 0 : 1, GLOW));
-        runOnJS(choose)(index);
-      });
-  }, [held, left, lit, onChange, right, shown, slot, width]);
-
-  const pill = useAnimatedStyle(() => ({
-    opacity: lit.value,
-    left: left.value,
-    width: right.value - left.value,
-    transform: [{ scale: 1 + 0.08 * held.value }],
-  }));
+  const slab = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * slot - RIM }] }));
 
   return (
-    <Animated.View
-      entering={dropUp()}
-      style={[styles.bar, { width, left: m.left, bottom: barBottom(m) }]}
-      accessibilityRole="tablist"
-    >
-      <Glass radius={HEIGHT / 2} style={StyleSheet.absoluteFill} />
-      <GestureDetector gesture={pan}>
-        <View style={styles.tabs}>
-          <Animated.View style={[styles.pill, pill]} />
-          {TABS.map((tab) => {
-            const props = {
-              selected: tab.page === current,
-              onPress: () => {
-                if (tab.page === page) return;
-                Haptics.selectionAsync();
-                onChange(tab.page);
-              },
-            };
-            return tab.page === "home" ? (
-              <Play key={tab.page} {...props} />
-            ) : (
-              <Tab key={tab.page} tab={tab} {...props} />
-            );
-          })}
-        </View>
-      </GestureDetector>
+    <Animated.View entering={dropUp()} style={[styles.bar, { height: barSpace(m) + BELOW }]}>
+      <View style={styles.fill} />
+      <Animated.View style={[styles.slab, { width: slot * (1 + WIDER) + RIM * 2 }, slab]}>
+        <View style={styles.face} />
+      </Animated.View>
+      <View style={[box.grow, styles.tabs]}>
+        {TABS.map((tab, index) => (
+          <Tab
+            key={tab.page}
+            m={m}
+            tab={tab}
+            index={index}
+            at={at}
+            slot={slot}
+            onPress={() => {
+              if (tab.page === page) return;
+              Haptics.selectionAsync();
+              onChange(tab.page);
+            }}
+          />
+        ))}
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { position: "absolute", height: HEIGHT },
-  tabs: { flex: 1, flexDirection: "row", paddingHorizontal: INSET },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
-  play: { position: "absolute", bottom: 0, width: PLAY, height: PLAY + DROP },
-  disc: { width: PLAY, height: PLAY, borderRadius: PLAY / 2, padding: RIM, backgroundColor: ink },
-  shade: { position: "absolute", top: DROP },
-  face: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: PLAY / 2 - RIM,
-    backgroundColor: seatColors[0],
-  },
-  cards: { width: 33, height: 33 },
-  icon: { width: 26, height: 26 },
-  pill: {
+  bar: {
     position: "absolute",
-    top: INSET,
-    bottom: INSET,
-    borderRadius: HEIGHT / 2 - INSET,
-    backgroundColor: fade(colors.white, 0.16),
+    left: 0,
+    right: 0,
+    bottom: -BELOW,
+    paddingTop: RIM,
+    backgroundColor: ink,
   },
+  fill: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: RIM,
+    bottom: 0,
+    backgroundColor: colors.violet,
+  },
+  slab: {
+    position: "absolute",
+    top: RIM,
+    bottom: 0,
+    paddingHorizontal: RIM,
+    backgroundColor: ink,
+  },
+  face: { flex: 1, backgroundColor: colors.tile },
+  tabs: { flexDirection: "row" },
+  icon: { position: "absolute", left: 0, right: 0, top: 0, alignItems: "center" },
+  label: { position: "absolute", left: 0, right: 0 },
 });

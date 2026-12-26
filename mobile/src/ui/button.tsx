@@ -56,7 +56,6 @@ export function Button({
   flex,
   left,
   onPress,
-  accessibilityLabel,
   style,
 }: {
   label?: string;
@@ -71,7 +70,6 @@ export function Button({
   flex?: number;
   left?: SharedValue<number>;
   onPress: () => void;
-  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const pressed = useSharedValue(0);
@@ -108,9 +106,6 @@ export function Button({
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onPress();
           }}
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ disabled: off, busy }}
         >
           {left && <Drain left={left} color={color} radius={radius - rim} />}
           {icon && (
@@ -143,12 +138,10 @@ export function Button({
 export function CornerButton({
   s,
   icon,
-  label,
   onPress,
 }: {
   s: number;
   icon: string;
-  label: string;
   onPress: () => void;
 }) {
   return (
@@ -158,7 +151,6 @@ export function CornerButton({
       color={colors.white}
       height={buttonSize.small * s}
       onPress={onPress}
-      accessibilityLabel={label}
     />
   );
 }

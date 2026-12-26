@@ -1,5 +1,5 @@
 import { randomUUID } from "expo-crypto";
-import { deal, makeGame, makePlayer, TRICK_PAUSE_MS } from "../../src/shared/game";
+import { deal, findPlayer, makeGame, makePlayer, TRICK_PAUSE_MS } from "../../src/shared/game";
 
 const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo", "Benvolio", "Paride"];
 
@@ -12,6 +12,7 @@ export type DemoOptions = {
   spectators?: number;
   offline?: boolean;
   tie?: boolean;
+  lastLife?: boolean;
 };
 
 export function demoGame(options: DemoOptions) {
@@ -26,6 +27,7 @@ export function demoGame(options: DemoOptions) {
   game.startingLives = options.lives ?? game.startingLives;
   game.players = [...seats.slice(first), ...seats.slice(0, first)];
   for (const player of game.players) player.lives = game.startingLives;
+  if (options.lastLife) findPlayer(game, DEMO_YOU)!.lives = 1;
   game.matchId = randomUUID();
   game.startedAt = now;
   game.round = round - 1;

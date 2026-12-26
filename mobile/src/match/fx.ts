@@ -6,7 +6,7 @@ import {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { ambient, isCalm } from "../clock";
+import { clock } from "../clock";
 
 const SEATS = 6;
 const SHARDS = 8;
@@ -17,7 +17,7 @@ export type Fx = ReturnType<typeof createFx>;
 export function createFx() {
   const each = <T>(length: number, make: () => T) => Array.from({ length }, make);
   const values = {
-    clock: ambient,
+    clock,
     shakeX: makeMutable(0),
     shakeY: makeMutable(0),
     hot: makeMutable(0),
@@ -48,7 +48,6 @@ export function createFx() {
   return {
     ...values,
     land(seat: number, x: number, y: number) {
-      if (isCalm()) return;
       const slot = values.burst[seat];
       slot.x.set(x);
       slot.y.set(y);
@@ -56,7 +55,6 @@ export function createFx() {
       slot.p.set(withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }));
     },
     streak(seat: number, fromX: number, fromY: number, toX: number, toY: number, ms: number) {
-      if (isCalm()) return;
       const slot = values.trail[seat];
       const fly = { duration: ms, easing: Easing.bezier(0.3, 0, 0.2, 1) };
       slot.hx.set(fromX);
@@ -79,13 +77,11 @@ export function createFx() {
       );
     },
     crown(seat: number) {
-      if (isCalm()) return;
       values.win.seat.set(seat);
       values.win.p.set(0);
       values.win.p.set(withTiming(1, { duration: CROWN_MS, easing: Easing.linear }));
     },
     shatter(x: number, y: number, size = 1) {
-      if (isCalm()) return;
       const slot = values.shards[shard++ % SHARDS];
       slot.x.set(x);
       slot.y.set(y);
@@ -94,7 +90,6 @@ export function createFx() {
       slot.p.set(withTiming(1, { duration: 720, easing: Easing.linear }));
     },
     shake(power = 1) {
-      if (isCalm()) return;
       const step = { duration: 42 };
       values.shakeX.set(
         withSequence(

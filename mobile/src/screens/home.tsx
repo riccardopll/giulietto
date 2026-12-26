@@ -89,14 +89,14 @@ export function Home({
         </Animated.View>
       </View>
       <View style={[box.abs, { top: m.top + 6 * m.s, left: m.left }]}>
-        <CornerButton s={m.s} icon={glyphs.help} label={t.tutorial.title} onPress={onTutorial} />
+        <CornerButton s={m.s} icon={glyphs.help} onPress={onTutorial} />
       </View>
       {tip && (
         <Animated.View
           entering={popIn(intro ? 900 : 0)}
           style={[box.abs, { top: m.top + 66 * m.s, left: m.left - 6 * m.s }]}
         >
-          <Tap label={t.tutorial.tip} onPress={onTutorial}>
+          <Tap onPress={onTutorial}>
             <Bubble
               u={m.s}
               tail={28 * m.s}

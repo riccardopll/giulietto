@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { t } from "../strings";
 import { buttonSize, colors, fade, ink, surface, textSize } from "../theme";
 import { useBack } from "./back";
 import { Button } from "./button";
@@ -30,13 +29,13 @@ export function Sheet({
   useBack(onClose);
   const lift = useAnimatedStyle(() => ({ transform: [{ translateY: -keyboard.value / 2 }] }));
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+    <View style={StyleSheet.absoluteFill}>
       <Animated.View
         entering={fadeIn()}
         exiting={fadeOut}
         style={[StyleSheet.absoluteFill, styles.scrim]}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.close} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
       <Animated.View style={[styles.centre, lift]} pointerEvents="box-none">
         <Animated.View entering={popIn()} exiting={popOut()} style={{ width: m.column }}>
@@ -44,7 +43,7 @@ export function Sheet({
             {...surface("sheet", m.s)}
             inner={{ padding: 20 * m.s, paddingTop: (crest ? 50 : 20) * m.s, gap: 14 * m.s }}
           >
-            <Txt size={textSize.heading * m.s} caps center accessibilityRole="header">
+            <Txt size={textSize.heading * m.s} caps center>
               {title}
             </Txt>
             {message && (

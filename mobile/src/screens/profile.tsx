@@ -40,12 +40,10 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
       <Page
         m={m}
         title={t.tabs.profile}
-        right={
-          <CornerButton s={m.s} icon={glyphs.gear} label={t.settings.title} onPress={onSettings} />
-        }
+        right={<CornerButton s={m.s} icon={glyphs.gear} onPress={onSettings} />}
       >
         <Animated.View entering={popIn(40)} style={{ marginTop: 14 * m.s }}>
-          <Tap label={t.editName} onPress={() => setEditing(true)}>
+          <Tap onPress={() => setEditing(true)}>
             <Panel
               color={colors.tile}
               {...surface("card", m.s)}

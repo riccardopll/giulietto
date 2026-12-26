@@ -9,7 +9,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { isCalm } from "../clock";
 import { t } from "../strings";
 import { colors, seatColors } from "../theme";
 import { box } from "../ui/box";
@@ -76,7 +75,6 @@ export function FlyingHeart({
 export function Comeback({ g }: { g: Geometry }) {
   const beat = useSharedValue(1);
   useEffect(() => {
-    if (isCalm()) return;
     beat.set(
       withDelay(
         SEND_MS - 160,
@@ -92,8 +90,6 @@ export function Comeback({ g }: { g: Geometry }) {
   const size = HEART * g.u;
   return (
     <View
-      accessible
-      accessibilityLabel={`${t.results.tie}. ${t.results.tieNote}`}
       pointerEvents="none"
       style={[box.abs, styles.centre, { top: g.cy - LIFT * g.u - size / 2 }]}
     >

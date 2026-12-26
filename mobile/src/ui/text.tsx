@@ -81,11 +81,7 @@ export function Outlined({
   );
   return (
     <View style={{ paddingHorizontal: rim, paddingTop: rim, paddingBottom: rim + drop }}>
-      <View
-        style={[styles.under, { left: rim, right: rim, top: rim }]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
+      <View style={[styles.under, { left: rim, right: rim, top: rim }]}>
         {copy("drop", 0, rim + drop, ink)}
         {RIM.map((at, index) => copy(index, at.x * rim, at.y * rim, ink))}
       </View>

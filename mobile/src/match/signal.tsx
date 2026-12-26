@@ -5,7 +5,7 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { calm, clock } from "../clock";
+import { clock } from "../clock";
 import { colors, fade, ink } from "../theme";
 import { popIn, popOut } from "./pop";
 import type { Geometry } from "./layout";
@@ -39,7 +39,7 @@ function light(time: number, index: number) {
 function hop(time: number, index: number) {
   "worklet";
   const at = ((time % LOOP) - index * STEP) / 0.32;
-  const up = at > 0 && at < 1 && !calm.value ? Math.sin(at * Math.PI) : 0;
+  const up = at > 0 && at < 1 ? Math.sin(at * Math.PI) : 0;
   return [{ translateY: -3 * up }, { scale: 1 + 0.02 * up }];
 }
 
@@ -78,7 +78,7 @@ function Wave({
   );
 }
 
-export function Signal({ g, label }: { g: Geometry; label: string }) {
+export function Signal({ g }: { g: Geometry }) {
   const [shown, setShown] = useState(false);
   const born = useSharedValue(0);
   useEffect(() => {
@@ -96,8 +96,6 @@ export function Signal({ g, label }: { g: Geometry; label: string }) {
       entering={popIn()}
       exiting={popOut()}
       pointerEvents="none"
-      accessible
-      accessibilityLabel={label}
       style={[box.abs, { left: g.cx - size / 2, top: g.cy - size / 2, width: size, height: size }]}
     >
       <Canvas style={box.grow}>

@@ -93,9 +93,6 @@ function Key({
           onPressIn={() => usable && pressed.set(withTiming(1, PRESS_IN))}
           onPressOut={() => pressed.set(withSpring(0, PRESS_OUT))}
           onPress={() => (usable ? onPick(value) : deny())}
-          accessibilityRole="button"
-          accessibilityLabel={t.table.predict(value)}
-          accessibilityState={{ disabled: !usable }}
         >
           <View style={[styles.shade, shape, { top: drop }]} />
           <Animated.View style={[styles.face, shape, { padding: RIM * u }, sink]}>

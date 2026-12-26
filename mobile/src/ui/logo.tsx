@@ -4,6 +4,7 @@ import {
   Group,
   LinearGradient,
   Path,
+  RoundedRect,
   Skia,
   vec,
   type SkPath,
@@ -18,8 +19,7 @@ import {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { ambient, isCalm } from "../clock";
-import { t } from "../strings";
+import { clock } from "../clock";
 import { colors, ink, seatColors } from "../theme";
 
 const SHAPES = {
@@ -44,6 +44,8 @@ const WORD = [
 ];
 const HEART =
   "M0 13 C-9 6 -15 0 -15 -6 C-15 -11 -11 -14 -7 -14 C-4 -14 -1 -12 0 -9 C1 -12 4 -14 7 -14 C11 -14 15 -11 15 -6 C15 0 9 6 0 13 Z";
+const SPARK =
+  "M0 -10.5 C1 -4 3.5 -1 9.5 0 C3.5 1 1 4 0 10.5 C-1 4 -3.5 1 -9.5 0 C-3.5 -1 -1 -4 0 -10.5 Z";
 
 const SPAN = 461.7;
 const BEND = 560;
@@ -51,7 +53,8 @@ const PAD = 22;
 const WIDTH = SPAN + PAD * 2;
 const HEIGHT = 178;
 const BASE = 108;
-const DOT = { x: 34, y: -73 };
+const DOT = { x: 30.5, y: -73 };
+const CARD = { x: 28, y: -72, lean: 0.105 };
 const LETTER_GAP = 0.045;
 const INTRO = 0.34 + WORD.length * LETTER_GAP;
 
@@ -68,7 +71,7 @@ const LETTERS: Letter[] = WORD.map(({ shape, x, width }) => {
     drop: BASE + BEND * (1 - Math.cos(lean)),
   };
 });
-const NONE = 1;
+const TRICK = 1;
 const LOVE = 4;
 
 function pop(time: number) {
@@ -94,16 +97,20 @@ function useLetter(index: number, age: SharedValue<number>) {
 function Under({ index, age }: { index: number; age: SharedValue<number> }) {
   const transform = useLetter(index, age);
   const { path } = LETTERS[index];
-  const dot = index === NONE || index === LOVE;
   return (
     <Group transform={transform}>
       {[14, 8, 0].map((y) => (
         <Group key={y} transform={[{ translateY: y }]}>
           <Path path={path} color={ink} />
           <Path path={path} style="stroke" strokeWidth={17} strokeJoin="round" color={ink} />
-          {dot && <Circle cx={DOT.x} cy={DOT.y} r={23} color={ink} />}
+          {index === LOVE && <Circle cx={DOT.x} cy={DOT.y} r={23} color={ink} />}
         </Group>
       ))}
+      {index === TRICK && (
+        <Group transform={[{ translateX: CARD.x }, { translateY: CARD.y }, { rotate: CARD.lean }]}>
+          <RoundedRect x={-20} y={-23.5} width={40} height={61} r={13.5} color={ink} />
+        </Group>
+      )}
     </Group>
   );
 }
@@ -124,27 +131,27 @@ function Side({ index, age }: { index: number; age: SharedValue<number> }) {
   );
 }
 
-function None() {
+function Trick() {
   const lean = useDerivedValue(() => {
-    const at = Math.min(1, (ambient.value % 5) / 0.8);
-    return Math.sin(at * Math.PI * 6) * (1 - at) * 0.45;
+    const at = Math.min(1, (clock.value % 5) / 0.8);
+    return CARD.lean + Math.sin(at * Math.PI * 6) * (1 - at) * 0.45;
   });
   const shake = useDerivedValue(() => [
-    { translateX: DOT.x },
-    { translateY: DOT.y },
+    { translateX: CARD.x },
+    { translateY: CARD.y },
     { rotate: lean.value },
   ]);
   return (
     <Group transform={shake}>
-      <Circle cx={0} cy={0} r={13.2} style="stroke" strokeWidth={6} color={seatColors[0]} />
-      <Path path="M-9 9 L9 -9" style="stroke" strokeWidth={5.6} color={seatColors[0]} />
+      <RoundedRect x={-11.5} y={-15} width={23} height={30} r={5} color={seatColors[0]} />
+      <Path path={SPARK} color={colors.white} />
     </Group>
   );
 }
 
 function Love() {
   const thump = useDerivedValue(() => {
-    const at = ambient.value % 1.6;
+    const at = clock.value % 1.6;
     return Math.max(0, 1 - Math.abs(at - 0.12) / 0.12, 0.7 - Math.abs(at - 0.42) / 0.16);
   });
   const beat = useDerivedValue(() => [
@@ -179,7 +186,7 @@ function Face({ index, age }: { index: number; age: SharedValue<number> }) {
 
 function Dot({ index, age }: { index: number; age: SharedValue<number> }) {
   const transform = useLetter(index, age);
-  return <Group transform={transform}>{index === NONE ? <None /> : <Love />}</Group>;
+  return <Group transform={transform}>{index === TRICK ? <Trick /> : <Love />}</Group>;
 }
 
 export const Logo = memo(function Logo({ width, intro }: { width: number; intro: boolean }) {
@@ -187,10 +194,10 @@ export const Logo = memo(function Logo({ width, intro }: { width: number; intro:
   const age = useSharedValue(intro ? 0 : INTRO);
   useEffect(() => {
     const land = { duration: INTRO * 1000, easing: Easing.linear };
-    age.set(isCalm() ? INTRO : withDelay(250, withTiming(INTRO, land)));
+    age.set(withDelay(250, withTiming(INTRO, land)));
   }, [age]);
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={t.name}>
+    <View>
       <Canvas style={{ width, height: HEIGHT * scale }} pointerEvents="none">
         <Group transform={[{ scale }]}>
           {LETTERS.map((_, index) => (
@@ -206,7 +213,7 @@ export const Logo = memo(function Logo({ width, intro }: { width: number; intro:
       </Canvas>
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Group transform={[{ scale }]}>
-          <Dot index={NONE} age={age} />
+          <Dot index={TRICK} age={age} />
           <Dot index={LOVE} age={age} />
         </Group>
       </Canvas>

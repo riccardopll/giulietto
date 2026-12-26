@@ -20,8 +20,8 @@ must never shift the page or dialog layout. Only errors a player can meet in
 normal use have their own message; all others show one generic message, and their
 codes exist for the server logs.
 
-The website always plays animations and ignores the reduced-motion preference. The
-app follows it, as Apple asks.
+The website and the app always play animations and ignore the reduced-motion
+preference: the motion is mild and part of the game.
 
 Read player statistics and rankings from `player_stats`, never from history
 scans. Update totals and `matches.stats_counted` in the same finalization batch
@@ -131,10 +131,9 @@ sometimes blurs the top of a scroll view, and React Native turns that off only
 for a flipped one.
 
 Text is never smaller than 11 points and buttons take taps on about 44, Apple's
-limits. With Reduce Motion on, screens and pieces fade instead of moving and
-effects that only decorate stand still; cards still travel, because their path
-tells who played them. Reanimated's own handling stays off, since it would skip
-those too.
+limits. Reanimated follows Reduce Motion unless told not to, so the app turns that
+off. The app does not support VoiceOver: components take no accessibility props,
+except in the dev tools, where they let scripts drive the simulator.
 
 Menus are built from the pieces in `mobile/src/ui` and nothing else. Every colour
 comes from `mobile/src/theme.ts`; the lint rule `mobile/theme-colors` enforces
@@ -155,24 +154,24 @@ plugin does not stretch a picture. An app that rejoins a table starts covered.
 Menu motion is calmer than the table's: pieces start near their final size and
 barely overshoot. Each has its own `popIn`.
 
-The pages of the menu swap under one tab bar: leaderboard, home behind the
-raised Play button in the middle, and profile, which opens the settings. The
+The pages of the menu swap under one tab bar: leaderboard, home in the middle,
+and profile, which opens the settings. The
 sheet is a fixed view, always mounted, above one container that holds the
 backdrop and the screen: when a swap moves a canvas to another parent or index,
 it goes blank, so these views never collapse. A canvas paints a few frames late,
 so the sheet waits for the new screen, and the table creates its cards only after
 the sheet has started to leave. The app root advances the one clock.
 
-The tab bar is Apple's Liquid Glass from `expo-glass-effect`; where the system
-has none it is a plain dark bar. Fading a glass view or its
-parent can make iOS drop the effect, so the bar slides in instead. Glass is only
-for what floats above scrolling content; every other surface keeps its flat fill
-and ink outline.
+The tab bar is drawn like the rest of the game, solid with ink edges, and not in
+Apple's glass: a cartoon button on glass read as two styles. Only the open page
+shows its label, under an icon that pops out of the bar. `expo-glass-effect` is
+no longer used; remove it with the next native build, because removing it alone
+would keep installed apps from getting updates.
 
 The menu shows people and ranks as playing cards: the top three of the
 leaderboard are the King, Knight, and Jack of Coins. The logo is drawn from the
-outlines of the Shrikhand typeface (SIL Open Font License), with the ring of a
-zero prediction and a heart for the dots; no other text uses that typeface. The
+outlines of the Shrikhand typeface (SIL Open Font License), with the card of a
+won trick and a heart for the dots; no other text uses that typeface. The
 app lists the top 10 of the 20 the server sends. A player outside it sees their
 own row and place below it, after three dots unless they are next. The player's
 row stays above the tab bar until the list reaches its place; it is the real row
@@ -216,6 +215,13 @@ The turn timer counts from the moment a snapshot arrived, not from the moment
 the queue shows it. When the queue is more than `CATCH_UP_MS` behind, it drops
 what waits and shows the latest snapshot. A viewer without a seat watches with
 the first player at the bottom, drawn as an opponent.
+
+A knocked-out player counts as a spectator from the next deal, not while their
+last hearts still break. At that deal their table slides from above the hand to
+the middle of the screen, and back up if a tie returns them to the match. The top
+row then says they are spectating, and whose table it is. The space below stays
+empty: match scores repeat what the table shows, and showing
+opponents' hands would let them help a friend.
 
 Every card is one element for its whole life, with position, rotation, and scale
 in Reanimated shared values. Layout derives a target per card from the current

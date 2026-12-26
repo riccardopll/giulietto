@@ -125,6 +125,19 @@ test("counts only connected spectators and eliminated players", () => {
   expect(view(game, "p0", new Set(["p0", "p2"])).spectatorCount).toBe(0);
 });
 
+test("counts a knocked-out player as a spectator from the next round", () => {
+  const game = gameFixture();
+  for (const p of game.players) {
+    p.lives = p.id === "p1" ? 1 : 3;
+    p.bid = 1;
+    p.taken = p.id === "p1" ? 0 : 1;
+  }
+  score(game, 200);
+  expect(view(game, "p0").spectatorCount).toBe(0);
+  deal(game, 300);
+  expect(view(game, "p0").spectatorCount).toBe(1);
+});
+
 test("resumes an owned seat but never matches anyone into a started game", () => {
   const game = gameFixture();
   join(game, "p0", "bot_1", 200, { resume: true });

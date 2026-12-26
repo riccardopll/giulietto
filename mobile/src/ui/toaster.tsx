@@ -18,11 +18,7 @@ function Card({ entry, m }: { entry: Toast; m: Metrics }) {
     >
       <View style={[styles.shade, { top: 6 * m.s, borderRadius: 20 * m.s }]} />
       <Plate color={colors.warn} radius={20 * m.s} rim={3.5} inner={{ padding: 12 * m.s }}>
-        <Pressable
-          onPress={() => toast.dismiss(entry.id)}
-          accessibilityRole="alert"
-          accessibilityLabel={entry.message}
-        >
+        <Pressable onPress={() => toast.dismiss(entry.id)}>
           <Txt size={textSize.body * m.s}>{entry.message}</Txt>
         </Pressable>
       </Plate>

@@ -97,11 +97,7 @@ function Royal({
       entering={popIn(spot.delay)}
       style={[box.abs, { left: spot.x * m.s - (room - width) / 2, top: spot.y * m.s, width: room }]}
     >
-      <Tap
-        label={`${t.leaderboard.place(spot.place)}, ${t.leaderboard.stats(leader.name)}`}
-        onPress={onOpen}
-        inner={box.column}
-      >
+      <Tap onPress={onOpen} inner={box.column}>
         <View style={{ height: top }}>
           <View style={{ transform: [{ rotate: `${spot.tilt}deg` }] }}>
             <CardFace face={cardFaces[spot.card]} width={width} />
@@ -145,10 +141,7 @@ function Row({
   const [count, unit] = t.leaderboard.wins(leader.wins).split(" ");
   return (
     <Animated.View entering={riseIn(Math.min(520, 160 + (place ?? SHOWN + 1) * 35))}>
-      <Tap
-        label={`${place ? t.leaderboard.place(place) : t.leaderboard.unranked}, ${t.leaderboard.stats(leader.name)}`}
-        onPress={onOpen}
-      >
+      <Tap onPress={onOpen}>
         <Panel
           color={leader.you ? seatColors[0] : colors.tile}
           {...surface("row", m.s)}

@@ -120,7 +120,6 @@ export function Coach({
   const { step, waits } = lesson;
   if (step === "legend") return <Legend g={g} onNext={onNext} />;
   const text = t.tutorial.steps[step];
-  const spoken = text.replace(` ${EXTRA}`, "").replace(EXIT, t.table.leave);
   const { up, tail, ...place } = placeBubble(g, waits);
   const bubble = (
     <Bubble u={u} tail={tail} up={up} inner={{ paddingVertical: 7 * u }}>
@@ -143,14 +142,12 @@ export function Coach({
         style={[box.abs, place]}
       >
         {waits ? (
-          <Tap label={spoken} onPress={onNext}>
+          <Tap onPress={onNext}>
             {bubble}
             <More u={u} />
           </Tap>
         ) : (
-          <View accessible accessibilityRole="alert">
-            {bubble}
-          </View>
+          bubble
         )}
       </Animated.View>
       {(step === "deck" || step === "suits") && <Deck g={g} fx={fx} ranked={step === "suits"} />}

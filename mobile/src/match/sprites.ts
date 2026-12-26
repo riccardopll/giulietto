@@ -220,16 +220,6 @@ function robot() {
   });
 }
 
-function solid(...shapes: string[]) {
-  return sprite(240, 240, (canvas) => {
-    canvas.scale(2.4, 2.4);
-    for (const svg of shapes) {
-      canvas.drawPath(path(svg), line(ink, 9));
-      canvas.drawPath(path(svg), fill(ink));
-    }
-  });
-}
-
 function cards() {
   return sprite(240, 240, (canvas) => {
     canvas.scale(2.4, 2.4);
@@ -250,6 +240,56 @@ function cards() {
     canvas.translate(-16, -16);
     canvas.scale(0.32, 0.32);
     canvas.drawPath(path(SPARK), hole);
+  });
+}
+
+function deck() {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(4, 4);
+    const card = Skia.RRectXY(Skia.XYWHRect(-13, -19, 26, 38), 6, 6);
+    const place = (x: number, turn: number, color: string) => {
+      canvas.save();
+      canvas.translate(x, 30);
+      canvas.rotate(turn, 0, 0);
+      canvas.drawRRect(card, fill(color));
+      canvas.drawRRect(card, line(ink, 5));
+    };
+    place(21, -13, colors.paper);
+    canvas.restore();
+    place(39, 9, seatColors[0]);
+    canvas.translate(-10, -10);
+    canvas.scale(0.2, 0.2);
+    canvas.drawPath(path(SPARK), fill(colors.white));
+    canvas.restore();
+  });
+}
+
+function clock() {
+  return sprite(240, 240, (canvas) => {
+    canvas.scale(4, 4);
+    canvas.drawPath(path("M23 6 H37 M30 6 V12"), line(ink, 6));
+    canvas.drawCircle(30, 33, 20, fill(colors.paper));
+    canvas.drawCircle(30, 33, 20, line(ink, 5));
+    canvas.drawPath(path("M30 21 V33 L38 38"), line(colors.heart, 5));
+  });
+}
+
+function outlined(color: string, shapes: string[], bars = "") {
+  return icon((canvas) => {
+    for (const [drop, tint, edge] of [
+      [7, ink, 13],
+      [0, ink, 13],
+      [0, color, 0],
+    ] as const) {
+      canvas.save();
+      canvas.translate(0, drop);
+      canvas.drawPath(path(bars), line(tint, 9 + edge));
+      for (const svg of shapes) {
+        canvas.drawPath(path(svg), line(tint, 5 + edge));
+        canvas.drawPath(path(svg), fill(tint));
+      }
+      canvas.restore();
+    }
   });
 }
 
@@ -295,18 +335,19 @@ function gear() {
   });
 }
 
+const HANDLES = "M28 22 H12 C10 44 20 52 36 54 M72 22 H88 C90 44 80 52 64 54";
+const CUP = [
+  "M28 14 H72 V34 C72 52 62 62 50 62 C38 62 28 52 28 34 Z",
+  "M46 60 H54 V78 H46 Z",
+  "M32 82 H68 V86 H32 Z",
+];
+const PERSON = ["M50 12 A19 19 0 1 1 49.9 12 Z", "M16 86 C16 68 30 60 50 60 C70 60 84 68 84 86 Z"];
+
 function trophy() {
   return sprite(240, 240, (canvas) => {
     canvas.scale(2.4, 2.4);
-    canvas.drawPath(
-      path("M28 22 H12 C10 44 20 52 36 54 M72 22 H88 C90 44 80 52 64 54"),
-      line(ink, 8),
-    );
-    for (const svg of [
-      "M28 14 H72 V34 C72 52 62 62 50 62 C38 62 28 52 28 34 Z",
-      "M46 60 H54 V78 H46 Z",
-      "M32 82 H68 V86 H32 Z",
-    ]) {
+    canvas.drawPath(path(HANDLES), line(ink, 8));
+    for (const svg of CUP) {
       canvas.drawPath(path(svg), line(ink, 8));
       canvas.drawPath(path(svg), fill(ink));
     }
@@ -392,7 +433,6 @@ export const textures = {
 export const glyphs = {
   cards: cards(),
   trophy: trophy(),
-  person: solid("M50 12 A19 19 0 1 1 49.9 12 Z", "M16 86 C16 68 30 60 50 60 C70 60 84 68 84 86 Z"),
   people: people(),
   gear: gear(),
   back: lines("M60 20 L30 50 L60 80", 17),
@@ -431,6 +471,10 @@ export const sprites = {
   heart: heart(colors.heart, true),
   socket: heart(colors.socket, false),
   dial: dial(),
+  deck: deck(),
+  clock: clock(),
+  cup: outlined(seatColors[0], CUP, HANDLES),
+  player: outlined(seatColors[2], PERSON),
   crown: crown(),
   suns: Object.fromEntries(
     [seatColors[0], seatColors[2], seatColors[4], colors.tile].map((color) => [color, sun(color)]),

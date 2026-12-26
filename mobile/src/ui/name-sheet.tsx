@@ -33,7 +33,6 @@ export function NameSheet({
         value={draft}
         onChangeText={setDraft}
         placeholder={t.namePlaceholder}
-        accessibilityLabel={t.editName}
         maxLength={20}
         autoFocus
         selectTextOnFocus

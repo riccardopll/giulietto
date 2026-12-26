@@ -24,7 +24,6 @@ export function Header({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
-        accessibilityRole="header"
         style={[raise(3), { marginHorizontal: inset }]}
       >
         {title}
