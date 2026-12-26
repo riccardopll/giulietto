@@ -4,11 +4,11 @@ import { advanceLesson, lessonFor, lessonGame, YOU } from "../match/lesson";
 import { createOffline } from "../match/offline";
 import { createSceneQueue, type Scene } from "../match/scene";
 import { Table } from "../match/table";
+import type { GameView } from "../../../src/shared/game";
 import { t } from "../strings";
 import { useBack } from "../ui/back";
 
 const COACH = "Bender";
-const ROUND_PAUSE_MS = 3500;
 
 export function Tutorial({ onExit, onReady }: { onExit: () => void; onReady: () => void }) {
   const [scene, setScene] = useState<Scene | null>(null);
@@ -17,12 +17,12 @@ export function Tutorial({ onExit, onReady }: { onExit: () => void; onReady: () 
     let read = 0;
     const bot = loadBot();
     const queue = createSceneQueue(setScene);
+    const waits = (game: GameView) => !!lessonFor(game, read)?.waits;
     const offline = createOffline({
       you: YOU,
       advance: (game) => advanceLesson(game, bot),
-      roundPause: ROUND_PAUSE_MS,
-      hold: (game) => !!lessonFor(game, read)?.waits,
-      emit: (game) => queue.push({ ...game, deadline: 0 }),
+      hold: waits,
+      emit: (game) => queue.push({ ...game, deadline: waits(game) ? 0 : game.deadline }),
     });
     const next = () => {
       read++;

@@ -49,7 +49,7 @@ export function Home({
       <View style={[styles.hero, { top: m.top, height: hero }]}>
         <Wheel card={182 * u} radius={455 * u} sink={HERO * u - hero + 88 * u} intro={intro} />
       </View>
-      <View pointerEvents="none" style={[styles.logo, { top: m.top + 315 * u }]}>
+      <View pointerEvents="none" style={[styles.logo, { top: m.top + 327 * u }]}>
         <Logo width={392 * u} intro={intro} />
       </View>
       <View style={[box.abs, { left: m.left, right: m.left, bottom: foot, gap: 14 * m.s }]}>
@@ -57,7 +57,7 @@ export function Home({
           <Animated.View
             entering={popIn(intro ? 560 : 0)}
             exiting={popOut()}
-            style={[styles.copied, { bottom: actions + 14 * m.s }]}
+            style={[styles.copied, { bottom: actions + 10 * m.s }]}
           >
             <Button
               label={t.home.joinCopied}

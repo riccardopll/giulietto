@@ -5,6 +5,7 @@ import {
   autoPlays,
   bid,
   play,
+  turnMs,
   view,
   type Game,
   type GameView,
@@ -18,13 +19,11 @@ export function createOffline({
   advance,
   emit,
   hold = () => false,
-  roundPause = ROUND_PAUSE_MS,
 }: {
   you: string;
   advance: (game: Game) => Game;
   emit: (game: GameView) => void;
   hold?: (game: GameView) => boolean;
-  roundPause?: number;
 }) {
   let game: Game;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -39,17 +38,20 @@ export function createOffline({
 
   function pause() {
     if (game.phase === "trick") return TRICK_PAUSE_MS;
-    if (game.phase === "results") return roundPause;
+    if (game.phase === "results") return ROUND_PAUSE_MS;
     return autoPlays(game) ? AUTO_PLAY_MS : 800 + Math.random() * 400;
   }
 
   function wait(ms: number) {
     clearTimeout(timer);
-    if (game.phase === "finished" || mine() || hold(view(game, you))) return;
-    timer = setTimeout(() => {
-      game = advance(game);
-      send();
-    }, ms);
+    if (game.phase === "finished" || hold(view(game, you))) return;
+    timer = setTimeout(
+      () => {
+        game = advance(game);
+        send();
+      },
+      mine() ? game.deadline - Date.now() : ms,
+    );
   }
 
   function send() {
@@ -74,7 +76,12 @@ export function createOffline({
       send();
     },
     resume() {
-      wait(RESUME_MS);
+      if (!mine()) {
+        wait(RESUME_MS);
+        return;
+      }
+      game.deadline = Date.now() + turnMs(game);
+      send();
     },
     bid(prediction: number) {
       act((next) => bid(next, you, prediction, Date.now()));

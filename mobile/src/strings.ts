@@ -43,7 +43,7 @@ const english = {
     tip: "New here? Learn in one quick match!",
     legend: {
       lives: "Your lives",
-      ring: "Fills up as you win the tricks you predicted",
+      marks: "Fills up as you win the tricks you predicted",
       total: "3 tricks, 2 predicted,\n1 left over",
       go: "Tap to continue",
     },
@@ -59,10 +59,10 @@ const english = {
       start: "A match starts with 6 cards each, but we'll start with 3 for now.",
       look: "Here are your cards. How many tricks do you think you'll win? I'll go first.",
       bid: "I said 1. With 3 cards, the last player can't make the total 3, so 2 is blocked. Tap the 1.",
-      beat: "A King, but of Clubs, the weakest suit. Any Sword beats it, so drag your 2 to the table.",
+      beat: "That's easy to beat! Tap your Knight of Cups and keep the weaker 7 for later.",
       special:
         "The Ace of Coins is special. You choose if it's the strongest or the weakest card of the whole deck.",
-      ace: "You have your 1, so try not to win the rest. Drag the Ace and tap the down arrow.",
+      ace: "You have your 1, so try not to win the rest. Tap the Ace, then the down arrow.",
       kept: "You said 1 and won 1, perfect! I won one too many ◆ so I lose a life.",
       lost: "One too many ◆ so you lose a life. I said 1 and won 1, so I'm safe.",
       next: "Each round has one card less. Let's play another one!",
@@ -81,7 +81,6 @@ const english = {
   },
   lobby: {
     invite: "Invite friends",
-    share: (link: string) => `Join my Giulietto table: ${link}`,
     waiting: "Waiting for the host to start",
     addHint: "Tap a seat\nto add a bot",
     count: (players: number, seats: number) => `${players} of ${seats} players`,
@@ -92,10 +91,11 @@ const english = {
   },
   table: {
     yourTurn: "Your turn",
+    nextRound: "Next round",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
     predict: (bid: number) => `Predict ${bid}`,
-    tapToConfirm: "Tap to confirm",
+    howMany: "How many tricks?",
     rematchAsk: (name: string) => `${name} wants a rematch!`,
   },
   results: { home: "Home", tie: "Everyone's back", tieNote: "One life each" },
@@ -145,8 +145,8 @@ const italian: typeof english = {
     tip: "Prima volta? Impara in una partita!",
     legend: {
       lives: "Le tue vite",
-      ring: "Si riempie quando fai la presa che hai dichiarato",
-      total: "3 prese, 2 dichiarate,\nne avanza 1",
+      marks: "Si riempie quando fai la presa che hai dichiarato",
+      total: "3 carte,\n2 prese dichiarate,\nne avanza 1",
       go: "Tocca per continuare",
     },
     steps: {
@@ -161,10 +161,10 @@ const italian: typeof english = {
       start: "Una partita comincia con 6 carte a testa, ma per ora partiamo da 3.",
       look: "Ecco le tue carte. Quante prese pensi di fare? Comincio io.",
       bid: "Ho detto 1. Con 3 carte, la somma non può fare 3, quindi niente 2. Tocca l'1.",
-      beat: "Un Re, ma di Bastoni, il seme più debole. Trascina il 2 di Spade e lo batti.",
+      beat: "Facile da battere! Tocca il Cavallo di Coppe e tieni il 7, più debole, per dopo.",
       special:
         "L'Asso di Denari è speciale. Scegli tu se è la carta più forte o più debole di tutto il mazzo.",
-      ace: "Hai già la tua presa, prova a non farne altre. Trascina l'Asso e tocca la freccia giù.",
+      ace: "Hai già la tua presa, prova a non farne altre. Tocca l'Asso, poi la freccia giù.",
       kept: "Hai detto 1 e ne hai fatta 1, perfetto! Io ne ho fatta una di troppo ◆ e perdo una vita.",
       lost: "Una di troppo ◆ e perdi una vita. Io ho detto 1 e ne ho fatta 1: salvo!",
       next: "Ogni round si gioca con una carta in meno. Facciamone un altro!",
@@ -182,7 +182,6 @@ const italian: typeof english = {
   },
   lobby: {
     invite: "Invita amici",
-    share: (link) => `Unisciti al mio tavolo su Giulietto: ${link}`,
     waiting: "In attesa dell'host…",
     addHint: "Tocca un posto\nper aggiungere un bot",
     count: (players, seats) => `${players} giocatori su ${seats}`,
@@ -193,10 +192,11 @@ const italian: typeof english = {
   },
   table: {
     yourTurn: "Tocca a te",
+    nextRound: "Prossimo round",
     connecting: "Connessione",
     reconnecting: "Riconnessione",
     predict: (bid) => `Dichiara ${bid}`,
-    tapToConfirm: "Tocca per confermare",
+    howMany: "Quante prese?",
     rematchAsk: (name) => `${name} vuole la rivincita!`,
   },
   results: { home: "Home", tie: "Di nuovo in gioco", tieNote: "Una vita a testa" },

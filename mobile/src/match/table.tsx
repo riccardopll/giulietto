@@ -20,10 +20,11 @@ import { Backdrop, Sparks } from "./backdrop";
 import { Card } from "./card";
 import { Coach } from "./coach";
 import { Comeback } from "./comeback";
+import { TimeBar } from "./drain";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
 import { Hud } from "./hud";
-import { canBid, canPlay, cardSize, geometry, placeCards, type Touch } from "./layout";
+import { canBid, canPlay, cardSize, geometry, handRise, placeCards, type Touch } from "./layout";
 import type { Lesson } from "./lesson";
 import { Prediction } from "./prediction";
 import { CARDS_MS, DECK_MS, FIRST_DECK_MS, type Scene } from "./scene";
@@ -31,11 +32,10 @@ import { Seat } from "./seat";
 import { popIn, popOut } from "./pop";
 import { sprites } from "./sprites";
 import { useStable } from "./stable";
-import { remaining, secondsUntil } from "./timer";
+import { countdown } from "./timer";
 
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
-const URGENT_MS = 6000;
-const COUNT_MS = 5000;
+const URGENT_MS = 5000;
 type Outcome = void | Promise<boolean>;
 
 function Chunk({
@@ -167,58 +167,49 @@ export function Table({
   const [choice, setChoice] = useState<{ round: string; card: number; played: boolean } | null>(
     null,
   );
-  const [alarm, setAlarm] = useState({ at: "", left: 0 });
   const played = (card: number) => game.trick.some((move) => move.card === card);
   const picked =
     choice && choice.round === round && choice.played === played(choice.card)
       ? choice.card
       : (lesson?.card ?? null);
+  const allowed = (card: number | null) => !lesson?.waits && (lesson?.card ?? card) === card;
   const bidding = canBid(scene);
   const winnerSeat = seats.indexOf(game.lastWinner ?? "");
   const turnSeat = stage === "table" ? seats.indexOf(order.current ?? "") : -1;
+  const paused = stage === "result" && game.phase === "results" && game.deadline > 0;
   const size = cardSize(g);
-  const timed = scene.live && (stage === "table" || stage === "result");
   const arrived = scene.at;
 
   useEffect(() => {
     fx.turn.forEach((lamp, seat) => {
       lamp.set(withTiming(seat === turnSeat ? 1 : 0, { duration: 220 }));
     });
+    fx.busy.set(withTiming(turnSeat < 0 ? 0 : 1, { duration: 220 }));
     if (turnSeat === mine) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [turnSeat, mine, fx]);
 
   useEffect(() => {
-    const { left, total, end } = timed ? remaining(game, arrived) : { left: 0, total: 0, end: 0 };
+    if (turnSeat < 0 && !paused) return;
+    const { left, total } = scene.live
+      ? countdown(game, arrived, Date.now())
+      : { left: 0, total: 0 };
     fx.urgent.set(0);
-    if (!left) {
-      fx.timer.set(withTiming(0, { duration: 160 }));
+    if (!total) {
+      fx.timer.set(1);
       return;
     }
-    const turn = game.phase !== "results";
-    fx.timerSeat.set(turn ? turnSeat : -1);
     fx.timer.set(left / total);
     fx.timer.set(withTiming(0, { duration: left, easing: Easing.linear }));
-    if (!turn) return;
-    let ticker: ReturnType<typeof setInterval> | undefined;
-    const warn = setTimeout(() => fx.urgent.set(1), Math.max(0, left - URGENT_MS));
-    const count = setTimeout(
+    if (paused) return;
+    const warn = setTimeout(
       () => {
+        fx.urgent.set(1);
         if (turnSeat === mine) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        const tick = () => {
-          const left = secondsUntil(end);
-          setAlarm((before) => (before.at === at && before.left === left ? before : { at, left }));
-        };
-        tick();
-        ticker = setInterval(tick, 250);
       },
-      Math.max(0, left - COUNT_MS),
+      Math.max(0, left - URGENT_MS),
     );
-    return () => {
-      clearTimeout(warn);
-      clearTimeout(count);
-      clearInterval(ticker);
-    };
-  }, [timed, game, arrived, at, turnSeat, mine, fx]);
+    return () => clearTimeout(warn);
+  }, [scene.live, game, arrived, turnSeat, paused, mine, fx]);
 
   useEffect(() => {
     if (stage === "won" && winnerSeat >= 0) {
@@ -250,6 +241,10 @@ export function Table({
       play(card);
       return;
     }
+    if (picked === card && me?.hand.includes(card) && playable && allowed(card)) {
+      play(card);
+      return;
+    }
     Haptics.selectionAsync();
     setChoice(picked === card ? null : { round, card, played: played(card) });
   });
@@ -269,7 +264,7 @@ export function Table({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     settle(onPlay(31, mode));
   };
-  const bid = useStable((value: number) => settle(onBid(value)));
+  const bid = useStable(onBid);
 
   const { shakeX, shakeY } = fx;
   const shake = useAnimatedStyle(() => ({
@@ -282,16 +277,6 @@ export function Table({
     scored || stage === "deal" || !bids.length || lesson?.bid !== undefined
       ? null
       : bids.reduce((sum, bid) => sum + bid, 0);
-  const hope = Math.round(
-    (me?.hand ?? []).reduce<number>(
-      (sum, card) => sum + (card === null ? 0 : card >= 31 ? 1 : card > 22 ? 0.4 : 0),
-      0,
-    ),
-  );
-  const initial = game.legalBids.reduce(
-    (best, option) => (Math.abs(option - hope) < Math.abs(best - hope) ? option : best),
-    game.legalBids[0] ?? 0,
-  );
   const standing = (id: string, place: number): Standing | null => {
     const player = findPlayer(game, id);
     return player
@@ -314,7 +299,6 @@ export function Table({
         .filter((row) => row !== null)
     : [];
   const revived = stage === "result" && game.tie;
-  const hurry = alarm.at === at && timed ? alarm.left : 0;
 
   return (
     <View style={styles.screen}>
@@ -338,13 +322,11 @@ export function Table({
               offline={!player.connected}
               forfeited={!!player.forfeited}
               lives={player.lives}
-              maxLives={game.startingLives}
+              dealt={player.hand.length > 0 || player.bid !== null}
               bid={stage === "deal" ? null : player.bid}
               taken={player.taken - (game.phase === "trick" && game.lastWinner === id ? 1 : 0)}
               turn={turn}
               bidding={game.phase === "bidding"}
-              countdown={turn ? hurry : 0}
-              thinking={turn && game.phase === "bidding" && seat !== mine}
               won={(stage === "won" || stage === "sweep") && game.lastWinner === id}
               lost={result ? result.lost : null}
               revived={revived && player.lives > 0}
@@ -361,11 +343,14 @@ export function Table({
             count={game.count}
             legal={game.legalBids}
             only={lesson?.bid}
-            initial={initial}
             color={tints[0]}
-            onConfirm={bid}
+            onBid={bid}
           />
         )}
+        {(playable || choosing) && (
+          <TimeBar g={g} fx={fx} color={tints[0]} label={t.table.yourTurn} />
+        )}
+        {paused && <TimeBar g={g} fx={fx} color={colors.lilac} label={t.table.nextRound} />}
         {furnished &&
           placeCards(scene, g, { ...touch, ace: choosing }, picked).map((item) => {
             const hand = item.mine && item.pose.kind !== "play";
@@ -386,11 +371,9 @@ export function Table({
                 mode={item.mode}
                 fx={fx}
                 hand={hand}
-                peek={!item.mine && ["hand", "play", "peek"].includes(item.pose.kind)}
-                ready={
-                  hand && playable && !lesson?.waits && (lesson?.card ?? item.card) === item.card
-                }
-                line={g.floor - 226 * g.u}
+                peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
+                ready={hand && playable && allowed(item.card)}
+                line={g.floor - 226 * g.u - handRise(game, g)}
                 onTap={onTap}
                 onDrop={onDrop}
                 onHold={onHold}
@@ -401,14 +384,6 @@ export function Table({
         <Sparks fx={fx} />
       </Animated.View>
       {revived && <Comeback g={g} />}
-      {playable && (
-        <View
-          accessible
-          accessibilityLabel={t.table.yourTurn}
-          pointerEvents="none"
-          style={[box.abs, { left: 0, top: g.hintY - 20 * g.u, width: g.width, height: 40 * g.u }]}
-        />
-      )}
       {!finale && (
         <Hud
           g={g}

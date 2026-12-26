@@ -12,20 +12,17 @@ import {
   Rect,
   rect,
   Skia,
-  SweepGradient,
   useRSXformBuffer,
   vec,
 } from "@shopify/react-native-skia";
 import { memo, useMemo } from "react";
 import { StyleSheet } from "react-native";
 import Animated, {
-  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
-  useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { drift, slow } from "../clock";
+import { drift } from "../clock";
 import { chairColors, colors, fade, ink } from "../theme";
 import { CROWN_MS, type Fx } from "./fx";
 import type { Geometry } from "./layout";
@@ -37,6 +34,7 @@ function Arc({
   seats,
   color,
   turn,
+  busy,
   out,
 }: {
   g: Geometry;
@@ -44,6 +42,7 @@ function Arc({
   seats: number;
   color: string;
   turn: SharedValue<number>;
+  busy: SharedValue<number>;
   out: SharedValue<number>;
 }) {
   const path = useMemo(() => {
@@ -54,7 +53,9 @@ function Arc({
     return `M${at(middle - span / 2)} A${g.radius} ${g.radius} 0 0 1 ${at(middle + span / 2)}`;
   }, [g, spot, seats]);
   const tint = useDerivedValue(() => (out.value ? colors.ash : color));
-  const opacity = useDerivedValue(() => 0.55 + 0.45 * turn.value);
+  const opacity = useDerivedValue(
+    () => 0.55 + 0.45 * turn.value - 0.27 * busy.value * (1 - turn.value),
+  );
   const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(drift.value * 6)));
   return (
     <Path
@@ -145,7 +146,6 @@ function fall(progress: number) {
 }
 
 const HAZE = [0.2, 0.13, 0];
-const PAUSE = fade(colors.white, 0.9);
 const STARS = Array.from({ length: 12 }, (_, index) => ({
   angle: (index * Math.PI) / 6 + ((index * 7) % 3) * 0.12,
   reach: 0.78 + ((index * 37) % 50) / 100,
@@ -191,40 +191,6 @@ function Win({ g, tints, win }: { g: Geometry; tints: string[]; win: Fx["win"] }
       {STARS.map((star, index) => (
         <Star key={index} g={g} star={star} win={win} />
       ))}
-    </Group>
-  );
-}
-
-const CLEAR = fade(ink, 0);
-
-function Sweep({
-  g,
-  left,
-  color,
-  width,
-}: {
-  g: Geometry;
-  left: SharedValue<number>;
-  color: SharedValue<string>;
-  width: SharedValue<number>;
-}) {
-  const radius = g.radius - 26 * g.u;
-  const shown = useDerivedValue(() => (left.value > 0 ? 1 : 0));
-  const colors = useDerivedValue(() => [color.value, color.value, CLEAR, CLEAR]);
-  const positions = useDerivedValue(() => [0, left.value, left.value, 1]);
-  const cap = useDerivedValue(() => width.value / 2);
-  const x = useDerivedValue(() => radius * Math.cos(left.value * 2 * Math.PI));
-  const y = useDerivedValue(() => radius * Math.sin(left.value * 2 * Math.PI));
-  return (
-    <Group
-      transform={[{ translateX: g.cx }, { translateY: g.cy }, { rotate: -Math.PI / 2 }]}
-      opacity={shown}
-    >
-      <Circle cx={0} cy={0} r={radius} style="stroke" strokeWidth={width}>
-        <SweepGradient c={vec(0, 0)} colors={colors} positions={positions} />
-      </Circle>
-      <Circle cx={radius} cy={0} r={cap} color={color} />
-      <Circle cx={x} cy={y} r={cap} color={color} />
     </Group>
   );
 }
@@ -305,20 +271,6 @@ export const Backdrop = memo(function Backdrop({
     { rotate: Math.sin(drift.value * 0.4) * 0.2 },
     { scale: 1 + 0.04 * Math.sin(drift.value * 1.3) },
   ]);
-  const timer = useSharedValue(0);
-  useAnimatedReaction(
-    () => slow.value,
-    () => timer.set(fx.timer.get()),
-  );
-  const timerColor = useDerivedValue(() =>
-    fx.urgent.value ? colors.warn : (tints[fx.timerSeat.value] ?? PAUSE),
-  );
-  const timerWidth = useDerivedValue(
-    () => (11 + 5 * fx.urgent.value * Math.abs(Math.sin(drift.value * 7))) * g.u,
-  );
-  const rim = useSharedValue(ink);
-  const timerRim = useDerivedValue(() => timerWidth.value + 7 * g.u);
-  const timerTrack = useDerivedValue(() => (timer.value > 0 ? 0.6 : 0));
   const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(drift.value * 1.1) + 0.3 * fx.hot.value);
   const hot = useDerivedValue(() => 0.16 * fx.hot.value);
   const centre = vec(g.cx, g.cy);
@@ -352,26 +304,18 @@ export const Backdrop = memo(function Backdrop({
       <Group clip={floor}>
         <Circle c={centre} r={g.radius}>
           <RadialGradient
-            c={vec(g.cx, g.cy + g.radius * 0.15)}
+            c={centre}
             r={g.radius * 1.05}
             colors={[colors.floorLight, colors.floor, colors.dusk]}
             positions={[0, 0.72, 1]}
           />
         </Circle>
         <Circle
-          cx={g.cx}
-          cy={g.cy - 14 * g.u}
-          r={g.radius + 2 * g.u}
-          style="stroke"
-          strokeWidth={30 * g.u}
-          color={fade(ink, 0.42)}
-        />
-        <Circle
           c={centre}
-          r={g.radius - 26 * g.u}
+          r={g.radius - 9 * g.u}
           style="stroke"
-          strokeWidth={3}
-          color={fade(colors.white, 0.1)}
+          strokeWidth={22 * g.u}
+          color={fade(ink, 0.42)}
         />
       </Group>
       <Group transform={markSpin}>
@@ -394,19 +338,10 @@ export const Backdrop = memo(function Backdrop({
           seats={g.seats.length}
           color={tints[seat]}
           turn={fx.turn[seat]}
+          busy={fx.busy}
           out={fx.out[seat]}
         />
       ))}
-      <Circle
-        c={centre}
-        r={g.radius - 26 * g.u}
-        style="stroke"
-        strokeWidth={18 * g.u}
-        color={ink}
-        opacity={timerTrack}
-      />
-      <Sweep g={g} left={timer} color={rim} width={timerRim} />
-      <Sweep g={g} left={timer} color={timerColor} width={timerWidth} />
       <Win g={g} tints={tints} win={fx.win} />
       {g.seats.map((_, seat) => (
         <Trail key={seat} slot={fx.trail[seat]} color={tints[seat]} width={g.trickW * 0.42} />

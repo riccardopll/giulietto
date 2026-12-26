@@ -308,10 +308,10 @@ test("uses the configured move time across turns and the shorter pauses between 
   expect(game.deadline).toBe(5600);
   tick(game, 5600);
   expect(game.phase).toBe("results");
-  expect(game.deadline).toBe(11600);
-  tick(game, 11599);
+  expect(game.deadline).toBe(9600);
+  tick(game, 9599);
   expect(game.phase).toBe("results");
-  tick(game, 11600);
+  tick(game, 9600);
   expect(game.phase).toBe("bidding");
-  expect(game.deadline).toBe(21600);
+  expect(game.deadline).toBe(19600);
 });

@@ -68,6 +68,10 @@ function icon(draw: (canvas: SkCanvas) => void) {
   });
 }
 
+function plain(draw: (canvas: SkCanvas) => void) {
+  return sprite(100, 100, draw);
+}
+
 function heart(color: string, glint: boolean) {
   return icon((canvas) => {
     chunky(canvas, path(HEART), color);
@@ -185,11 +189,10 @@ function crown() {
   });
 }
 
-function lines(svg: string, width: number, extra?: (canvas: SkCanvas) => void) {
+function lines(svg: string, width: number) {
   return sprite(240, 240, (canvas) => {
     canvas.scale(2.4, 2.4);
     canvas.drawPath(path(svg), line(ink, width));
-    extra?.(canvas);
   });
 }
 
@@ -403,9 +406,6 @@ export const glyphs = {
     12,
   ),
   pencil: lines("M66 18 L82 34 L38 78 L16 84 L22 62 Z M56 28 L72 44", 11),
-  lock: lines("M34 46 V34 C34 10 66 10 66 34 V46", 12, (canvas) =>
-    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(18, 44, 64, 44), 9, 9), fill(ink)),
-  ),
   help: lines("M32 36 C32 10 70 12 68 36 C67 50 50 50 50 64 M50 84 V84.1", 14),
   globe: lines(
     "M50 14 A36 36 0 1 0 50.01 14 M50 14 C28 34 28 66 50 86 C72 66 72 34 50 14 M14 50 H86",
@@ -432,9 +432,12 @@ export const sprites = {
   socket: heart(colors.socket, false),
   dial: dial(),
   crown: crown(),
-  suns: Object.fromEntries([...seatColors, colors.tile].map((color) => [color, sun(color)])),
-  sunShade: sun(ink),
+  suns: Object.fromEntries(
+    [seatColors[0], seatColors[2], seatColors[4], colors.tile].map((color) => [color, sun(color)]),
+  ),
   high: arrow(seatColors[0], false),
   low: arrow(seatColors[2], true),
   cross: stroked(CROSS, colors.warn),
+  won: plain((canvas) => canvas.drawPath(path(SPARK), fill(colors.white))),
+  over: plain((canvas) => canvas.drawPath(path(CROSS), line(colors.white, 20))),
 };

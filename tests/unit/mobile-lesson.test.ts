@@ -92,3 +92,33 @@ test("the match waits until the player has read the step", () => {
   vi.advanceTimersByTime(60_000);
   expect(seen).toHaveLength(1);
 });
+
+test("a guided turn that runs out plays the move the coach asks for", () => {
+  let game!: GameView;
+  const offline = createOffline({
+    you: YOU,
+    advance: (game) => advanceLesson(game, simple),
+    emit: (next) => {
+      game = next;
+    },
+  });
+  offline.start(lessonGame("You", "bot_1", Date.now()));
+  const wait = (step: string) => {
+    while (lessonFor(game, Infinity)?.step !== step) vi.advanceTimersByTime(100);
+  };
+  const mine = () => game.players.find((player) => player.id === YOU)!;
+  wait("bid");
+  vi.advanceTimersByTime(29_000);
+  expect(mine().bid).toBe(null);
+  vi.advanceTimersByTime(1000);
+  expect(mine().bid).toBe(1);
+  wait("beat");
+  vi.advanceTimersByTime(30_000);
+  expect(game.trick).toContainEqual(expect.objectContaining({ player: YOU, card: 29 }));
+  wait("ace");
+  vi.advanceTimersByTime(30_000);
+  expect(game.trick).toContainEqual(
+    expect.objectContaining({ player: YOU, card: 31, mode: "low" }),
+  );
+  offline.stop();
+});

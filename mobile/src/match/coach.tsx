@@ -2,7 +2,7 @@ import { Image, StyleSheet, View, type ImageStyle, type StyleProp } from "react-
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useNudge } from "../clock";
 import { t } from "../strings";
-import { colors, ink, seatColors, smooth } from "../theme";
+import { colors, ink, seatColors } from "../theme";
 import { box } from "../ui/box";
 import { Bubble } from "../ui/bubble";
 import { popIn, popOut } from "../ui/motion";
@@ -13,10 +13,11 @@ import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { Legend } from "./legend";
 import type { Lesson } from "./lesson";
+import { MarkFace } from "./seat";
 import { glyphs } from "./sprites";
 
 const ABOVE = 30;
-const BELOW = 58;
+const BELOW = 63;
 const WAIT = 1.2;
 const WIDE = 272;
 const EXTRA = "◆";
@@ -24,23 +25,10 @@ const EXIT = "⎋";
 const SYMBOL = /(◆|⎋)/;
 
 function Extra({ size }: { size: number }) {
-  const rim = size * 0.17;
   return (
-    <View style={{ width: size * 1.3, height: size }}>
-      <View
-        style={[
-          styles.extra,
-          {
-            left: size * 0.15,
-            top: size * 0.12,
-            width: size,
-            height: size,
-            borderRadius: size * 0.22,
-            padding: rim,
-          },
-        ]}
-      >
-        <View style={[styles.extraFill, { borderRadius: size * 0.22 - rim }]} />
+    <View style={{ width: size * 1.05, height: size * 0.9 }}>
+      <View style={[styles.extra, { width: size * 0.85, height: size * 1.2, left: size * 0.1 }]}>
+        <MarkFace state="over" width={size * 0.85} />
       </View>
     </View>
   );
@@ -173,7 +161,6 @@ export function Coach({
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
   disc: { backgroundColor: ink },
-  extra: { backgroundColor: ink, transform: [{ rotate: "45deg" }] },
-  extraFill: { flex: 1, backgroundColor: colors.warn, ...smooth },
+  extra: { position: "absolute", top: 0, transform: [{ rotate: "5deg" }] },
   forward: { transform: [{ scaleX: -1 }] },
 });
