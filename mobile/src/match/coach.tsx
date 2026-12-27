@@ -8,7 +8,7 @@ import { Bubble } from "../ui/bubble";
 import { popIn, popOut } from "../ui/motion";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
-import { Ranks, Suits } from "./deck";
+import { Strength } from "./deck";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { Legend } from "./legend";
@@ -26,7 +26,12 @@ const SYMBOL = /(◆|⎋)/;
 function Extra({ size }: { size: number }) {
   return (
     <View style={{ width: size * 1.05, height: size * 0.9 }}>
-      <View style={[styles.extra, { width: size * 0.85, height: size * 1.2, left: size * 0.1 }]}>
+      <View
+        style={[
+          styles.extra,
+          { width: size * 0.85, height: size * 1.2, left: size * 0.1, top: size * -0.24 },
+        ]}
+      >
         <MarkFace state="over" width={size * 0.85} />
       </View>
     </View>
@@ -141,8 +146,9 @@ export function Coach({
           bubble
         )}
       </Animated.View>
-      {step === "deck" && <Ranks g={g} fx={fx} />}
-      {step === "suits" && <Suits g={g} fx={fx} />}
+      {(step === "deck" || step === "suits") && (
+        <Strength g={g} fx={fx} of={step === "deck" ? "ranks" : "suits"} />
+      )}
     </>
   );
 }
@@ -150,6 +156,6 @@ export function Coach({
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
   disc: { backgroundColor: ink },
-  extra: { position: "absolute", top: 0, transform: [{ rotate: "5deg" }] },
+  extra: { position: "absolute", transform: [{ rotate: "5deg" }] },
   forward: { transform: [{ scaleX: -1 }] },
 });

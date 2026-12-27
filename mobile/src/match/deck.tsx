@@ -1,27 +1,26 @@
+import { Canvas, Group, LinearGradient, Path, vec } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
 import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { cardFaces } from "../assets";
-import { useNudge } from "../clock";
 import { t } from "../strings";
-import { seatColors } from "../theme";
+import { colors, ink, seatColors } from "../theme";
 import { box } from "../ui/box";
 import { CardFace } from "../ui/card-face";
 import { popOut as fadeAway, popIn as settle } from "../ui/motion";
-import { Outlined, Txt } from "../ui/text";
+import { Txt } from "../ui/text";
 import { useStable } from "./stable";
 import { Card } from "./card";
 import type { Fx } from "./fx";
 import { cardSize, type Geometry, type Pose } from "./layout";
-import { popIn } from "./pop";
 
-const MIDDLE = 220;
+const BASE = 160;
 const SIDE = 16;
 const GAP = 16;
 const TAIL = 4;
-const SIGN = 40;
-const SIGN_MS = 260;
+const SCALE = { top: 38, height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
+const SHADES = [colors.tile, colors.skyPink, seatColors[0]];
 const DUEL_MS = 1300;
 const ignore = () => {};
 
@@ -78,25 +77,39 @@ function Shown({
   );
 }
 
-function Beats({ x, y, u, delay }: { x: number; y: number; u: number; delay: number }) {
-  const sway = useNudge(delay / 1000 + 1.3);
-  const move = useAnimatedStyle(() => ({
-    transform: [{ translateX: 4 * u * sway.value }],
-  }));
+function Scale({ g }: { g: Geometry }) {
+  const { u } = g;
+  const height = SCALE.height * u;
+  const edge = (SCALE.round + SCALE.rim) * u;
+  const left = SIDE * u + edge;
+  const right = g.width - SIDE * u - edge;
+  const neck = right - SCALE.point * u;
+  const y = height / 2;
+  const [body, head] = [SCALE.body, SCALE.head].map((tall) => (tall / 2 - SCALE.round) * u);
+  const path = `M${left} ${y - body}L${neck} ${y - body}L${neck} ${y - head}L${right} ${y}L${neck} ${y + head}L${neck} ${y + body}L${left} ${y + body}Z`;
+  const outline = { path, style: "stroke", strokeJoin: "round", color: ink } as const;
+  const label = { position: "absolute", top: 0, lineHeight: height } as const;
   return (
     <Animated.View
-      entering={popIn(delay)}
+      entering={settle(100)}
       pointerEvents="none"
-      style={[
-        styles.sign,
-        { left: x - (SIGN / 2) * u, top: y - (SIGN / 2) * u, width: SIGN * u, height: SIGN * u },
-      ]}
+      style={[box.abs, { left: 0, right: 0, top: g.floor - (BASE - SCALE.top) * u, height }]}
     >
-      <Animated.View style={move}>
-        <Outlined size={30 * u} color={seatColors[0]} rim={3 * u}>
-          {">"}
-        </Outlined>
-      </Animated.View>
+      <Canvas style={styles.fill}>
+        <Path {...outline} strokeWidth={edge * 2} transform={[{ translateY: SCALE.drop * u }]} />
+        <Path {...outline} strokeWidth={edge * 2} />
+        <Group>
+          <LinearGradient start={vec(left, 0)} end={vec(right, 0)} colors={SHADES} />
+          <Path path={path} />
+          <Path path={path} style="stroke" strokeJoin="round" strokeWidth={SCALE.round * 2 * u} />
+        </Group>
+      </Canvas>
+      <Txt size={14 * u} style={[label, { left: left + 7 * u }]}>
+        {t.tutorial.weakest}
+      </Txt>
+      <Txt size={14 * u} color={ink} style={[label, { right: g.width - neck + 1 * u }]}>
+        {t.tutorial.strongest}
+      </Txt>
     </Animated.View>
   );
 }
@@ -111,7 +124,7 @@ function Row({ g, fx, piles }: { g: Geometry; fx: Fx; piles: Pile[] }) {
   const last = piles.length - 1;
   const gap = GAP * u;
   const width = (g.width - SIDE * 2 * u - gap * last) / piles.length;
-  const y = g.floor - MIDDLE * u;
+  const y = g.floor - BASE * u - width * 0.8;
   const at = (order: number) => g.cx + (order - last / 2) * (width + gap);
   return (
     <>
@@ -161,66 +174,61 @@ function Row({ g, fx, piles }: { g: Geometry; fx: Fx; piles: Pile[] }) {
           </Animated.View>
         );
       })}
-      {piles.slice(1).map((pile, order) => (
-        <Beats key={pile.name} x={at(order + 0.5)} y={y} u={u} delay={300 + order * SIGN_MS} />
-      ))}
     </>
   );
 }
-
-export const Ranks = memo(function Ranks({ g, fx }: { g: Geometry; fx: Fx }) {
-  const { ranks } = t.cards;
-  const piles = [
-    { cards: [30], name: ranks[10] },
-    { cards: [29], name: ranks[9] },
-    { cards: [28], name: ranks[8] },
-    { cards: [27, 26, 25, 24], name: t.tutorial.numbers },
-    { cards: [21], name: ranks[1] },
-  ];
-  return (
-    <Animated.View exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
-      <Row g={g} fx={fx} piles={piles} />
-    </Animated.View>
-  );
-});
 
 function Duel({ g, fx }: { g: Geometry; fx: Fx }) {
-  const { u, cx, trickW } = g;
-  const y = g.focus;
-  const winner = { x: cx - 46 * u, y, width: trickW * 1.3 };
-  const loser = { x: cx + 54 * u, y, width: trickW };
+  const { u, cx, focus: y, trickW } = g;
+  const loser = { x: cx - 50 * u, y, width: trickW };
+  const winner = { x: cx + 40 * u, y, width: trickW * 1.3 };
   return (
-    <>
-      <Animated.View
-        entering={settle(DUEL_MS)}
-        pointerEvents="none"
-        style={[styles.fill, { transformOrigin: [cx, y, 0] }]}
-      >
-        <Shown g={g} fx={fx} card={30} spot={loser} look={{ dim: true }} />
-        <Shown g={g} fx={fx} card={32} spot={winner} look={{ glow: true }} />
-      </Animated.View>
-      <Beats x={cx + 10 * u} y={y} u={u} delay={DUEL_MS + SIGN_MS} />
-    </>
+    <Animated.View
+      entering={settle(DUEL_MS)}
+      pointerEvents="none"
+      style={[styles.fill, { transformOrigin: [cx, y, 0] }]}
+    >
+      <Shown g={g} fx={fx} card={30} spot={loser} look={{ dim: true }} />
+      <Shown g={g} fx={fx} card={32} spot={winner} look={{ glow: true }} />
+    </Animated.View>
   );
 }
 
-export const Suits = memo(function Suits({ g, fx }: { g: Geometry; fx: Fx }) {
-  const [clubs, swords, cups, coins] = t.cards.suits;
-  const piles = [
-    { cards: [31], name: coins },
-    { cards: [21], name: cups },
-    { cards: [11], name: swords },
-    { cards: [1], name: clubs },
+function ranks() {
+  const names = t.cards.ranks;
+  return [
+    { cards: [21], name: names[1] },
+    { cards: [27, 26, 25, 24], name: t.tutorial.numbers },
+    { cards: [28], name: names[8] },
+    { cards: [29], name: names[9] },
+    { cards: [30], name: names[10] },
   ];
+}
+
+function suits() {
+  return t.cards.suits.map((name, suit) => ({ cards: [suit * 10 + 1], name }));
+}
+
+export const Strength = memo(function Strength({
+  g,
+  fx,
+  of,
+}: {
+  g: Geometry;
+  fx: Fx;
+  of: "ranks" | "suits";
+}) {
   return (
     <Animated.View exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
-      <Duel g={g} fx={fx} />
-      <Row g={g} fx={fx} piles={piles} />
+      <Scale g={g} />
+      <Animated.View key={of} exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
+        {of === "suits" && <Duel g={g} fx={fx} />}
+        <Row g={g} fx={fx} piles={of === "ranks" ? ranks() : suits()} />
+      </Animated.View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
-  sign: { position: "absolute", zIndex: 1, alignItems: "center", justifyContent: "center" },
 });
