@@ -200,7 +200,7 @@ the player bids first because the last of two players would have only one legal
 bid. Then the match goes on against the bot, and the player leaves at any time.
 The coach shows cards under the table, where the hand comes later, because they
 do not fit inside the ring. Ranks and suits share one arrow from weakest to
-strongest that stays in place while the cards above it change. The picture cards
+strongest that stays in place while the cards below it change. The picture cards
 have names because the coach asks for them by name. The ranks use
 Cups: the Ace of Coins turns out to be special a few steps later.
 The coach's bubbles open towards the middle of the table, so at this table the

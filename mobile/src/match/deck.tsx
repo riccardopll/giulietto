@@ -15,11 +15,11 @@ import { Card } from "./card";
 import type { Fx } from "./fx";
 import { cardSize, type Geometry, type Pose } from "./layout";
 
-const BASE = 160;
+const TOP = 224;
 const SIDE = 16;
 const GAP = 16;
 const TAIL = 4;
-const SCALE = { top: 38, height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
+const SCALE = { top: 302, height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
 const SHADES = [colors.tile, colors.skyPink, seatColors[0]];
 const DUEL_MS = 1300;
 const ignore = () => {};
@@ -93,7 +93,7 @@ function Scale({ g }: { g: Geometry }) {
     <Animated.View
       entering={settle(100)}
       pointerEvents="none"
-      style={[box.abs, { left: 0, right: 0, top: g.floor - (BASE - SCALE.top) * u, height }]}
+      style={[box.abs, { left: 0, right: 0, top: g.floor - SCALE.top * u, height }]}
     >
       <Canvas style={styles.fill}>
         <Path {...outline} strokeWidth={edge * 2} transform={[{ translateY: SCALE.drop * u }]} />
@@ -124,7 +124,7 @@ function Row({ g, fx, piles }: { g: Geometry; fx: Fx; piles: Pile[] }) {
   const last = piles.length - 1;
   const gap = GAP * u;
   const width = (g.width - SIDE * 2 * u - gap * last) / piles.length;
-  const y = g.floor - BASE * u - width * 0.8;
+  const y = g.floor - TOP * u + width * 0.8;
   const at = (order: number) => g.cx + (order - last / 2) * (width + gap);
   return (
     <>
