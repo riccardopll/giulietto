@@ -15,7 +15,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { wheelFaces } from "../assets";
-import { ambient, isCalm } from "../clock";
+import { clock } from "../clock";
 import { box } from "./box";
 import { CardFace } from "./card-face";
 
@@ -71,8 +71,8 @@ export const Wheel = memo(function Wheel({
   intro: boolean;
 }) {
   const turn = useSharedValue(0);
-  const open = useSharedValue(intro && !isCalm() ? 0 : 1);
-  const spin = useDerivedValue(() => turn.value + ambient.value * DRIFT);
+  const open = useSharedValue(intro ? 0 : 1);
+  const spin = useDerivedValue(() => turn.value + clock.value * DRIFT);
   const hub = useAnimatedStyle(() => ({
     transform: [{ rotate: `${spin.value * open.value}deg` }],
   }));

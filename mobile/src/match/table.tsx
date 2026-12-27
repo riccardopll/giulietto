@@ -23,7 +23,7 @@ import { Comeback } from "./comeback";
 import { TimeBar } from "./drain";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
-import { Hud } from "./hud";
+import { Hud, Spectating } from "./hud";
 import { canBid, canPlay, cardSize, geometry, handRise, placeCards, type Touch } from "./layout";
 import type { Lesson } from "./lesson";
 import { Prediction } from "./prediction";
@@ -36,6 +36,7 @@ import { countdown } from "./timer";
 
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
 const URGENT_MS = 5000;
+const SLIDE = { duration: 500, easing: Easing.inOut(Easing.cubic) };
 type Outcome = void | Promise<boolean>;
 
 function Chunk({
@@ -43,7 +44,6 @@ function Chunk({
   y,
   size,
   color,
-  label,
   delay,
   onPress,
   children,
@@ -52,7 +52,6 @@ function Chunk({
   y: number;
   size: number;
   color: string;
-  label: string;
   delay: number;
   onPress: () => void;
   children: React.ReactNode;
@@ -76,8 +75,6 @@ function Chunk({
             pressed.set(withSpring(0, { duration: 260, dampingRatio: 0.5 }));
           }}
           onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={label}
         >
           {children}
         </Pressable>
@@ -122,9 +119,10 @@ export function Table({
   const players = tableOrder(game).seats.length;
   const me = findPlayer(game, game.you);
   const watcher = !me;
+  const coached = !!coach;
   const g = useMemo(
-    () => geometry(width, height, top, bottom, players, watcher),
-    [width, height, top, bottom, players, watcher],
+    () => geometry(width, height, top, bottom, players, watcher, coached),
+    [width, height, top, bottom, players, watcher, coached],
   );
   const lesson =
     scene.live && (stage === "table" || stage === "result") ? (coach?.lesson ?? null) : null;
@@ -266,6 +264,16 @@ export function Table({
   };
   const bid = useStable(onBid);
 
+  const watching = !game.order.includes(game.you);
+  const middle = g.height / 2 - g.cy;
+  const host = game.public || game.host === game.you ? undefined : findPlayer(game, game.host);
+  const table = host ? t.table.tableOf(host.name) : "";
+  const drop = useSharedValue(watching ? middle : 0);
+  useEffect(() => {
+    drop.set(withTiming(watching ? middle : 0, SLIDE));
+  }, [watching, middle, drop]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: drop.value }] }));
+
   const { shakeX, shakeY } = fx;
   const shake = useAnimatedStyle(() => ({
     transform: [{ translateX: shakeX.value }, { translateY: shakeY.value }],
@@ -303,90 +311,97 @@ export function Table({
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.fill, shake]}>
-        <Backdrop g={g} fx={fx} chairs={chairs} />
-        {seats.map((id, seat) => {
-          const player = findPlayer(game, id)!;
-          const result = scored ? game.results.find((entry) => entry.id === id) : undefined;
-          const turn = seat === turnSeat;
-          return (
-            <Seat
-              key={id}
-              seat={seat}
-              spot={g.seats[seat]}
-              rail={g.rail}
-              u={g.u}
-              color={tints[seat]}
-              fx={fx}
-              name={player.name}
-              bot={!!player.bot}
-              offline={!player.connected}
-              forfeited={!!player.forfeited}
-              lives={player.lives}
-              dealt={player.hand.length > 0 || player.bid !== null}
-              bid={stage === "deal" ? null : player.bid}
-              taken={player.taken - (game.phase === "trick" && game.lastWinner === id ? 1 : 0)}
-              turn={turn}
-              bidding={game.phase === "bidding"}
-              won={(stage === "won" || stage === "sweep") && game.lastWinner === id}
-              lost={result ? result.lost : null}
-              revived={revived && player.lives > 0}
-              centre={g.deck}
-              onHurt={onHurt}
-            />
-          );
-        })}
-        {bidding && (
-          <Prediction
-            key={at}
-            g={g}
-            fx={fx}
-            count={game.count}
-            legal={game.legalBids}
-            only={lesson?.bid}
-            color={tints[0]}
-            onBid={bid}
-          />
-        )}
-        {(playable || choosing) && (
-          <TimeBar g={g} fx={fx} color={tints[0]} label={t.table.yourTurn} />
-        )}
-        {paused && <TimeBar g={g} fx={fx} color={colors.lilac} label={t.table.nextRound} />}
-        {furnished &&
-          placeCards(scene, g, { ...touch, ace: choosing }, picked).map((item) => {
-            const hand = item.mine && item.pose.kind !== "play";
+        <Backdrop g={g} fx={fx} chairs={chairs} drop={drop} />
+        <Animated.View style={[styles.fill, slide]} pointerEvents="box-none">
+          {seats.map((id, seat) => {
+            const player = findPlayer(game, id)!;
+            const result = scored ? game.results.find((entry) => entry.id === id) : undefined;
+            const turn = seat === turnSeat;
             return (
-              <Card
-                key={`${round}:${item.key}`}
-                card={item.card}
-                width={size.width}
-                height={size.height}
-                pose={
-                  item.pose.kind === "deal"
-                    ? { ...item.pose, delay: item.pose.delay - early }
-                    : item.pose
-                }
-                spawn={item.spawn}
-                seat={item.seat}
-                color={tints[item.seat]}
-                mode={item.mode}
+              <Seat
+                key={id}
+                seat={seat}
+                spot={g.seats[seat]}
+                rail={g.rail}
+                u={g.u}
+                color={tints[seat]}
                 fx={fx}
-                hand={hand}
-                peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
-                ready={hand && playable && allowed(item.card)}
-                line={g.floor - 226 * g.u - handRise(game, g)}
-                onTap={onTap}
-                onDrop={onDrop}
-                onHold={onHold}
-                onOut={onOut}
+                name={player.name}
+                bot={!!player.bot}
+                offline={!player.connected}
+                forfeited={!!player.forfeited}
+                lives={player.lives}
+                dealt={player.hand.length > 0 || player.bid !== null}
+                bid={stage === "deal" ? null : player.bid}
+                taken={player.taken - (game.phase === "trick" && game.lastWinner === id ? 1 : 0)}
+                turn={turn}
+                bidding={game.phase === "bidding"}
+                won={(stage === "won" || stage === "sweep") && game.lastWinner === id}
+                lost={result ? result.lost : null}
+                revived={revived && player.lives > 0}
+                centre={g.deck}
+                onHurt={onHurt}
               />
             );
           })}
-        <Sparks fx={fx} />
+          {bidding && (
+            <Prediction
+              key={at}
+              g={g}
+              fx={fx}
+              count={game.count}
+              legal={game.legalBids}
+              only={lesson?.bid}
+              color={tints[0]}
+              onBid={bid}
+            />
+          )}
+          {(playable || choosing) && (
+            <TimeBar g={g} fx={fx} color={tints[0]} label={t.table.yourTurn} />
+          )}
+          {paused && <TimeBar g={g} fx={fx} color={colors.lilac} label={t.table.nextRound} />}
+          {furnished &&
+            placeCards(scene, g, { ...touch, ace: choosing }, picked).map((item) => {
+              const hand = item.mine && item.pose.kind !== "play";
+              return (
+                <Card
+                  key={`${round}:${item.key}`}
+                  card={item.card}
+                  width={size.width}
+                  height={size.height}
+                  pose={
+                    item.pose.kind === "deal"
+                      ? { ...item.pose, delay: item.pose.delay - early }
+                      : item.pose
+                  }
+                  spawn={item.spawn}
+                  seat={item.seat}
+                  color={tints[item.seat]}
+                  mode={item.mode}
+                  fx={fx}
+                  hand={hand}
+                  peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
+                  ready={hand && playable && allowed(item.card)}
+                  line={g.floor - 226 * g.u - handRise(game, g)}
+                  onTap={onTap}
+                  onDrop={onDrop}
+                  onHold={onHold}
+                  onOut={onOut}
+                />
+              );
+            })}
+          <Sparks fx={fx} />
+        </Animated.View>
       </Animated.View>
-      {revived && <Comeback g={g} />}
+      {revived && (
+        <Animated.View style={[styles.fill, slide]} pointerEvents="none">
+          <Comeback g={g} />
+        </Animated.View>
+      )}
       {!finale && (
         <Hud
           g={g}
+          slide={slide}
           predicted={predicted}
           count={game.count}
           spectators={game.spectatorCount}
@@ -394,19 +409,15 @@ export function Table({
           onLeave={onLeave}
         />
       )}
+      {watching && !finale && <Spectating g={g} table={table} />}
       {choosing && (
         <>
-          <Pressable
-            style={styles.fill}
-            onPress={() => update({ ace: false })}
-            accessibilityLabel={t.cancel}
-          />
+          <Pressable style={styles.fill} onPress={() => update({ ace: false })} />
           <Chunk
             x={g.cx - 58 * g.u}
-            y={g.cy + 108 * g.u}
+            y={g.focus + 108 * g.u}
             size={86 * g.u}
             color={colors.white}
-            label={t.table.aceLow}
             delay={60}
             onPress={() => pick("low")}
           >
@@ -414,10 +425,9 @@ export function Table({
           </Chunk>
           <Chunk
             x={g.cx + 58 * g.u}
-            y={g.cy + 108 * g.u}
+            y={g.focus + 108 * g.u}
             size={86 * g.u}
             color={colors.white}
-            label={t.table.aceHigh}
             delay={130}
             onPress={() => pick("high")}
           >

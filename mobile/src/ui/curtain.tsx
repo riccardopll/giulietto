@@ -1,4 +1,4 @@
-import { Canvas, Path, Rect, usePathValue } from "@shopify/react-native-skia";
+import { Canvas, Path, usePathValue } from "@shopify/react-native-skia";
 import { StyleSheet } from "react-native";
 import Animated, {
   Easing,
@@ -6,7 +6,6 @@ import Animated, {
   useDerivedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { isCalm } from "../clock";
 import { colors, seatColors } from "../theme";
 
 type Props = { phase: SharedValue<number>; width: number; height: number };
@@ -35,21 +34,14 @@ function Sheet({ phase, width, height, grow }: Props & { grow: number }) {
 }
 
 export function Curtain(props: Props) {
-  const { phase, width, height } = props;
+  const { phase } = props;
   const shown = useDerivedValue(() => (phase.value > 0 && phase.value < 2 ? 1 : 0));
   const show = useAnimatedStyle(() => ({ opacity: shown.value }));
-  const fade = useDerivedValue(() => (phase.value <= 1 ? phase.value : 2 - phase.value));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, show]} pointerEvents="none">
       <Canvas style={StyleSheet.absoluteFill}>
-        {isCalm() ? (
-          <Rect x={0} y={0} width={width} height={height} color={colors.dusk} opacity={fade} />
-        ) : (
-          <>
-            <Sheet {...props} grow={LINE} />
-            <Sheet {...props} grow={0} />
-          </>
-        )}
+        <Sheet {...props} grow={LINE} />
+        <Sheet {...props} grow={0} />
       </Canvas>
     </Animated.View>
   );

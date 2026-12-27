@@ -22,7 +22,7 @@ import Animated, {
   useDerivedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { drift } from "../clock";
+import { slow } from "../clock";
 import { chairColors, colors, fade, ink } from "../theme";
 import { CROWN_MS, type Fx } from "./fx";
 import type { Geometry } from "./layout";
@@ -56,7 +56,7 @@ function Arc({
   const opacity = useDerivedValue(
     () => 0.55 + 0.45 * turn.value - 0.27 * busy.value * (1 - turn.value),
   );
-  const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(drift.value * 6)));
+  const width = useDerivedValue(() => 8 + turn.value * (5 + 2 * Math.sin(slow.value * 6)));
   return (
     <Path
       path={path}
@@ -210,7 +210,7 @@ export function Sky({ width, height }: { width: number; height: number }) {
   const motes = useRSXformBuffer(MOTES.length, (form, index) => {
     "worklet";
     const mote = MOTES[index];
-    const time = drift.value;
+    const time = slow.value;
     const span = height + 40;
     const x = mote.x * width + Math.sin(time * 0.5 + mote.phase) * 14;
     const y = height + 20 - ((mote.y * span + time * mote.speed) % span);
@@ -258,20 +258,23 @@ export const Backdrop = memo(function Backdrop({
   g,
   fx,
   chairs,
+  drop,
 }: {
   g: Geometry;
   fx: Fx;
   chairs: string;
+  drop: SharedValue<number>;
 }) {
+  const slide = useDerivedValue(() => [{ translateY: drop.value }]);
   const tints = useMemo(() => chairColors(chairs), [chairs]);
   const mark = g.radius * 0.5;
   const markSpin = useDerivedValue(() => [
     { translateX: g.cx },
     { translateY: g.cy },
-    { rotate: Math.sin(drift.value * 0.4) * 0.2 },
-    { scale: 1 + 0.04 * Math.sin(drift.value * 1.3) },
+    { rotate: Math.sin(slow.value * 0.4) * 0.2 },
+    { scale: 1 + 0.04 * Math.sin(slow.value * 1.3) },
   ]);
-  const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(drift.value * 1.1) + 0.3 * fx.hot.value);
+  const halo = useDerivedValue(() => 0.5 + 0.12 * Math.sin(slow.value * 1.1) + 0.3 * fx.hot.value);
   const hot = useDerivedValue(() => 0.16 * fx.hot.value);
   const centre = vec(g.cx, g.cy);
   const floor = useMemo(() => {
@@ -291,64 +294,66 @@ export const Backdrop = memo(function Backdrop({
           colors={[fade(ink, 0), fade(ink, 0.85)]}
         />
       </Rect>
-      <Circle c={centre} r={g.radius + 110 * g.u} opacity={halo}>
-        <RadialGradient
-          c={centre}
-          r={g.radius + 110 * g.u}
-          colors={[colors.glow, colors.glow, fade(colors.glow, 0.4), fade(colors.glow, 0)]}
-          positions={[0, g.radius / (g.radius + 110 * g.u), 0.82, 1]}
-        />
-      </Circle>
-      <Circle cx={g.cx} cy={g.cy + 12 * g.u} r={g.radius + 11 * g.u} color={ink} />
-      <Circle c={centre} r={g.radius + 11 * g.u} color={ink} />
-      <Group clip={floor}>
-        <Circle c={centre} r={g.radius}>
+      <Group transform={slide}>
+        <Circle c={centre} r={g.radius + 110 * g.u} opacity={halo}>
           <RadialGradient
             c={centre}
-            r={g.radius * 1.05}
-            colors={[colors.floorLight, colors.floor, colors.dusk]}
-            positions={[0, 0.72, 1]}
+            r={g.radius + 110 * g.u}
+            colors={[colors.glow, colors.glow, fade(colors.glow, 0.4), fade(colors.glow, 0)]}
+            positions={[0, g.radius / (g.radius + 110 * g.u), 0.82, 1]}
           />
         </Circle>
-        <Circle
-          c={centre}
-          r={g.radius - 9 * g.u}
-          style="stroke"
-          strokeWidth={22 * g.u}
-          color={fade(ink, 0.42)}
-        />
+        <Circle cx={g.cx} cy={g.cy + 12 * g.u} r={g.radius + 11 * g.u} color={ink} />
+        <Circle c={centre} r={g.radius + 11 * g.u} color={ink} />
+        <Group clip={floor}>
+          <Circle c={centre} r={g.radius}>
+            <RadialGradient
+              c={centre}
+              r={g.radius * 1.05}
+              colors={[colors.floorLight, colors.floor, colors.dusk]}
+              positions={[0, 0.72, 1]}
+            />
+          </Circle>
+          <Circle
+            c={centre}
+            r={g.radius - 9 * g.u}
+            style="stroke"
+            strokeWidth={22 * g.u}
+            color={fade(ink, 0.42)}
+          />
+        </Group>
+        <Group transform={markSpin}>
+          <Image
+            image={textures.mark}
+            x={-mark}
+            y={-mark}
+            width={mark * 2}
+            height={mark * 2}
+            sampling={SMOOTH}
+            opacity={0.07}
+          />
+        </Group>
+        <Circle c={centre} r={g.radius - 9 * g.u} color={colors.white} opacity={hot} />
+        {g.seats.map((spot, seat) => (
+          <Arc
+            key={seat}
+            g={g}
+            spot={spot}
+            seats={g.seats.length}
+            color={tints[seat]}
+            turn={fx.turn[seat]}
+            busy={fx.busy}
+            out={fx.out[seat]}
+          />
+        ))}
+        <Win g={g} tints={tints} win={fx.win} />
+        {g.seats.map((_, seat) => (
+          <Trail key={seat} slot={fx.trail[seat]} color={tints[seat]} width={g.trickW * 0.42} />
+        ))}
+        {g.seats.map((_, seat) => (
+          <Burst key={seat} slot={fx.burst[seat]} color={tints[seat]} width={g.trickW} />
+        ))}
       </Group>
-      <Group transform={markSpin}>
-        <Image
-          image={textures.mark}
-          x={-mark}
-          y={-mark}
-          width={mark * 2}
-          height={mark * 2}
-          sampling={SMOOTH}
-          opacity={0.07}
-        />
-      </Group>
-      <Circle c={centre} r={g.radius - 9 * g.u} color={colors.white} opacity={hot} />
-      {g.seats.map((spot, seat) => (
-        <Arc
-          key={seat}
-          g={g}
-          spot={spot}
-          seats={g.seats.length}
-          color={tints[seat]}
-          turn={fx.turn[seat]}
-          busy={fx.busy}
-          out={fx.out[seat]}
-        />
-      ))}
-      <Win g={g} tints={tints} win={fx.win} />
-      {g.seats.map((_, seat) => (
-        <Trail key={seat} slot={fx.trail[seat]} color={tints[seat]} width={g.trickW * 0.42} />
-      ))}
-      {g.seats.map((_, seat) => (
-        <Burst key={seat} slot={fx.burst[seat]} color={tints[seat]} width={g.trickW} />
-      ))}
     </Canvas>
   );
 });

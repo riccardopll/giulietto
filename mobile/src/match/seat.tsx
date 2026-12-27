@@ -23,7 +23,6 @@ import type { Fx } from "./fx";
 import { nameTag, type SeatSpot } from "./layout";
 import { popIn, popOut, zoom } from "./pop";
 import { DECK_MS } from "./scene";
-import { isCalm } from "../clock";
 import { sprites } from "./sprites";
 
 const WOBBLE = { duration: 460, dampingRatio: 0.38 };
@@ -237,7 +236,6 @@ function Dots({ x, y, color, size }: { x: number; y: number; color: string; size
 function Dot({ index, color, size }: { index: number; color: string; size: number }) {
   const hop = useSharedValue(0);
   useEffect(() => {
-    if (isCalm()) return;
     hop.set(
       withDelay(
         index * 140,
@@ -506,7 +504,7 @@ export const Seat = memo(function Seat({
         />
       )}
       <Lives lives={filled} quiet={revived} size={heart} y={level} />
-      {empty && !isCalm() && (
+      {empty && (
         <FlyingHeart
           seat={seat}
           size={heart}

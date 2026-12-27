@@ -13,7 +13,7 @@ import {
   SEATS,
   type GameView,
 } from "../../../src/shared/game";
-import { calm, drift } from "../clock";
+import { slow } from "../clock";
 import { glyphs, sprites } from "../match/sprites";
 import { secondsUntil } from "../match/timer";
 import { session } from "../session/store";
@@ -144,9 +144,9 @@ function Seat({
     >
       <View>
         {you ? (
-          <Tap label={t.editName} onPress={onRename}>
+          <Tap onPress={onRename}>
             {badge}
-            <View style={corner} pointerEvents="none" accessibilityElementsHidden>
+            <View style={corner} pointerEvents="none">
               <Button
                 round
                 icon={glyphs.pencil}
@@ -167,7 +167,6 @@ function Seat({
               color={colors.heart}
               height={buttonSize.corner * m.s}
               onPress={onKick}
-              accessibilityLabel={t.lobby.remove(player.name)}
             />
           </View>
         )}
@@ -199,8 +198,8 @@ function Seat({
 
 function Searching({ index, radius }: { index: number; radius: number }) {
   const glow = useAnimatedStyle(() => {
-    const at = (((drift.value / SWEEP) * SEATS - index) % SEATS) / 2;
-    return { opacity: calm.value || at < 0 || at > 1 ? 0 : 0.8 * Math.sin(at * Math.PI) ** 2 };
+    const at = (((slow.value / SWEEP) * SEATS - index) % SEATS) / 2;
+    return { opacity: at < 0 || at > 1 ? 0 : 0.8 * Math.sin(at * Math.PI) ** 2 };
   });
   return (
     <Animated.View
@@ -253,7 +252,7 @@ function OpenSeat({
       style={[box.abs, { left: spot.x - size / 2, top: spot.y - size / 2 }]}
     >
       {onAdd ? (
-        <Tap label={t.lobby.addBot} disabled={busy} onPress={onAdd}>
+        <Tap disabled={busy} onPress={onAdd}>
           {body}
         </Tap>
       ) : (
@@ -275,9 +274,8 @@ function RulesBar({
   onOpen: () => void;
 }) {
   const icon = { width: 30 * m.s, height: 30 * m.s };
-  const label = `${t.lobby.rules}: ${t.lives(rules.startingLives)}, ${t.seconds(rules.turnSeconds)}`;
   return (
-    <Tap label={label} onPress={onOpen}>
+    <Tap onPress={onOpen}>
       <Panel
         {...surface("row", m.s)}
         color={locked ? colors.socket : colors.violet}
@@ -310,7 +308,6 @@ function Stepper({
   option,
   label,
   icon,
-  text,
   unit,
   value,
   locked,
@@ -320,7 +317,6 @@ function Stepper({
   option: LobbyOption;
   label: string;
   icon: string;
-  text: string;
   unit?: string;
   value: number;
   locked: boolean;
@@ -341,14 +337,8 @@ function Stepper({
         height={height}
         disabled={locked || value <= min}
         onPress={() => onChange(option, value - step)}
-        accessibilityLabel={t.lobby.less(label)}
       />
-      <Txt
-        size={textSize.heading * m.s}
-        center
-        style={{ width: 48 * m.s }}
-        accessibilityLabel={text}
-      >
+      <Txt size={textSize.heading * m.s} center style={{ width: 48 * m.s }}>
         {value}
         {unit && <Txt size={textSize.label * m.s}>{unit}</Txt>}
       </Txt>
@@ -359,7 +349,6 @@ function Stepper({
         height={height}
         disabled={locked || value >= max}
         onPress={() => onChange(option, value + step)}
-        accessibilityLabel={t.lobby.more(label)}
       />
     </View>
   );
@@ -385,7 +374,6 @@ function RulesSheet({
         option="startingLives"
         label={t.lobby.startingLives}
         icon={sprites.heart}
-        text={t.lives(rules.startingLives)}
         value={rules.startingLives}
         locked={locked}
         onChange={onChange}
@@ -395,7 +383,6 @@ function RulesSheet({
         option="turnSeconds"
         label={t.lobby.moveTime}
         icon={sprites.dial}
-        text={t.seconds(rules.turnSeconds)}
         unit="s"
         value={rules.turnSeconds}
         locked={locked}
@@ -500,7 +487,6 @@ export function Lobby({
             <CornerButton
               s={m.s}
               icon={glyphs.exit}
-              label={t.table.leave}
               onPress={() => void session.act({ action: "leave" })}
             />
           }
@@ -511,12 +497,10 @@ export function Lobby({
         <View
           style={[box.abs, styles.centre, { top: at.y - 60 * m.s, height: 120 * m.s }]}
           pointerEvents="none"
-          accessible
-          accessibilityLabel={t.lobby.count(count, SEATS)}
         >
           <Txt size={textSize.display * m.s} center>
             {count}
-            <Txt size={textSize.display * m.s} color={colors.muted}>
+            <Txt size={textSize.display * m.s} color={colors.lilac}>
               /{SEATS}
             </Txt>
           </Txt>

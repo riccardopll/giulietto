@@ -381,7 +381,7 @@ export function view(game: Game, id: string, connected?: ReadonlySet<string>) {
     spectatorCount: [
       ...(game.spectators ?? []),
       ...game.players.filter(
-        (player) => !player.bot && game.phase !== "lobby" && player.lives <= 0,
+        (player) => !player.bot && game.phase !== "lobby" && !game.order.includes(player.id),
       ),
     ].filter((watcher) => !connected || connected.has(watcher.id)).length,
     spectating: !me || (game.phase !== "lobby" && me.lives <= 0),

@@ -77,6 +77,7 @@ export function geometry(
   bottom: number,
   seats: number,
   watcher = false,
+  coached = false,
 ) {
   const u = Math.min(width / 402, height / 874);
   const cx = width / 2;
@@ -85,6 +86,7 @@ export function geometry(
   const topY = Math.max(top + 88 * u, meY - width * 0.896 - 60 * u);
   const radius = Math.min(width * 0.448, (meY - topY - 20 * u) / 2);
   const cy = (meY + topY) / 2;
+  const focus = coached ? cy + 46 * u : cy;
   const edge = 51 * u;
   const apart = (TABLE_CARD_WIDTH * u + nameTag(u).width / 2 + 16 * u) / (radius + 4 * u);
   const spots: SeatSpot[] = Array.from({ length: seats }, (_, index) => {
@@ -110,6 +112,8 @@ export function geometry(
     top,
     cx,
     cy,
+    focus,
+    aceY: coached ? focus : cy - 20 * u,
     radius,
     floor,
     rail: { x: 46 * u, y: floor - 319 * u },
@@ -118,7 +122,12 @@ export function geometry(
     deck: { x: cx, y: cy },
     seats: spots,
     trickW: TABLE_CARD_WIDTH * u,
-    slots: trickSlots(spots, u, cx, topY + 58 * u, watcher ? meY - 42 * u : cy + radius - 24 * u),
+    slots: coached
+      ? [
+          { x: cx + 40 * u, y: focus },
+          { x: cx - 40 * u, y: focus },
+        ]
+      : trickSlots(spots, u, cx, topY + 58 * u, watcher ? meY - 42 * u : cy + radius - 24 * u),
   };
 }
 
@@ -194,7 +203,7 @@ export function placeCards(
   const enlarge = (pose: Pose): Pose => ({
     ...pose,
     x: pose.x + (g.cx - pose.x) * 0.6,
-    y: pose.y + (g.cy - pose.y) * 0.6,
+    y: pose.y + (g.focus - pose.y) * 0.6,
     rot: pose.rot * 0.3,
     scale: 1 / 1.1,
     z: 350,
@@ -231,7 +240,7 @@ export function placeCards(
         ? { ...slot(0, card, game.trick.length), kind: "play" }
         : {
             x: g.cx,
-            y: g.cy - 20 * g.u,
+            y: g.aceY,
             rot: -4,
             scale: trickScale * 1.22,
             face: true,

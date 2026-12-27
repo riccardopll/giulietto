@@ -146,7 +146,7 @@ test("three players complete a game, including round results and elimination", a
   }
 
   await expect(
-    players[0].page.getByRole("status", { name: "2 spectators", exact: true }),
+    players[0].page.getByRole("status", { name: "1 spectator", exact: true }),
   ).toBeVisible();
   await screenshot(players[0].page, testInfo, "winner", { fullPage: true });
   const otherTab = await players[0].page.context().newPage();

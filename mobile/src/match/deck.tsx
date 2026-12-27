@@ -1,152 +1,216 @@
+import { Canvas, Group, LinearGradient, Path, vec } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
 import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { cardFaces } from "../assets";
-import { useNudge } from "../clock";
 import { t } from "../strings";
-import { seatColors } from "../theme";
+import { colors, ink, seatColors } from "../theme";
 import { box } from "../ui/box";
 import { CardFace } from "../ui/card-face";
 import { popOut as fadeAway, popIn as settle } from "../ui/motion";
-import { Outlined, Txt } from "../ui/text";
+import { Txt } from "../ui/text";
 import { useStable } from "./stable";
 import { Card } from "./card";
 import type { Fx } from "./fx";
 import { cardSize, type Geometry, type Pose } from "./layout";
-import { popIn } from "./pop";
 
-const TOP = 152;
-const WIDTH = 56;
-const GAP = 22;
+const TOP = 224;
+const SIDE = 16;
+const GAP = 16;
 const TAIL = 4;
-const BEHIND = 3;
-const LABEL = 39;
-const SIGN = 40;
-const SIGN_MS = 260;
-const STRONGEST_FIRST = [3, 2, 1, 0];
+const SCALE = { top: 302, height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
+const SHADES = [colors.tile, colors.skyPink, seatColors[0]];
 const ignore = () => {};
 
-function Beats({ x, y, u, order }: { x: number; y: number; u: number; order: number }) {
-  const sway = useNudge(1.6 + order * 0.18);
-  const move = useAnimatedStyle(() => ({
-    transform: [{ translateX: 4 * u * sway.value }],
-  }));
+type Pile = { cards: number[]; name: string };
+type Spot = { x: number; y: number; width: number };
+
+function Shown({
+  g,
+  fx,
+  card,
+  spot,
+  look,
+  onTap,
+}: {
+  g: Geometry;
+  fx: Fx;
+  card: number;
+  spot: Spot;
+  look?: Partial<Pose>;
+  onTap?: (card: number | null) => void;
+}) {
+  const size = cardSize(g);
+  const rest = { x: spot.x, y: spot.y, rot: 0, scale: spot.width / size.width, face: true };
+  const pose: Pose = {
+    ...rest,
+    z: 1,
+    lift: 0,
+    glow: false,
+    dim: false,
+    gone: false,
+    delay: 0,
+    kind: "hand",
+    ...look,
+  };
+  return (
+    <Card
+      card={card}
+      width={size.width}
+      height={size.height}
+      pose={pose}
+      spawn={rest}
+      seat={0}
+      color={seatColors[0]}
+      fx={fx}
+      hand={false}
+      peek={!!onTap}
+      ready={false}
+      line={0}
+      onTap={onTap ?? ignore}
+      onDrop={ignore}
+      onHold={ignore}
+      onOut={ignore}
+    />
+  );
+}
+
+function Scale({ g }: { g: Geometry }) {
+  const { u } = g;
+  const height = SCALE.height * u;
+  const edge = (SCALE.round + SCALE.rim) * u;
+  const left = SIDE * u + edge;
+  const right = g.width - SIDE * u - edge;
+  const neck = right - SCALE.point * u;
+  const y = height / 2;
+  const [body, head] = [SCALE.body, SCALE.head].map((tall) => (tall / 2 - SCALE.round) * u);
+  const path = `M${left} ${y - body}L${neck} ${y - body}L${neck} ${y - head}L${right} ${y}L${neck} ${y + head}L${neck} ${y + body}L${left} ${y + body}Z`;
+  const outline = { path, style: "stroke", strokeJoin: "round", color: ink } as const;
+  const label = { position: "absolute", top: 0, lineHeight: height } as const;
   return (
     <Animated.View
-      entering={popIn(300 + order * SIGN_MS)}
+      entering={settle(100)}
       pointerEvents="none"
-      style={[
-        styles.sign,
-        {
-          left: x + ((order - 1) * (WIDTH + GAP) - SIGN / 2) * u,
-          top: y - (SIGN / 2) * u,
-          width: SIGN * u,
-          height: SIGN * u,
-        },
-      ]}
+      style={[box.abs, { left: 0, right: 0, top: g.floor - SCALE.top * u, height }]}
     >
-      <Animated.View style={move}>
-        <Outlined size={30 * u} color={seatColors[0]} rim={3 * u}>
-          {">"}
-        </Outlined>
-      </Animated.View>
+      <Canvas style={styles.fill}>
+        <Path {...outline} strokeWidth={edge * 2} transform={[{ translateY: SCALE.drop * u }]} />
+        <Path {...outline} strokeWidth={edge * 2} />
+        <Group>
+          <LinearGradient start={vec(left, 0)} end={vec(right, 0)} colors={SHADES} />
+          <Path path={path} />
+          <Path path={path} style="stroke" strokeJoin="round" strokeWidth={SCALE.round * 2 * u} />
+        </Group>
+      </Canvas>
+      <Txt size={14 * u} style={[label, { left: left + 7 * u }]}>
+        {t.tutorial.weakest}
+      </Txt>
+      <Txt size={14 * u} color={ink} style={[label, { right: g.width - neck + 1 * u }]}>
+        {t.tutorial.strongest}
+      </Txt>
     </Animated.View>
   );
 }
 
-export const Deck = memo(function Deck({
-  g,
-  fx,
-  ranked,
-}: {
-  g: Geometry;
-  fx: Fx;
-  ranked: boolean;
-}) {
-  const { u, cx } = g;
-  const [choice, setChoice] = useState<{ card: number; ranked: boolean } | null>(null);
-  const picked = choice?.ranked === ranked ? choice.card : null;
+function Row({ g, fx, piles }: { g: Geometry; fx: Fx; piles: Pile[] }) {
+  const { u } = g;
+  const [picked, setPicked] = useState<number | null>(null);
   const onTap = useStable((card: number | null) => {
-    if (card === null) return;
     Haptics.selectionAsync();
-    setChoice(picked === card ? null : { card, ranked });
+    setPicked(picked === card ? null : card);
   });
-  const size = cardSize(g);
-  const width = WIDTH * u;
-  const top = g.seats[1].y + TOP * u;
-  const y = top + TAIL * BEHIND * u + width * 0.8;
+  const last = piles.length - 1;
+  const gap = GAP * u;
+  const width = (g.width - SIDE * 2 * u - gap * last) / piles.length;
+  const y = g.floor - TOP * u + width * 0.8;
+  const at = (order: number) => g.cx + (order - last / 2) * (width + gap);
   return (
-    <Animated.View exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
-      {STRONGEST_FIRST.map((suit, order) => {
-        const ace = suit * 10 + 1;
-        const x = cx + (order - 1.5) * (WIDTH + GAP) * u;
-        const open = picked === ace;
-        const rest = { x, y, rot: 0, scale: width / size.width, face: true };
-        const pose: Pose = {
-          ...rest,
-          ...(open && { x: x + (cx - x) * 0.6, y: top + size.height / 2, scale: 1 / 1.1 }),
-          z: 1,
-          lift: open ? 1 : 0,
-          glow: false,
-          dim: false,
-          gone: false,
-          delay: 0,
-          kind: "hand",
-        };
+    <>
+      {piles.map((pile, order) => {
+        const spot = { x: at(order), y, width };
+        const [top, ...behind] = pile.cards;
+        const open = picked === top;
+        const look = open
+          ? { x: spot.x + (g.cx - spot.x) * 0.6, scale: 1 / 1.1, lift: 1 }
+          : undefined;
         return (
           <Animated.View
-            key={suit}
+            key={pile.name}
             entering={settle(160 + order * 110)}
             pointerEvents="box-none"
-            style={[styles.fill, { transformOrigin: [x, y, 0], zIndex: open ? 2 : 0 }]}
+            style={[styles.fill, { transformOrigin: [spot.x, y, 0], zIndex: open ? 2 : 0 }]}
           >
-            {Array.from({ length: BEHIND }, (_, index) => (
-              <View
-                key={index}
-                pointerEvents="none"
-                style={[box.abs, { left: x - width / 2, top: top + index * TAIL * u }]}
-              >
-                <CardFace face={cardFaces[ace + BEHIND - index]} width={width} />
-              </View>
-            ))}
             <Txt
-              size={15 * u}
+              size={16 * u}
               center
+              numberOfLines={1}
               style={[
                 box.abs,
-                { left: x - LABEL * u, width: LABEL * 2 * u, top: y + width * 0.8 + 7 * u },
+                {
+                  left: spot.x - (width + gap) / 2,
+                  width: width + gap,
+                  top: y + width * 0.8 + 9 * u,
+                },
               ]}
             >
-              {t.cards.suits[suit]}
+              {pile.name}
             </Txt>
-            <Card
-              card={ace}
-              width={size.width}
-              height={size.height}
-              pose={pose}
-              spawn={rest}
-              seat={0}
-              color={seatColors[0]}
-              fx={fx}
-              hand={false}
-              peek
-              ready={false}
-              line={0}
-              onTap={onTap}
-              onDrop={ignore}
-              onHold={ignore}
-              onOut={ignore}
-            />
+            {behind.map((card, index) => (
+              <View
+                key={card}
+                pointerEvents="none"
+                style={[
+                  box.abs,
+                  { left: spot.x - width / 2, top: y - width * 0.8 - (index + 1) * TAIL * u },
+                  { zIndex: -index - 1 },
+                ]}
+              >
+                <CardFace face={cardFaces[card]} width={width} />
+              </View>
+            ))}
+            <Shown g={g} fx={fx} card={top} spot={spot} look={look} onTap={onTap} />
           </Animated.View>
         );
       })}
-      {ranked && [0, 1, 2].map((order) => <Beats key={order} x={cx} y={y} u={u} order={order} />)}
+    </>
+  );
+}
+
+function ranks() {
+  const names = t.cards.ranks;
+  return [
+    { cards: [21], name: names[1] },
+    { cards: [27, 26, 25, 24], name: t.tutorial.numbers },
+    { cards: [28], name: names[8] },
+    { cards: [29], name: names[9] },
+    { cards: [30], name: names[10] },
+  ];
+}
+
+function suits() {
+  return t.cards.suits.map((name, suit) => ({ cards: [suit * 10 + 1], name }));
+}
+
+export const Strength = memo(function Strength({
+  g,
+  fx,
+  of,
+}: {
+  g: Geometry;
+  fx: Fx;
+  of: "ranks" | "suits";
+}) {
+  return (
+    <Animated.View exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
+      <Scale g={g} />
+      <Animated.View key={of} exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
+        <Row g={g} fx={fx} piles={of === "ranks" ? ranks() : suits()} />
+      </Animated.View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
-  sign: { position: "absolute", zIndex: 1, alignItems: "center", justifyContent: "center" },
 });

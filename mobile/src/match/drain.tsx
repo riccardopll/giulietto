@@ -89,8 +89,6 @@ export function TimeBar({
       entering={popIn()}
       exiting={popOut()}
       pointerEvents="none"
-      accessible
-      accessibilityLabel={label}
       style={[styles.bar, { left: 16 * u, top: g.barY - height / 2 }]}
     >
       <View style={[styles.shade, { top: 3 * u, height, borderRadius: height / 2 }]} />

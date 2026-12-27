@@ -13,17 +13,13 @@ const REACH = 3;
 
 export function Tap({
   children,
-  label,
   onPress,
   disabled = false,
-  selected,
   inner,
 }: {
   children: ReactNode;
-  label: string;
   onPress: () => void;
   disabled?: boolean;
-  selected?: boolean;
   inner?: StyleProp<ViewStyle>;
 }) {
   const pressed = useSharedValue(0);
@@ -40,9 +36,6 @@ export function Tap({
           Haptics.selectionAsync();
           onPress();
         }}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled, selected }}
       >
         {children}
       </Pressable>

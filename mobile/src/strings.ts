@@ -7,7 +7,6 @@ import { recall, remember } from "./session/identity";
 const english = {
   guest: "Guest",
   retry: "Retry",
-  back: "Back",
   close: "Close",
   namePlaceholder: "Your name",
   tabs: { play: "Play", profile: "Profile" },
@@ -41,6 +40,9 @@ const english = {
   tutorial: {
     title: "How to play",
     tip: "New here? Learn in one quick match!",
+    numbers: "2 to 7",
+    weakest: "Weakest",
+    strongest: "Strongest",
     legend: {
       lives: "Your lives",
       marks: "Fills up as you win the tricks you predicted",
@@ -68,7 +70,7 @@ const english = {
       next: "Each round has one card less. Let's play another one!",
       last: "Now the last round, with just one card each. The twist is that you can't see your own!",
       blind:
-        "This is my card, and yours is hidden.\nSay 1 if you think yours beats it, or 0 if not.",
+        "This is my card, and yours is hidden. Say 1 if you think yours beats it, or 0 if not.",
       end: "That's it! Now we start again from 6 cards. Tap ⎋ to leave anytime.",
     },
   },
@@ -77,24 +79,21 @@ const english = {
     empty: "Nobody is ranked yet",
     emptyHint: "Win a match against other players to take first place.",
     failed: "Could not load the leaderboard.",
-    stats: (name: string) => `${name}, more stats`,
   },
   lobby: {
     invite: "Invite friends",
     waiting: "Waiting for the host to start",
     addHint: "Tap a seat\nto add a bot",
-    count: (players: number, seats: number) => `${players} of ${seats} players`,
     rules: "Rules",
-    less: (rule: string) => `${rule}: less`,
-    more: (rule: string) => `${rule}: more`,
     done: "Done",
   },
   table: {
+    spectating: "You're spectating",
+    tableOf: (name: string) => `${name}'s table`,
     yourTurn: "Your turn",
     nextRound: "Next round",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
-    predict: (bid: number) => `Predict ${bid}`,
     howMany: "How many tricks?",
     rematchAsk: (name: string) => `${name} wants a rematch!`,
   },
@@ -109,7 +108,6 @@ const english = {
 const italian: typeof english = {
   guest: "Ospite",
   retry: "Riprova",
-  back: "Indietro",
   close: "Chiudi",
   namePlaceholder: "Il tuo nome",
   tabs: { play: "Gioca", profile: "Profilo" },
@@ -143,6 +141,9 @@ const italian: typeof english = {
   tutorial: {
     title: "Come si gioca",
     tip: "Prima volta? Impara in una partita!",
+    numbers: "Dal 2 al 7",
+    weakest: "Più debole",
+    strongest: "Più forte",
     legend: {
       lives: "Le tue vite",
       marks: "Si riempie quando fai la presa che hai dichiarato",
@@ -169,7 +170,7 @@ const italian: typeof english = {
       lost: "Una di troppo ◆ e perdi una vita. Io ho detto 1 e ne ho fatta 1: salvo!",
       next: "Ogni round si gioca con una carta in meno. Facciamone un altro!",
       last: "Ora l'ultimo round, con una sola carta a testa. Il bello è che non vedi la tua!",
-      blind: "Questa è la mia carta, la tua è coperta.\nDi' 1 se pensi di batterla, altrimenti 0.",
+      blind: "Questa è la mia carta, la tua è coperta. Di' 1 se pensi di batterla, altrimenti 0.",
       end: "Tutto qui! Ora si riparte da 6 carte. Tocca ⎋ per uscire quando vuoi.",
     },
   },
@@ -178,24 +179,21 @@ const italian: typeof english = {
     empty: "Ancora nessuno in classifica",
     emptyHint: "Vinci una partita contro altri giocatori per conquistare il primo posto.",
     failed: "Impossibile caricare la classifica.",
-    stats: (name) => `${name}, altre statistiche`,
   },
   lobby: {
     invite: "Invita amici",
     waiting: "In attesa dell'host…",
     addHint: "Tocca un posto\nper aggiungere un bot",
-    count: (players, seats) => `${players} giocatori su ${seats}`,
     rules: "Regole",
-    less: (rule) => `${rule}: meno`,
-    more: (rule) => `${rule}: più`,
     done: "Fatto",
   },
   table: {
+    spectating: "Stai guardando",
+    tableOf: (name: string) => `il tavolo di ${name}`,
     yourTurn: "Tocca a te",
     nextRound: "Prossimo round",
     connecting: "Connessione",
     reconnecting: "Riconnessione",
-    predict: (bid) => `Dichiara ${bid}`,
     howMany: "Quante prese?",
     rematchAsk: (name) => `${name} vuole la rivincita!`,
   },
@@ -209,19 +207,13 @@ const italian: typeof english = {
 
 function build(web: Messages, app: typeof english) {
   return {
-    name: "Giulietto",
     guest: app.guest,
     you: web.you,
-    lives: web.lives,
-    seconds: web.seconds,
     secondsShort: web.secondsShort,
-    spectators: web.spectators,
     cancel: web.cancel,
     save: web.save,
     retry: app.retry,
-    join: web.join,
     accept: web.accept,
-    back: app.back,
     close: app.close,
     editName: web.editName,
     namePlaceholder: app.namePlaceholder,
@@ -242,9 +234,6 @@ function build(web: Messages, app: typeof english) {
     table: {
       ...web.table,
       ...app.table,
-      tally: web.match.tally,
-      aceLow: web.cards.lowOption,
-      aceHigh: web.cards.highOption,
     },
     results: { ...web.results, ...app.results },
     errors: { ...web.errors, ...app.errors },
@@ -303,10 +292,4 @@ export function errorMessage(error: unknown) {
 
 export function formatDecimal(value: number) {
   return value.toFixed(1).replace(".", locale === "it" ? "," : ".");
-}
-
-export function cardLabel(card: number) {
-  const rank = ((card - 1) % 10) + 1;
-  const ranks: Record<number, string | undefined> = t.cards.ranks;
-  return t.cards.name(ranks[rank] ?? String(rank), t.cards.suits[Math.floor((card - 1) / 10)]);
 }

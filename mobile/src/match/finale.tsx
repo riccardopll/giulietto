@@ -10,7 +10,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { REMATCH_INVITE_MS } from "../../../src/shared/rematch";
-import { isCalm } from "../clock";
 import { t } from "../strings";
 import { buttonSize, colors, ink, seatColors } from "../theme";
 import { Badge } from "../ui/badge";
@@ -96,28 +95,26 @@ function Rival({ u, row, wide, tilt }: { u: number; row: Standing; wide: number;
 
 function Invite({ u, from, tail }: { u: number; from: Standing; tail: number }) {
   return (
-    <View accessible accessibilityRole="alert" accessibilityLabel={t.table.rematchAsk(from.name)}>
-      <Bubble
-        u={u}
-        tail={tail}
-        inner={[
-          box.row,
-          { gap: 11 * u, paddingLeft: 10 * u, paddingRight: 14 * u, paddingVertical: 7 * u },
-        ]}
+    <Bubble
+      u={u}
+      tail={tail}
+      inner={[
+        box.row,
+        { gap: 11 * u, paddingLeft: 10 * u, paddingRight: 14 * u, paddingVertical: 7 * u },
+      ]}
+    >
+      <Badge size={42 * u} color={from.color} bot={from.bot} tilt={-4} />
+      <Txt
+        size={20 * u}
+        color={ink}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+        style={box.grow}
       >
-        <Badge size={42 * u} color={from.color} bot={from.bot} tilt={-4} />
-        <Txt
-          size={20 * u}
-          color={ink}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          style={box.grow}
-        >
-          {t.table.rematchAsk(from.name)}
-        </Txt>
-      </Bubble>
-    </View>
+        {t.table.rematchAsk(from.name)}
+      </Txt>
+    </Bubble>
   );
 }
 
@@ -153,7 +150,7 @@ export const Finale = memo(function Finale({
   const lift = useSharedValue(asked ? 1 : 0);
   const left = useSharedValue(0);
   useEffect(() => {
-    lift.set(withTiming(asked ? 1 : 0, isCalm() ? { duration: 0 } : LIFT));
+    lift.set(withTiming(asked ? 1 : 0, LIFT));
   }, [asked, lift]);
   useEffect(() => {
     const remaining = Math.max(0, until - Date.now());
@@ -201,7 +198,6 @@ export const Finale = memo(function Finale({
             caps
             numberOfLines={1}
             adjustsFontSizeToFit
-            accessibilityRole="header"
             style={raise(5)}
           >
             {`${champion.you ? t.results.youWin : t.results.wins(champion.name)}!`}

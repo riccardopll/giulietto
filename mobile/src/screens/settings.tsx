@@ -46,8 +46,6 @@ function Languages({ m, onClose }: { m: Metrics; onClose: () => void }) {
           return (
             <Tap
               key={language.locale}
-              label={language.name}
-              selected={selected}
               onPress={() => {
                 setLocale(language.locale);
                 onClose();
@@ -105,7 +103,6 @@ function Credits({ m, onClose }: { m: Metrics; onClose: () => void }) {
         {LINKS.map(({ text, url }) => (
           <Tap
             key={text}
-            label={t.credits[text]}
             onPress={() => openPage(url)}
             inner={{ paddingVertical: 6 * m.s, paddingHorizontal: 12 * m.s }}
           >
@@ -179,7 +176,7 @@ function Row({
   onPress: () => void;
 }) {
   return (
-    <Tap label={value ? `${label}, ${value}` : label} onPress={onPress}>
+    <Tap onPress={onPress}>
       <Panel
         color={color}
         {...surface("row", m.s)}
@@ -242,7 +239,7 @@ export function Settings({
         <Page
           m={m}
           title={t.settings.title}
-          left={<CornerButton s={m.s} icon={glyphs.back} label={t.back} onPress={onBack} />}
+          left={<CornerButton s={m.s} icon={glyphs.back} onPress={onBack} />}
         >
           <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s, gap: 10 * m.s }}>
             <Row

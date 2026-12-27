@@ -1,5 +1,4 @@
 import { useCallback, useEffect } from "react";
-import { AccessibilityInfo } from "react-native";
 import {
   makeMutable,
   useDerivedValue,
@@ -9,26 +8,10 @@ import {
 } from "react-native-reanimated";
 
 export const clock = makeMutable(0);
-export const ambient = makeMutable(0);
 export const slow = makeMutable(0);
-export const drift = makeMutable(0);
-export const calm = makeMutable(false);
 const SLOW_STEP = 0.03;
 const BEAT = 2.4;
 const PRESS = 1.5;
-let still = false;
-
-function settle(on: boolean) {
-  still = on;
-  calm.set(on);
-}
-
-void AccessibilityInfo.isReduceMotionEnabled().then(settle);
-AccessibilityInfo.addEventListener("reduceMotionChanged", settle);
-
-export function isCalm() {
-  return still;
-}
 
 function nudge(time: number) {
   "worklet";
@@ -41,9 +24,9 @@ function nudge(time: number) {
 export function useNudge(delay: number) {
   const born = useSharedValue(Infinity);
   useEffect(() => {
-    born.set(ambient.get() + delay);
+    born.set(clock.get() + delay);
   }, [born, delay]);
-  return useDerivedValue(() => nudge(ambient.value - born.value));
+  return useDerivedValue(() => nudge(clock.value - born.value));
 }
 
 export function useClock() {
@@ -52,10 +35,8 @@ export function useClock() {
       "worklet";
       const step = (frame.timeSincePreviousFrame ?? 0) / 1000;
       clock.set(clock.get() + step);
-      if (!calm.get()) ambient.set(ambient.get() + step);
       if (clock.get() - slow.get() < SLOW_STEP) return;
       slow.set(clock.get());
-      drift.set(ambient.get());
     }, []),
   );
 }

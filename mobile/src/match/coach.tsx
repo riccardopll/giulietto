@@ -8,7 +8,7 @@ import { Bubble } from "../ui/bubble";
 import { popIn, popOut } from "../ui/motion";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
-import { Deck } from "./deck";
+import { Strength } from "./deck";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { Legend } from "./legend";
@@ -16,7 +16,6 @@ import type { Lesson } from "./lesson";
 import { MarkFace } from "./seat";
 import { glyphs } from "./sprites";
 
-const ABOVE = 30;
 const BELOW = 63;
 const WAIT = 1.2;
 const WIDE = 272;
@@ -27,7 +26,12 @@ const SYMBOL = /(◆|⎋)/;
 function Extra({ size }: { size: number }) {
   return (
     <View style={{ width: size * 1.05, height: size * 0.9 }}>
-      <View style={[styles.extra, { width: size * 0.85, height: size * 1.2, left: size * 0.1 }]}>
+      <View
+        style={[
+          styles.extra,
+          { width: size * 0.85, height: size * 1.2, left: size * 0.1, top: size * -0.24 },
+        ]}
+      >
         <MarkFace state="over" width={size * 0.85} />
       </View>
     </View>
@@ -96,15 +100,6 @@ function More({ u }: { u: number }) {
   );
 }
 
-function placeBubble(g: Geometry, waits: Lesson["waits"]) {
-  const { u, cx, height } = g;
-  const { y } = g.seats[1];
-  const width = WIDE * u;
-  if (waits) return { left: cx - width / 2, width, top: y + BELOW * u, tail: width / 2, up: true };
-  const left = 68 * u;
-  return { left, right: 14 * u, bottom: height - y + ABOVE * u, tail: cx - left, up: false };
-}
-
 export function Coach({
   g,
   fx,
@@ -120,10 +115,10 @@ export function Coach({
   const { step, waits } = lesson;
   if (step === "legend") return <Legend g={g} onNext={onNext} />;
   const text = t.tutorial.steps[step];
-  const spoken = text.replace(` ${EXTRA}`, "").replace(EXIT, t.table.leave);
-  const { up, tail, ...place } = placeBubble(g, waits);
+  const width = WIDE * u;
+  const place = { left: g.cx - width / 2, width, top: g.seats[1].y + BELOW * u };
   const bubble = (
-    <Bubble u={u} tail={tail} up={up} inner={{ paddingVertical: 7 * u }}>
+    <Bubble u={u} tail={width / 2} up inner={{ paddingVertical: 7 * u }}>
       <Txt size={16 * u} color={ink} center style={{ marginHorizontal: 11 * u }}>
         {text.split(SYMBOL).map((part, index) => {
           if (part === EXTRA) return <Extra key={index} size={13 * u} />;
@@ -143,17 +138,17 @@ export function Coach({
         style={[box.abs, place]}
       >
         {waits ? (
-          <Tap label={spoken} onPress={onNext}>
+          <Tap onPress={onNext}>
             {bubble}
             <More u={u} />
           </Tap>
         ) : (
-          <View accessible accessibilityRole="alert">
-            {bubble}
-          </View>
+          bubble
         )}
       </Animated.View>
-      {(step === "deck" || step === "suits") && <Deck g={g} fx={fx} ranked={step === "suits"} />}
+      {(step === "deck" || step === "suits") && (
+        <Strength g={g} fx={fx} of={step === "deck" ? "ranks" : "suits"} />
+      )}
     </>
   );
 }
@@ -161,6 +156,6 @@ export function Coach({
 const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: ink },
   disc: { backgroundColor: ink },
-  extra: { position: "absolute", top: 0, transform: [{ rotate: "5deg" }] },
+  extra: { position: "absolute", transform: [{ rotate: "5deg" }] },
   forward: { transform: [{ scaleX: -1 }] },
 });

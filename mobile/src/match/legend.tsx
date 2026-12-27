@@ -45,8 +45,6 @@ export function Legend({ g, onNext }: { g: Geometry; onNext: () => void }) {
           Haptics.selectionAsync();
           onNext();
         }}
-        accessibilityRole="button"
-        accessibilityLabel={`${lives}. ${marks}. ${total}. ${go}`}
       >
         <Animated.View
           entering={popIn(300)}
