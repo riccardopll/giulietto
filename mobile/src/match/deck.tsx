@@ -21,7 +21,6 @@ const GAP = 16;
 const TAIL = 4;
 const SCALE = { top: 302, height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
 const SHADES = [colors.tile, colors.skyPink, seatColors[0]];
-const DUEL_MS = 1300;
 const ignore = () => {};
 
 type Pile = { cards: number[]; name: string };
@@ -178,22 +177,6 @@ function Row({ g, fx, piles }: { g: Geometry; fx: Fx; piles: Pile[] }) {
   );
 }
 
-function Duel({ g, fx }: { g: Geometry; fx: Fx }) {
-  const { u, cx, focus: y, trickW } = g;
-  const loser = { x: cx - 50 * u, y, width: trickW };
-  const winner = { x: cx + 40 * u, y, width: trickW * 1.3 };
-  return (
-    <Animated.View
-      entering={settle(DUEL_MS)}
-      pointerEvents="none"
-      style={[styles.fill, { transformOrigin: [cx, y, 0] }]}
-    >
-      <Shown g={g} fx={fx} card={30} spot={loser} look={{ dim: true }} />
-      <Shown g={g} fx={fx} card={32} spot={winner} look={{ glow: true }} />
-    </Animated.View>
-  );
-}
-
 function ranks() {
   const names = t.cards.ranks;
   return [
@@ -222,7 +205,6 @@ export const Strength = memo(function Strength({
     <Animated.View exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
       <Scale g={g} />
       <Animated.View key={of} exiting={fadeAway()} pointerEvents="box-none" style={styles.fill}>
-        {of === "suits" && <Duel g={g} fx={fx} />}
         <Row g={g} fx={fx} piles={of === "ranks" ? ranks() : suits()} />
       </Animated.View>
     </Animated.View>
