@@ -16,7 +16,7 @@ import type { Fx } from "./fx";
 import { cardSize, type Geometry, type Pose } from "./layout";
 import { popIn } from "./pop";
 
-const MIDDLE = 162;
+const MIDDLE = 220;
 const SIDE = 16;
 const GAP = 16;
 const TAIL = 4;
@@ -186,7 +186,7 @@ export const Ranks = memo(function Ranks({ g, fx }: { g: Geometry; fx: Fx }) {
 
 function Duel({ g, fx }: { g: Geometry; fx: Fx }) {
   const { u, cx, trickW } = g;
-  const y = g.cy + 62 * u;
+  const y = g.focus;
   const winner = { x: cx - 46 * u, y, width: trickW * 1.3 };
   const loser = { x: cx + 54 * u, y, width: trickW };
   return (

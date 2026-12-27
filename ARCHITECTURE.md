@@ -202,6 +202,8 @@ The coach shows cards under the table, where the hand comes later, because they
 do not fit inside the ring. Rows go from the strongest to the weakest, and the
 picture cards have names because the coach asks for them by name. The ranks use
 Cups: the Ace of Coins turns out to be special a few steps later.
+The coach's bubbles open towards the middle of the table, so at this table the
+played cards lie side by side below them instead of in front of each player.
 The coach's bubble talks about the game; symbols on the table get labels on a
 dimmed screen instead. A turn there lasts 30 seconds, counted from the tap that
 closes a waiting bubble; when it runs out, the move the coach asks for plays

@@ -119,9 +119,10 @@ export function Table({
   const players = tableOrder(game).seats.length;
   const me = findPlayer(game, game.you);
   const watcher = !me;
+  const coached = !!coach;
   const g = useMemo(
-    () => geometry(width, height, top, bottom, players, watcher),
-    [width, height, top, bottom, players, watcher],
+    () => geometry(width, height, top, bottom, players, watcher, coached),
+    [width, height, top, bottom, players, watcher, coached],
   );
   const lesson =
     scene.live && (stage === "table" || stage === "result") ? (coach?.lesson ?? null) : null;
@@ -414,7 +415,7 @@ export function Table({
           <Pressable style={styles.fill} onPress={() => update({ ace: false })} />
           <Chunk
             x={g.cx - 58 * g.u}
-            y={g.cy + 108 * g.u}
+            y={g.focus + 108 * g.u}
             size={86 * g.u}
             color={colors.white}
             delay={60}
@@ -424,7 +425,7 @@ export function Table({
           </Chunk>
           <Chunk
             x={g.cx + 58 * g.u}
-            y={g.cy + 108 * g.u}
+            y={g.focus + 108 * g.u}
             size={86 * g.u}
             color={colors.white}
             delay={130}

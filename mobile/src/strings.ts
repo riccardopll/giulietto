@@ -68,7 +68,7 @@ const english = {
       next: "Each round has one card less. Let's play another one!",
       last: "Now the last round, with just one card each. The twist is that you can't see your own!",
       blind:
-        "This is my card, and yours is hidden.\nSay 1 if you think yours beats it, or 0 if not.",
+        "This is my card, and yours is hidden. Say 1 if you think yours beats it, or 0 if not.",
       end: "That's it! Now we start again from 6 cards. Tap ⎋ to leave anytime.",
     },
   },
@@ -166,7 +166,7 @@ const italian: typeof english = {
       lost: "Una di troppo ◆ e perdi una vita. Io ho detto 1 e ne ho fatta 1: salvo!",
       next: "Ogni round si gioca con una carta in meno. Facciamone un altro!",
       last: "Ora l'ultimo round, con una sola carta a testa. Il bello è che non vedi la tua!",
-      blind: "Questa è la mia carta, la tua è coperta.\nDi' 1 se pensi di batterla, altrimenti 0.",
+      blind: "Questa è la mia carta, la tua è coperta. Di' 1 se pensi di batterla, altrimenti 0.",
       end: "Tutto qui! Ora si riparte da 6 carte. Tocca ⎋ per uscire quando vuoi.",
     },
   },
