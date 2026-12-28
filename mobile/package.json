@@ -6,6 +6,9 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
+    "phone": "node scripts/phone.mjs",
+    "release": "npx eas-cli@latest build --profile production --auto-submit --platform",
+    "update": "EXPO_PUBLIC_VARIANT=production npx eas-cli@latest update --channel production --environment production --message",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -16,7 +19,6 @@
     "expo-clipboard": "~58.0.4",
     "expo-crypto": "~58.0.9",
     "expo-font": "~58.0.12",
-    "expo-glass-effect": "~58.0.6",
     "expo-haptics": "~58.0.8",
     "expo-keep-awake": "~58.0.4",
     "expo-secure-store": "~58.0.4",

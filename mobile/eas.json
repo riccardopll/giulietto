@@ -1,22 +1,15 @@
 {
   "cli": {
     "version": ">= 28.5.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "remote",
+    "requireCommit": true
   },
   "build": {
-    "simulator": {
-      "channel": "preview",
-      "ios": { "simulator": true, "buildConfiguration": "Release" }
-    },
-    "preview": {
-      "channel": "preview",
-      "distribution": "internal",
-      "android": { "buildType": "apk" }
-    },
     "production": {
       "channel": "production",
       "distribution": "store",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": { "EXPO_PUBLIC_VARIANT": "production" }
     }
   },
   "submit": {

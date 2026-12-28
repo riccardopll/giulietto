@@ -72,7 +72,9 @@ and the star the middle one (50%).
 On iOS the icon is `mobile/assets/giulietto.icon`, layers from which the system
 makes the light, dark, tinted, and clear versions. On Android it is three squares
 drawn from `art/android-*.svg`; the phone cuts its own shape, so only their middle
-two thirds are safe. A change to the icon must reach all of them.
+two thirds are safe. A change to the icon must reach all of them. The dev
+icon in `mobile/assets/dev` is the same one with a DEV label across a corner;
+`node scripts/draw-icons.mjs` makes it, so never edit it.
 
 ## Mobile
 
@@ -88,35 +90,42 @@ missing.
 The app talks to the same server as the web client. `EXPO_PUBLIC_API_URL` sets
 the address at build time; without it a release build uses
 `https://giulietto.online` and a debug build `http://localhost:5173`.
-`EXPO_PUBLIC_DEV_TOOLS=1` adds an offline demo table and its panel. A player
+The dev variant adds an offline demo table and its panel. A player
 is a random token in the device's secure store, separate from web players.
 
-EAS makes and signs the builds for devices and stores; the project is
-`@riccardopll/giulietto`. `mobile/eas.json` has three profiles: `simulator` is
-an unsigned release build for the iOS simulator, `preview` installs on
-registered test devices and is an APK on Android, and `production` goes to the
-stores. No profile sets `EXPO_PUBLIC_API_URL` or the dev tools. Build numbers
-live on EAS, not in git, and `production` raises them on every build; `version`
-in `app.json` is the version the stores show. An EAS build gets the tracked
-files of the whole repository but installs only the packages of `mobile/` and
-runs no root script, so the app can import only root files that are in git and
-need no root package.
+The app has two variants, chosen by `EXPO_PUBLIC_VARIANT` in `mobile/app.config.ts`,
+which sets the name, id, and icon. Without it the variant is `dev`, so nothing
+reaches the stores by accident. Run these in `mobile/`:
+
+| Variant      | Command               | App                                       | Version shown in the settings |
+| ------------ | --------------------- | ----------------------------------------- | ----------------------------- |
+| `dev`        | `npm run phone`       | Giulietto Dev, installed by cable, own id | `1.0.0 dev (commit)`          |
+| `production` | `npm run release ios` | Giulietto, for TestFlight and the stores  | `1.0.0 (4)`                   |
+
+A `+` after the commit means uncommitted changes. `npm run ios` puts the dev variant
+on a simulator. TestFlight has no variant of its own: it needs the public app's id,
+and with one icon the build that was tested is the build that ships.
+
+EAS makes, signs, and uploads the production builds; the project is
+`@riccardopll/giulietto`. It builds only committed code. No profile sets
+`EXPO_PUBLIC_API_URL`. The version lives only in `mobile/package.json`; raise it with
+`npm version patch` in `mobile/`, only for a new public release. Build numbers live
+on EAS, not in git, and every build raises them. An EAS
+build gets the tracked files of the whole repository but installs only the packages
+of `mobile/` and runs no root script, so the app can import only root files that are
+in git and need no root package.
 
 EAS Update replaces the JavaScript and the assets of an installed release build
 without a store release. The build checks when it starts, downloads in the
 background, and runs the update from the next cold start; the app has no code
-for this. `production` builds read the channel `production`; `preview` and
-`simulator` builds read `preview`. An update goes to `preview` first and to
-`production` only after it was tried on a test build. The runtime version is a
-fingerprint of the app's native part, so an update reaches only installed builds
-with the same one, whatever their `version`. A change that needs a new native
-build, such as a package with native code, an Expo SDK upgrade, or a native
-setting in `app.json`, changes the fingerprint and must ship as a store build.
-Raise `version` only for a new public release. `eas update` needs
-`--environment`, which adds that EAS environment's variables to the shell's. An
-update bakes in whatever `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_DEV_TOOLS` it
-finds there, so keep both out of the EAS environments and unset in the shell
-that publishes. `platforms` in `app.json` names only iOS and Android, because
+for this. `npm run update "message"` sends one to testers and public players at once,
+so try it in the dev app first. Dev builds take no updates. The runtime
+version is a fingerprint of the app's native part, so an update reaches only installed
+builds with the same one, whatever their version. A
+change that needs a new native build, such as a package with native code, an Expo SDK
+upgrade, or a native setting in `app.json`, changes the fingerprint and must ship as a
+new build. An update bakes in the `EXPO_PUBLIC_API_URL` it finds, so keep it out of the
+EAS environments and unset in the shell that publishes. `platforms` in `app.json` names only iOS and Android, because
 `eas update` exports every platform named there and the app has no web build.
 
 `mobile/src/session` holds the table session and the stats, in plain TypeScript
@@ -163,9 +172,7 @@ the sheet has started to leave. The app root advances the one clock.
 
 The tab bar is drawn like the rest of the game, solid with ink edges, and not in
 Apple's glass: a cartoon button on glass read as two styles. Only the open page
-shows its label, under an icon that pops out of the bar. `expo-glass-effect` is
-no longer used; remove it with the next native build, because removing it alone
-would keep installed apps from getting updates.
+shows its label, under an icon that pops out of the bar.
 
 The menu shows people and ranks as playing cards: the top three of the
 leaderboard are the King, Knight, and Jack of Coins. The logo is drawn from the
