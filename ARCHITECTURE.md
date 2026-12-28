@@ -361,9 +361,9 @@ cuts off a running animation, and the choreography after a trick fits within
 
 The app has six ready-made phrases and no pictures; the website has the same
 phrases and its older pictures. Both go through the same server, which knows how
-long each one lasts. A new phrase can replace the sender's last one after a
-second; a picture has to end first. In the app the menu always opens, and a
-phrase picked too early goes out when the second is up. Phrases travel as ids,
+long each one lasts. A new phrase can replace the sender's last one after two
+seconds; a picture has to end first. In the app the menu always opens, and a
+phrase picked too early goes out when they are up. Phrases travel as ids,
 so every player reads them in their own language; the app has no free text. The
 app ignores the website's pictures, which must not ship in it. Any picture we
 add to the app must be our own art and suit the cards.

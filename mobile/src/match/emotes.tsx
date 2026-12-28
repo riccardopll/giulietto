@@ -16,7 +16,8 @@ import type { Geometry, SeatSpot } from "./layout";
 const WIDTH = 176;
 const HEIGHT = 56;
 const BESIDE = 27;
-const ABOVE = 15;
+const ABOVE = 18;
+const LIFT = 5;
 
 function appear() {
   return new Keyframe({
@@ -53,8 +54,8 @@ function SeatPhrase({ g, spot, id }: { g: Geometry; spot: SeatSpot; id: Phrase }
   const width = WIDTH * u;
   const height = HEIGHT * u;
   const place = {
-    left: { left: spot.x + BESIDE * u, top: spot.y - height / 2 },
-    right: { left: spot.x - BESIDE * u - width, top: spot.y - height / 2 },
+    left: { left: spot.x + BESIDE * u, top: spot.y - LIFT * u - height / 2 },
+    right: { left: spot.x - BESIDE * u - width, top: spot.y - LIFT * u - height / 2 },
     bottom: { left: spot.x - width / 2, top: spot.y - ABOVE * u - height },
   }[side];
   return (

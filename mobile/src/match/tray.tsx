@@ -14,7 +14,7 @@ import { popIn, popOut } from "./pop";
 import { sprites } from "./sprites";
 import { TUNING } from "./tuning";
 
-const TOP = 172;
+const TOP = 262;
 const EDGE = 16;
 const GAP = 8;
 const TALL = 44;

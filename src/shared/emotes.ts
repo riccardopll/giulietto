@@ -18,7 +18,7 @@ export function emoteMs(id: EmoteId): number {
 }
 
 export function emoteWaitMs(id: EmoteId): number {
-  return isPhrase(id) ? 1000 : emoteMs(id);
+  return isPhrase(id) ? 2000 : emoteMs(id);
 }
 
 export function sendEmote(game: Game, id: string, emote: EmoteId, now: number) {
