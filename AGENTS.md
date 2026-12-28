@@ -8,10 +8,12 @@ already shows.
 Prefer simpler architecture over backward compatibility. Remove obsolete code,
 schemas, data, and tests. Do not keep tests only to record past bugs.
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the UI, game
-architecture, emote artwork, or animation; [TESTS.md](TESTS.md) before testing;
-[PR.md](PR.md) before opening, updating, or merging a pull request.
+Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the website, the server,
+the app, or the artwork, and [BOT.md](BOT.md) before changing the bot or its
+training.
 
-Read [BOT.md](BOT.md) before changing the bot, training, or benchmarks.
+After making changes, run `npm run lint` and fix all errors. After changing the
+website's screens or player flows, also run `npm run test:ui`.
 
-After making changes, run `npm run lint` and fix all errors.
+In matches on the live server, name automated players `bot_1` to `bot_6` and keep
+the match data unless the user asks to delete it.
