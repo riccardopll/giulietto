@@ -105,6 +105,23 @@ test("players rename only themselves in the lobby and keep the name on reconnect
   expect((await api.post(spectator, { action: "rename", code, name: "bot_4" })).status).toBe(400);
 });
 
+test("the table marks players who joined from the website", async () => {
+  const [app, web] = [guest(1), guest(2)];
+  const response = await SELF.fetch("http://game.test/api/game", {
+    method: "POST",
+    headers: { "x-player-token": app.token },
+    body: JSON.stringify({
+      action: "create",
+      name: app.name,
+      commandId: crypto.randomUUID(),
+      web: true,
+    }),
+  });
+  const { code } = (await response.json()) as GameView;
+  const { players } = await api.state(web, { action: "join", code });
+  expect(players.map((player) => player.web)).toEqual([false, true]);
+});
+
 test("WebSockets send each player their own hand and broadcast accepted moves", async () => {
   const host = guest(1);
   const other = guest(2);

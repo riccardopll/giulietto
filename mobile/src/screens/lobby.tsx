@@ -129,7 +129,15 @@ function Seat({
   onKick: () => void;
 }) {
   const size = BADGE * m.s;
-  const badge = <Badge size={size} color={color} bot={player.bot} tilt={tilt} />;
+  const badge = (
+    <Badge
+      size={size}
+      color={color}
+      bot={player.bot}
+      offline={!player.bot && !player.connected}
+      tilt={tilt}
+    />
+  );
   const corner = [box.abs, { right: -11 * m.s, top: -11 * m.s }];
   return (
     <Animated.View
@@ -175,14 +183,15 @@ function Seat({
             {t.lobby.host}
           </Tag>
         )}
-        {!player.bot && !player.connected && (
-          <Image
-            source={{ uri: sprites.offline }}
-            style={[
-              box.abs,
-              { right: -10 * m.s, bottom: -4 * m.s, width: 28 * m.s, height: 28 * m.s },
-            ]}
-          />
+        {player.web && (
+          <Tag
+            s={m.s}
+            caps
+            color={colors.skyBlue}
+            style={[box.abs, { [host ? "right" : "left"]: -10 * m.s, top: -9 * m.s }]}
+          >
+            {t.lobby.web}
+          </Tag>
         )}
       </View>
       <NameTag

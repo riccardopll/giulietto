@@ -17,8 +17,8 @@ export function inviteRematch(game: Game, id: string, code: string, now: number)
 }
 
 export function rematchLobby(game: Game, id: string, code: string, now: number) {
-  const { name, avatar, seat } = findPlayer(game, id)!;
-  const lobby = makeGame(code, { ...makePlayer(id, name, now, seat), avatar }, false);
+  const { name, avatar, seat, web } = findPlayer(game, id)!;
+  const lobby = makeGame(code, { ...makePlayer(id, name, now, seat), avatar, web }, false);
   lobby.startingLives = game.startingLives;
   lobby.turnSeconds = game.turnSeconds;
   for (const player of game.players)

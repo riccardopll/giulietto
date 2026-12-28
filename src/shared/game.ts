@@ -14,6 +14,7 @@ export type Player = {
   name: string;
   seat: number;
   bot?: boolean;
+  web?: boolean;
   lives: number;
   hand: number[];
   bid: number | null;

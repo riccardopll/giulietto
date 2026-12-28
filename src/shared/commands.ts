@@ -2,11 +2,12 @@ import type { AvatarId } from "./avatars";
 import type { EmoteId } from "./emotes";
 
 export type EntryCommand =
-  | { action: "create" | "match"; name?: string; avatar?: AvatarId }
+  | { action: "create" | "match"; name?: string; avatar?: AvatarId; web?: boolean }
   | {
       action: "join";
       name?: string;
       avatar?: AvatarId;
+      web?: boolean;
       matchmaking?: boolean;
       resume?: boolean;
     };

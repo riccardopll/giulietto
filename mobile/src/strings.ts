@@ -81,6 +81,7 @@ const english = {
     waiting: "Waiting for the host to start",
     addHint: "Tap a seat\nto add a bot",
     rules: "Rules",
+    web: "Web",
     done: "Done",
   },
   table: {
@@ -178,6 +179,7 @@ const italian: typeof english = {
     waiting: "In attesa dell'host…",
     addHint: "Tocca un posto\nper aggiungere un bot",
     rules: "Regole",
+    web: "Web",
     done: "Fatto",
   },
   table: {

@@ -390,6 +390,18 @@ function offline() {
   });
 }
 
+function unplugged() {
+  return icon((canvas) => {
+    const waves = path("M10 42 Q50 4 90 42 M29 62 Q50 43 71 62");
+    canvas.drawPath(waves, line(ink, 19));
+    canvas.drawCircle(50, 82, 13, fill(ink));
+    canvas.drawPath(waves, line(colors.paper, 10));
+    canvas.drawCircle(50, 82, 8, fill(colors.paper));
+    canvas.drawLine(18, 14, 82, 88, line(ink, 19));
+    canvas.drawLine(18, 14, 82, 88, line(colors.warn, 10));
+  });
+}
+
 function eye() {
   return icon((canvas) => {
     const shape = path("M8 50 Q50 10 92 50 Q50 90 8 50 Z");
@@ -470,6 +482,7 @@ export const sprites = {
   robot: robot(),
   flag: flag(),
   offline: offline(),
+  unplugged: unplugged(),
   eye: eye(),
   shade: shade(),
   spark: spark(seatColors[0]),
