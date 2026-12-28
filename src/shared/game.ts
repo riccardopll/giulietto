@@ -125,9 +125,6 @@ export function freeSeat(game: Game, wish?: number) {
 export function findPlayer<T extends { id: string }>(game: { players: T[] }, id: string) {
   return game.players.find((player) => player.id === id);
 }
-export function inPlay(game: { phase: Game["phase"] }) {
-  return game.phase === "bidding" || game.phase === "playing" || game.phase === "trick";
-}
 export function seatMs(game: Game) {
   return game.public ? ONLINE_SEAT_MS : LOBBY_SEAT_MS;
 }

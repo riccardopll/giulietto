@@ -65,3 +65,5 @@ export const wheelFaces: ImageSourcePropType[] = [
   require("../assets/wheel/9.webp"),
   require("../assets/wheel/22.webp"),
 ];
+
+export const phrases = require.context("../assets/phrases", true, /\.png$/);

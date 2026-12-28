@@ -22,18 +22,10 @@ import { DEFAULT_STARTING_LIVES } from "../../src/shared/game";
 import { DEFAULT_PLAYERS, type DemoOptions } from "./demo";
 import { popIn, popOut } from "./match/pop";
 import { useStable } from "./match/stable";
-import { FEEL, type Feel } from "./match/tuning";
 import { colors, font, ink, seatColors } from "./theme";
 
 const SNAP = { duration: 420, dampingRatio: 0.7 };
 const SAMPLE = 500;
-const FEELS: [keyof Feel, string][] = [
-  ["steadyDrag", "Drag"],
-  ["earlyPlay", "Early"],
-  ["flick", "Flick"],
-  ["landing", "Landing"],
-  ["stakes", "Stakes"],
-];
 
 function Row({
   label,
@@ -284,7 +276,6 @@ export function DevTools({
   const { width, height, top, u, size, low } = useFrame();
   const [open, setOpen] = useState(false);
   const [fps, setFps] = useState(false);
-  const feel = options.feel ?? FEEL;
   const [dock, setDock] = useState<Dock>(() => resting ?? { right: true, y: low });
   const sheet = Math.min(332 * u, width - 16 * u);
   const reach = size / 2 + 12 * u;
@@ -346,6 +337,8 @@ export function DevTools({
                   u={u}
                   onFlip={() => onChange({ ...options, tie: !options.tie })}
                 />
+              </View>
+              <View style={{ gap: 9 * u }}>
                 <Toggle
                   label="Last life"
                   on={options.lastLife ?? false}
@@ -353,17 +346,6 @@ export function DevTools({
                   onFlip={() => onChange({ ...options, lastLife: !options.lastLife })}
                 />
                 <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
-              </View>
-              <View style={{ gap: 9 * u }}>
-                {FEELS.map(([key, label]) => (
-                  <Toggle
-                    key={key}
-                    label={label}
-                    on={feel[key]}
-                    u={u}
-                    onFlip={() => onChange({ ...options, feel: { ...feel, [key]: !feel[key] } })}
-                  />
-                ))}
               </View>
             </View>
           </View>

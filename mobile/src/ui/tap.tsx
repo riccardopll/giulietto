@@ -15,27 +15,33 @@ export function Tap({
   children,
   onPress,
   disabled = false,
+  instant = false,
   inner,
 }: {
   children: ReactNode;
   onPress: () => void;
   disabled?: boolean;
+  instant?: boolean;
   inner?: StyleProp<ViewStyle>;
 }) {
   const pressed = useSharedValue(0);
   const squash = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.06 * pressed.value }] }));
+  const press = () => {
+    Haptics.selectionAsync();
+    onPress();
+  };
   return (
     <Animated.View style={squash}>
       <Pressable
         style={inner}
         hitSlop={REACH}
         disabled={disabled}
-        onPressIn={() => pressed.set(withTiming(1, PRESS_IN))}
-        onPressOut={() => pressed.set(withSpring(0, PRESS_OUT))}
-        onPress={() => {
-          Haptics.selectionAsync();
-          onPress();
+        onPressIn={() => {
+          pressed.set(withTiming(1, PRESS_IN));
+          if (instant) press();
         }}
+        onPressOut={() => pressed.set(withSpring(0, PRESS_OUT))}
+        onPress={instant ? undefined : press}
       >
         {children}
       </Pressable>

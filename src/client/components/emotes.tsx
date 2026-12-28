@@ -1,17 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Popover } from "radix-ui";
 import { Smile } from "lucide-react";
-import { EMOTE_COOLDOWN_MS, EMOTE_DURATION_MS, EMOTE_IDS, type Emote } from "../../shared/emotes";
+import {
+  emoteMs,
+  emoteWaitMs,
+  isPhrase,
+  PHRASES,
+  PICTURES,
+  type Emote,
+  type EmoteId,
+  type Phrase,
+} from "../../shared/emotes";
 import type { GameView } from "../../shared/game";
 import { Button } from "@ui/button";
-import { Bubble, MenuBubble, SideBubble, type Side } from "./bubble";
+import { Bubble, MenuBubble, PhraseBubble, SideBubble, type Side } from "./bubble";
 import { AnimatedWebp, preloadWebp } from "./animated-webp";
 import { t } from "../i18n";
 import { cn } from "../utils";
 
-export function useRecent(sentAt: number | undefined, serverTime: number, duration: number) {
+export function useRecent(emote: Emote | undefined, serverTime: number, length = emoteMs) {
   const [expired, setExpired] = useState<number>();
-  const remaining = sentAt === undefined ? 0 : duration - (serverTime - sentAt);
+  const sentAt = emote?.sentAt;
+  const remaining = emote ? length(emote.id) - (serverTime - emote.sentAt) : 0;
   useEffect(() => {
     if (sentAt === undefined || remaining <= 0) return;
     const timer = setTimeout(() => setExpired(sentAt), remaining);
@@ -20,7 +30,7 @@ export function useRecent(sentAt: number | undefined, serverTime: number, durati
   return sentAt !== undefined && expired !== sentAt && remaining > 0;
 }
 
-const EMOTES: Record<Emote["id"], { size: string; bust?: boolean }> = {
+const ART: Record<Exclude<EmoteId, Phrase>, { size: string; bust?: boolean }> = {
   chicken: { size: "h-[78.5px] w-[51.5px]", bust: true },
   perso: { size: "h-[86px] w-[108px]" },
   goblin: { size: "h-[53.7px] w-[76px]", bust: true },
@@ -28,8 +38,9 @@ const EMOTES: Record<Emote["id"], { size: string; bust?: boolean }> = {
   laughingGoblin: { size: "h-[54.2px] w-[48.5px]", bust: true },
 };
 
-function EmoteArt({ id, animated = false }: { id: Emote["id"]; animated?: boolean }) {
-  const { size, bust } = EMOTES[id];
+function EmoteArt({ id, animated = false }: { id: EmoteId; animated?: boolean }) {
+  if (isPhrase(id)) return t.emotes.names[id];
+  const { size, bust } = ART[id];
   const still = `/emotes/${id}-still.webp`;
   return (
     <span className={cn("absolute inset-0", bust && "[clip-path:inset(-40px_-40px_2.5px)]")}>
@@ -59,10 +70,15 @@ export function EmoteBubble({
   serverTime: number;
   name: string;
 }) {
-  const visible = useRecent(emote?.sentAt, serverTime, EMOTE_DURATION_MS);
+  const visible = useRecent(emote, serverTime);
   if (!emote || !visible) return null;
   return (
-    <Bubble key={emote.sentAt} label={t.emotes.sent(name, t.emotes.names[emote.id])}>
+    <Bubble
+      key={emote.sentAt}
+      label={t.emotes.sent(name, t.emotes.names[emote.id])}
+      ms={emoteMs(emote.id)}
+      phrase={isPhrase(emote.id)}
+    >
       <EmoteArt id={emote.id} animated />
     </Bubble>
   );
@@ -77,10 +93,15 @@ function SideReaction({
   serverTime: number;
   name: string;
 }) {
-  const visible = useRecent(emote.sentAt, serverTime, EMOTE_DURATION_MS);
+  const visible = useRecent(emote, serverTime);
   if (!visible) return null;
   return (
-    <SideBubble label={t.emotes.sent(name, t.emotes.names[emote.id])} {...placement(emote)}>
+    <SideBubble
+      label={t.emotes.sent(name, t.emotes.names[emote.id])}
+      ms={emoteMs(emote.id)}
+      phrase={isPhrase(emote.id)}
+      {...placement(emote)}
+    >
       <EmoteArt id={emote.id} animated />
     </SideBubble>
   );
@@ -99,7 +120,7 @@ export function ReactionRail({ game }: { game: GameView }) {
     ...game.players.filter((player) => player.lives <= 0),
   ]
     .flatMap((sender) =>
-      sender.emote && game.serverTime - sender.emote.sentAt < EMOTE_DURATION_MS
+      sender.emote && game.serverTime - sender.emote.sentAt < emoteMs(sender.emote.id)
         ? [{ ...sender, emote: sender.emote }]
         : [],
     )
@@ -131,12 +152,27 @@ export function EmotePicker({
   disabled: boolean;
   emote?: Emote;
   serverTime: number;
-  onSend: (emote: Emote["id"]) => void;
+  onSend: (emote: EmoteId) => void;
 }) {
   useEffect(() => {
-    for (const id of EMOTE_IDS) void preloadWebp(`/emotes/${id}.webp`).catch(() => {});
+    for (const id of PICTURES) void preloadWebp(`/emotes/${id}.webp`).catch(() => {});
   }, []);
-  const coolingDown = useRecent(emote?.sentAt, serverTime, EMOTE_COOLDOWN_MS);
+  const coolingDown = useRecent(emote, serverTime, emoteWaitMs);
+  const option = (id: EmoteId, bubble: ReactNode) => (
+    <button
+      key={id}
+      type="button"
+      className="block"
+      aria-label={t.emotes.send(t.emotes.names[id])}
+      onClick={() => {
+        if (disabled || coolingDown) return;
+        onSend(id);
+        onOpenChange(false);
+      }}
+    >
+      {bubble}
+    </button>
+  );
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
@@ -162,25 +198,21 @@ export function EmotePicker({
           collisionPadding={12}
           aria-label={t.emotes.menu}
           onOpenAutoFocus={(event) => event.preventDefault()}
-          className="z-50 grid w-auto grid-cols-5 gap-3 bg-transparent py-2"
+          className="z-50 grid w-auto gap-3 bg-transparent py-2"
         >
-          {EMOTE_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className="block"
-              aria-label={t.emotes.send(t.emotes.names[id])}
-              onClick={() => {
-                if (disabled || coolingDown) return;
-                onSend(id);
-                onOpenChange(false);
-              }}
-            >
-              <MenuBubble>
-                <EmoteArt id={id} />
-              </MenuBubble>
-            </button>
-          ))}
+          <div className="grid grid-cols-5 gap-3">
+            {PICTURES.map((id) =>
+              option(
+                id,
+                <MenuBubble>
+                  <EmoteArt id={id} />
+                </MenuBubble>,
+              ),
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-sm">
+            {PHRASES.map((id) => option(id, <PhraseBubble>{t.emotes.names[id]}</PhraseBubble>))}
+          </div>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

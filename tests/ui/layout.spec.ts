@@ -117,6 +117,14 @@ test("six players and full hands fit the smallest supported phone", async ({ pag
   await page.clock.runFor(1600);
   await expect(perso).toHaveCount(0);
 
+  await emoteTrigger.click();
+  await page.getByRole("button", { name: "Send Well played! emote" }).click();
+  await expect(page.getByRole("status", { name: /sent the Well played! emote/ })).toHaveText(
+    "Well played!",
+  );
+  await page.clock.runFor(300);
+  await screenshot(page, testInfo, "phrase");
+
   await page.getByRole("button", { name: "Chat", exact: true }).click();
   const chat = page.getByRole("dialog", { name: "Chat", exact: true });
   const composer = chat.getByLabel("Message", { exact: true });

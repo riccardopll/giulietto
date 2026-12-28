@@ -1,5 +1,5 @@
 import type { AvatarId } from "../../shared/avatars";
-import type { Emote } from "../../shared/emotes";
+import type { EmoteId } from "../../shared/emotes";
 import type { ErrorCode } from "../../shared/game-error";
 
 const count = (n: number, one: string, other: string) => `${n} ${n === 1 ? one : other}`;
@@ -153,12 +153,18 @@ export const en = {
   emotes: {
     menu: "Emotes",
     names: {
+      wellPlayed: "Well played!",
+      goodGame: "Good game!",
+      goodLuck: "Good luck!",
+      thanks: "Thanks!",
+      oops: "Oops!",
+      wow: "Wow!",
       chicken: "chicken",
       perso: "Perso",
       goblin: "goblin",
       princess: "princess",
       laughingGoblin: "laughing goblin",
-    } satisfies Record<Emote["id"], string>,
+    } satisfies Record<EmoteId, string>,
     send: (emote: string) => `Send ${emote} emote`,
     sent: (name: string, emote: string) => `${name} sent the ${emote} emote`,
   },

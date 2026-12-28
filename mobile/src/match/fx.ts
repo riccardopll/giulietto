@@ -22,6 +22,7 @@ export function createFx() {
     shakeX: makeMutable(0),
     shakeY: makeMutable(0),
     hot: makeMutable(0),
+    menu: makeMutable(0),
     timer: makeMutable(0),
     urgent: makeMutable(0),
     busy: makeMutable(0),

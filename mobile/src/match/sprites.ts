@@ -17,6 +17,8 @@ const SPARK = "M50 2 C54 32 68 46 98 50 C68 54 54 68 50 98 C46 68 32 54 2 50 C32
 const CROWN = "M10 84 L4 26 L28 48 L50 8 L72 48 L96 26 L90 84 Z";
 const ARROW = "M50 6 L94 52 L68 52 L68 94 L32 94 L32 52 L6 52 Z";
 const CROSS = "M26 26 L74 74 M74 26 L26 74";
+const CHAT =
+  "M27 8 H73 C88 8 95 15 95 28 V50 C95 63 88 70 73 70 H71 L70 87 C70 91 66 92 63 89 L45 70 H27 C12 70 5 63 5 50 V28 C5 15 12 8 27 8 Z";
 const PORTRAIT = Skia.RRectXY(Skia.XYWHRect(0, 0, 100, 100), 25, 25);
 
 function fill(color: string) {
@@ -80,6 +82,15 @@ function heart(color: string, glint: boolean) {
     canvas.rotate(-32, 28, 28);
     canvas.drawOval(Skia.XYWHRect(18, 20, 22, 12), fill(fade(colors.white, 0.85)));
     canvas.restore();
+  });
+}
+
+function chat(color: string) {
+  return icon((canvas) => {
+    chunky(canvas, path(CHAT), color);
+    for (const x of [21, 43, 65]) {
+      canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, 33, 14, 14), 5, 5), fill(ink));
+    }
   });
 }
 
@@ -482,6 +493,8 @@ export const sprites = {
   high: arrow(seatColors[0], false),
   low: arrow(seatColors[2], true),
   cross: stroked(CROSS, colors.warn),
+  chat: chat(colors.white),
+  chatOn: chat(seatColors[0]),
   won: plain((canvas) => canvas.drawPath(path(SPARK), fill(colors.white))),
   over: plain((canvas) => canvas.drawPath(path(CROSS), line(colors.white, 20))),
 };

@@ -30,3 +30,4 @@ await Promise.all([
 ]);
 await browser.close();
 await import("./draw-icons.mjs");
+await import("./draw-phrases.mjs");

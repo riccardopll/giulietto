@@ -8,7 +8,7 @@ import type { Metrics } from "../ui/metrics";
 import { LeaveSheet } from "./leave";
 
 export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady: () => void }) {
-  const { connection } = useSession();
+  const { connection, game: live } = useSession();
   const [scene, setScene] = useState<Scene | null>(null);
   const [queue] = useState(() => createSceneQueue(setScene));
   const [leaving, setLeaving] = useState(false);
@@ -52,6 +52,7 @@ export function Match({ m, code, onReady }: { m: Metrics; code: string; onReady:
         scene={scene}
         connection={connection}
         onReady={onReady}
+        talk={{ live: live ?? game, onSend: (emote) => void session.emote(emote) }}
         invite={invite && { by: invite.by, until }}
         onBid={(bid) => session.act({ action: "bid", bid })}
         onPlay={(card, mode) => session.act({ action: "play", card, ...(mode ? { mode } : {}) })}

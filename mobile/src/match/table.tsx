@@ -10,7 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { standings } from "../../../src/client/standings";
 import { tableOrder } from "../../../src/client/table-order";
-import { findPlayer, SEATS } from "../../../src/shared/game";
+import type { EmoteId } from "../../../src/shared/emotes";
+import { findPlayer, SEATS, type GameView } from "../../../src/shared/game";
 import { t } from "../strings";
 import { box } from "../ui/box";
 import { useInsets } from "../ui/metrics";
@@ -21,6 +22,7 @@ import { Card } from "./card";
 import { Coach } from "./coach";
 import { Comeback } from "./comeback";
 import { TimeBar } from "./drain";
+import { SeatEmote, useWaiting } from "./emotes";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
 import { Hud, Spectating } from "./hud";
@@ -34,11 +36,13 @@ import { popIn, popOut } from "./pop";
 import { sprites } from "./sprites";
 import { useStable } from "./stable";
 import { countdown } from "./timer";
-import { FEEL, TUNING, type Feel } from "./tuning";
+import { EmoteButton, Tray } from "./tray";
+import { TUNING } from "./tuning";
 
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
 const URGENT_MS = 5000;
 const SLIDE = { duration: 500, easing: Easing.inOut(Easing.cubic) };
+const MENU = { duration: TUNING.menuMs, easing: Easing.out(Easing.quad) };
 const TRICK = {
   other: { power: TUNING.shakeTrickOther, buzz: null },
   wanted: { power: TUNING.shakeTrickWanted, buzz: Haptics.NotificationFeedbackType.Success },
@@ -105,7 +109,7 @@ export function Table({
   rematch = t.results.rematch,
   invite,
   coach,
-  feel = FEEL,
+  talk,
   onBid,
   onPlay,
   onLeave,
@@ -118,7 +122,7 @@ export function Table({
   rematch?: string;
   invite?: { by: string; until: number };
   coach?: { lesson: Lesson | null; onNext: () => void };
-  feel?: Feel;
+  talk?: { live: GameView; onSend: (emote: EmoteId) => void };
   onBid: (bid: number) => Outcome;
   onPlay: (card: number, mode?: "high" | "low") => Outcome;
   onLeave: () => void;
@@ -159,15 +163,11 @@ export function Table({
   const round = `${game.matchId}:${game.round}`;
   const [opening] = useState(round);
   const early = round === opening ? DECK_MS - FIRST_DECK_MS : 0;
-  const at = `${round}:${game.revision}`;
+  const at = [round, game.phase, game.turn, game.trick.length, me?.hand.length].join(":");
   const [raw, setRaw] = useState({ round, at, ...IDLE });
   const current = (saved: typeof raw): Touch => {
     if (saved.at === at) return saved;
-    const holds =
-      feel.steadyDrag &&
-      saved.round === round &&
-      saved.held !== null &&
-      me?.hand.includes(saved.held);
+    const holds = saved.round === round && saved.held !== null && me?.hand.includes(saved.held);
     return holds ? { ...IDLE, held: saved.held, out: saved.out } : IDLE;
   };
   const touch = current(raw);
@@ -235,31 +235,25 @@ export function Table({
   useEffect(() => {
     if (stage === "won" && winnerSeat >= 0) {
       fx.crown(winnerSeat);
-      const { power, buzz } = TRICK[feel.stakes ? trick : winnerSeat === mine ? "wanted" : "other"];
-      fx.shake(feel.stakes ? power : TUNING.shakeTrickPlain);
+      const { power, buzz } = TRICK[trick];
+      fx.shake(power);
       if (buzz) Haptics.notificationAsync(buzz);
-      else
-        Haptics.impactAsync(
-          feel.stakes ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium,
-        );
+      else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     if (stage === "sweep" && winnerSeat >= 0) {
       const timer = setTimeout(() => fx.poke(winnerSeat), 380);
       return () => clearTimeout(timer);
     }
-  }, [stage, round, game.revision, winnerSeat, trick, mine, feel.stakes, fx]);
+  }, [stage, at, winnerSeat, trick, fx]);
 
   const kept = stage === "result" && !game.tie && lostBy(game) === 0;
   useEffect(() => {
-    if (kept && feel.stakes) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, [kept, feel.stakes]);
+    if (kept) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [kept]);
 
-  const launch = feel.landing
-    ? Haptics.ImpactFeedbackStyle.Light
-    : Haptics.ImpactFeedbackStyle.Medium;
   const ahead = useRef<Early | null>(null);
   const wait = useStable((card: number) => {
-    ahead.current = feel.earlyPlay ? { round, card, at: Date.now() } : null;
+    ahead.current = { round, card, at: Date.now() };
   });
   const play = (card: number | null) => {
     if (!playable) return;
@@ -270,7 +264,7 @@ export function Table({
       return;
     }
     update({ pending: { card }, held: null, out: false });
-    Haptics.impactAsync(launch);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     settle(onPlay(card));
   };
   const onTap = useStable((card: number | null) => {
@@ -301,7 +295,7 @@ export function Table({
     if (playable) onTurn();
   }, [playable, onTurn]);
   const onLand = useStable((seat: number) => {
-    if (feel.landing && seat === mine) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (seat === mine) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   });
   const onHold = useStable((card: number | null) => update({ held: card, out: false }));
   const onOut = useStable((out: boolean) => {
@@ -310,17 +304,16 @@ export function Table({
   });
   const onHurt = useStable((seat: number, left: number) => {
     if (seat !== mine) return;
-    const heavy = left > 0 ? TUNING.shakeHurt : TUNING.shakeLastLife;
-    fx.shake(feel.stakes ? heavy : TUNING.shakeHurtPlain);
+    fx.shake(left > 0 ? TUNING.shakeHurt : TUNING.shakeLastLife);
     Haptics.notificationAsync(
-      feel.stakes && left === 0
+      left === 0
         ? Haptics.NotificationFeedbackType.Error
         : Haptics.NotificationFeedbackType.Warning,
     );
   });
   const pick = (mode: "high" | "low") => {
     update({ ace: false, pending: { card: 31, mode } });
-    Haptics.impactAsync(launch);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     settle(onPlay(31, mode));
   };
   const bid = useStable(onBid);
@@ -369,6 +362,28 @@ export function Table({
     : [];
   const revived = stage === "result" && game.tie;
 
+  const talks = !!talk && !!me && !finale;
+  const live = talk?.live ?? game;
+  const waiting = useWaiting(findPlayer(live, game.you)?.emote, live.serverTime);
+  const [opened, setOpened] = useState(false);
+  const tray = opened && talks;
+  const onClose = useStable(() => setOpened(false));
+  const queued = useRef<EmoteId | null>(null);
+  const say = useStable(() => {
+    if (waiting || !queued.current) return;
+    talk?.onSend(queued.current);
+    queued.current = null;
+  });
+  const onSend = useStable((id: EmoteId) => {
+    setOpened(false);
+    queued.current = id;
+    say();
+  });
+  useEffect(() => say(), [waiting, say]);
+  useEffect(() => {
+    fx.menu.set(withTiming(tray ? 1 : 0, MENU));
+  }, [tray, fx]);
+
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.fill, shake]}>
@@ -414,6 +429,7 @@ export function Table({
               legal={game.legalBids}
               only={lesson?.bid}
               color={tints[0]}
+              hidden={tray}
               onBid={bid}
             />
           )}
@@ -442,9 +458,9 @@ export function Table({
                   fx={fx}
                   hand={hand}
                   peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
+                  hidden={hand && tray}
                   ready={hand && playable && allowed(item.card)}
                   line={g.floor - 226 * g.u - handRise(game, g)}
-                  feel={feel}
                   onTap={onTap}
                   onDrop={onDrop}
                   onHold={onHold}
@@ -469,8 +485,32 @@ export function Table({
           count={game.count}
           spectators={game.spectatorCount}
           connection={connection}
+          talks={talks}
           onLeave={onLeave}
         />
+      )}
+      {talk && !finale && (
+        <Animated.View style={[styles.fill, slide]} pointerEvents="none">
+          {seats.map((id, seat) => {
+            const emote = findPlayer(live, id)?.emote;
+            return (
+              emote && (
+                <SeatEmote
+                  key={id}
+                  g={g}
+                  spot={g.seats[seat]}
+                  emote={emote}
+                  serverTime={live.serverTime}
+                />
+              )
+            );
+          })}
+        </Animated.View>
+      )}
+      {talks && furnished && (
+        <Animated.View style={[styles.fill, slide]} pointerEvents="box-none">
+          <EmoteButton g={g} open={tray} onPress={() => setOpened(!opened)} />
+        </Animated.View>
       )}
       {watching && !finale && <Spectating g={g} table={table} />}
       {choosing && (
@@ -498,6 +538,7 @@ export function Table({
           </Chunk>
         </>
       )}
+      {talks && furnished && <Tray g={g} fx={fx} open={tray} onClose={onClose} onSend={onSend} />}
       {coach && lesson && <Coach g={g} fx={fx} lesson={lesson} onNext={coach.onNext} />}
       {champion && (
         <Finale

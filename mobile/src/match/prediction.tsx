@@ -18,6 +18,7 @@ import { TimeBar } from "./drain";
 import type { Fx } from "./fx";
 import type { Geometry } from "./layout";
 import { MARKS } from "./seat";
+import { TUNING } from "./tuning";
 
 const TALL = 38;
 const DROP = 4;
@@ -129,6 +130,7 @@ export const Prediction = memo(function Prediction({
   legal,
   only,
   color,
+  hidden,
   onBid,
 }: {
   g: Geometry;
@@ -137,12 +139,17 @@ export const Prediction = memo(function Prediction({
   legal: number[];
   only?: number;
   color: string;
+  hidden: boolean;
   onBid: (bid: number) => void | Promise<boolean>;
 }) {
   const { u } = g;
   const [picked, setPicked] = useState<number | null>(null);
   const row = g.width - 32 * u;
   const width = (row - GAP * u * count) / (count + 1);
+  const away = useAnimatedStyle(() => ({
+    opacity: 1 - fx.menu.value,
+    transform: [{ translateY: fx.menu.value * TUNING.menuShiftPt }],
+  }));
   const home = { x: g.rail.x + MARKS * u, y: g.rail.y };
 
   const pick = (value: number) => {
@@ -163,12 +170,13 @@ export const Prediction = memo(function Prediction({
   return (
     <>
       {picked === null && <TimeBar g={g} fx={fx} color={color} label={t.table.howMany} />}
-      <View
-        pointerEvents={picked === null ? "box-none" : "none"}
+      <Animated.View
+        pointerEvents={picked === null && !hidden ? "box-none" : "none"}
         style={[
           box.abs,
           box.row,
           { left: 16 * u, width: row, top: g.keysY - (TALL / 2) * u, gap: GAP * u },
+          away,
         ]}
       >
         {Array.from({ length: count + 1 }, (_, value) => (
@@ -186,7 +194,7 @@ export const Prediction = memo(function Prediction({
             onPick={pick}
           />
         ))}
-      </View>
+      </Animated.View>
     </>
   );
 });

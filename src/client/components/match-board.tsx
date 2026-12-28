@@ -7,7 +7,7 @@ import {
   type CSSProperties,
 } from "react";
 import { Target } from "lucide-react";
-import { EMOTE_DURATION_MS, type Emote } from "../../shared/emotes";
+import type { Emote, EmoteId } from "../../shared/emotes";
 import { findPlayer, type GameView } from "../../shared/game";
 import { t } from "../i18n";
 import { tableOrder } from "../table-order";
@@ -39,7 +39,7 @@ export function BidButton({
 }
 
 function PredictionTally({ game, emote }: { game: GameView; emote?: Emote }) {
-  const emoting = useRecent(emote?.sentAt, game.serverTime, EMOTE_DURATION_MS);
+  const emoting = useRecent(emote, game.serverTime);
   const predicted = game.players.reduce((total, player) => total + (player.bid ?? 0), 0);
   const delta = predicted - game.count;
   const [pill, setPill] = useState(delta);
@@ -96,7 +96,7 @@ export function MatchBoard({
   pendingCard: number | null;
   preview: boolean;
   chat: ChatState;
-  onEmote: (emote: Emote["id"]) => void;
+  onEmote: (emote: EmoteId) => void;
   onBid: (bid: number) => void;
   onPlay: (card: number | null) => void;
 }) {

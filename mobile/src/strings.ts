@@ -228,6 +228,7 @@ function build(web: Messages, app: typeof english) {
     },
     settings: app.settings,
     credits: app.credits,
+    emotes: web.emotes.names,
     tutorial: app.tutorial,
     leaderboard: { ...web.leaderboard, ...app.leaderboard },
     lobby: { ...web.lobby, ...app.lobby },

@@ -1,6 +1,7 @@
 import { GameConnection, type Host } from "../../../src/client/game-connection";
 import { GameRequestError, requestGame } from "../../../src/client/game-request";
 import { isTableCommand, type EntryCommand, type TableCommand } from "../../../src/shared/commands";
+import type { EmoteId } from "../../../src/shared/emotes";
 import type { GameView } from "../../../src/shared/game";
 
 type SessionState = {
@@ -210,6 +211,14 @@ export class Session {
       if (leave) this.leaving = false;
       this.release();
     }
+  }
+
+  async emote(emote: EmoteId) {
+    const transport = this.transport;
+    try {
+      const next = await transport?.command({ action: "emote", emote });
+      if (next && this.transport === transport) this.accept(next);
+    } catch {}
   }
 
   async moveTo(code: string) {

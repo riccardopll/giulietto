@@ -17,7 +17,17 @@ import type { Geometry } from "./layout";
 import { Signal } from "./signal";
 import { glyphs, sprites } from "./sprites";
 
-function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count: number }) {
+function Tally({
+  g,
+  predicted,
+  count,
+  talks,
+}: {
+  g: Geometry;
+  predicted: number;
+  count: number;
+  talks: boolean;
+}) {
   const u = g.u;
   const delta = predicted - count;
   const pop = useSharedValue(0);
@@ -40,7 +50,11 @@ function Tally({ g, predicted, count }: { g: Geometry; predicted: number; count:
       entering={popIn()}
       exiting={popOut()}
       pointerEvents="none"
-      style={[box.abs, box.row, { right: 20 * u, top: g.rail.y - 22 * u, height: 44 * u }]}
+      style={[
+        box.abs,
+        box.row,
+        { right: (talks ? 64 : 20) * u, top: g.rail.y - 22 * u, height: 44 * u },
+      ]}
     >
       <Animated.View style={grow}>
         <Outlined size={27 * u} color={colors.white} rim={2.8 * u}>
@@ -83,6 +97,7 @@ export const Hud = memo(function Hud({
   count,
   spectators,
   connection,
+  talks,
   onLeave,
 }: {
   g: Geometry;
@@ -91,6 +106,7 @@ export const Hud = memo(function Hud({
   count: number;
   spectators: number;
   connection: string;
+  talks: boolean;
   onLeave: () => void;
 }) {
   const u = g.u;
@@ -115,7 +131,7 @@ export const Hud = memo(function Hud({
         )}
       </View>
       <Animated.View style={[styles.fill, slide]} pointerEvents="none">
-        {predicted !== null && <Tally g={g} predicted={predicted} count={count} />}
+        {predicted !== null && <Tally g={g} predicted={predicted} count={count} talks={talks} />}
         {connection !== "" && <Signal g={g} />}
       </Animated.View>
     </>
