@@ -10,6 +10,7 @@ import { colors, fade, ink } from "../theme";
 import { popIn, popOut } from "./pop";
 import type { Geometry } from "./layout";
 import { box } from "../ui/box";
+import { WAVES } from "./waves";
 
 const WAIT_MS = 600;
 const SIZE = 180;
@@ -17,19 +18,8 @@ const SCALE = 0.6;
 const LOOP = 1.3;
 const STEP = 0.17;
 const HOLD = 1.07;
-const LINE = 17;
 const RIM = 7;
 const DROP = 7;
-const WAVES = [0, 32, 60, 88].map((radius) => {
-  const reach = radius * Math.SQRT1_2;
-  return {
-    path: radius
-      ? `M${-reach} ${-reach}A${radius} ${radius} 0 0 1 ${reach} ${-reach}`
-      : "M0 0L0 0.01",
-    width: radius ? LINE : LINE * 1.5,
-  };
-});
-
 function light(time: number, index: number) {
   "worklet";
   const at = time % LOOP;
