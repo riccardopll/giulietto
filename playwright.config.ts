@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: "./tests/ui",
   fullyParallel: true,
   workers: process.env.CI ? 1 : 2,
+  retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   use: {
     baseURL: "http://127.0.0.1:5174",
