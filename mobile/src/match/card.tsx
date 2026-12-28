@@ -14,14 +14,16 @@ import Animated, {
 import { cardFaces } from "../assets";
 import { ink, smooth } from "../theme";
 import type { Fx } from "./fx";
+import { reaches } from "./intent";
 import type { Pose, Spawn } from "./layout";
 import { DEAL_FLY_MS } from "./scene";
 import { popIn } from "./pop";
 import { sprites } from "./sprites";
+import { TUNING, type Feel } from "./tuning";
 import { box } from "../ui/box";
 import { cardShape, cardStyles } from "../ui/card-face";
 
-const FLY_MS = 430;
+const FLY_MS = TUNING.flightMs;
 const FLY = { duration: FLY_MS, easing: Easing.bezier(0.3, 0, 0.2, 1) };
 const DEAL = { duration: DEAL_FLY_MS, easing: Easing.bezier(0.3, 0, 0.2, 1) };
 const HAND = { duration: 420, dampingRatio: 0.68 };
@@ -44,10 +46,12 @@ type Props = {
   peek: boolean;
   ready: boolean;
   line: number;
+  feel: Feel;
   onTap: (card: number | null) => void;
   onDrop: (card: number | null) => void;
   onHold: (card: number | null) => void;
   onOut: (out: boolean) => void;
+  onLand: (seat: number) => void;
 };
 
 const POSE = [
@@ -78,10 +82,12 @@ function same(before: Props, after: Props) {
     before.peek === after.peek &&
     before.ready === after.ready &&
     before.line === after.line &&
+    before.feel === after.feel &&
     before.onTap === after.onTap &&
     before.onDrop === after.onDrop &&
     before.onHold === after.onHold &&
     before.onOut === after.onOut &&
+    before.onLand === after.onLand &&
     POSE.every((key) => before.pose[key] === after.pose[key])
   );
 }
@@ -115,10 +121,12 @@ export const Card = memo(function Card({
   peek,
   ready,
   line,
+  feel,
   onTap,
   onDrop,
   onHold,
   onOut,
+  onLand,
 }: Props) {
   const dealt = pose.kind === "deal";
   const { thick, radius, edge, rim } = cardShape(width);
@@ -175,7 +183,12 @@ export const Card = memo(function Card({
       arc.set(hop(190, 240));
       sq.set(squash(FLY_MS, 0.5));
       flip.set(withDelay(50, withTiming(1, { duration: 210 })));
-      timers.push(setTimeout(() => fx.land(seat, toX, toY), FLY_MS - 40));
+      timers.push(
+        setTimeout(() => {
+          fx.land(seat, toX, toY);
+          onLand(seat);
+        }, FLY_MS - TUNING.contactLeadMs),
+      );
     } else if (kind === "sweep") {
       x.set(withDelay(delay, withTiming(toX, SWEEP)));
       y.set(withDelay(delay, withTiming(toY, SWEEP)));
@@ -204,6 +217,7 @@ export const Card = memo(function Card({
     face,
     seat,
     fx,
+    onLand,
     x,
     y,
     rot,
@@ -226,6 +240,7 @@ export const Card = memo(function Card({
   }, [ready, live]);
 
   const hot = fx.hot;
+  const { flick, steadyDrag } = feel;
   useEffect(() => {
     if (hand) return;
     drag.set(withTiming(0, { duration: 160 }));
@@ -238,7 +253,7 @@ export const Card = memo(function Card({
   }, [hand, drag, tilt, dx, dy, out, hot]);
   const gesture = useMemo(() => {
     const pan = Gesture.Pan()
-      .minDistance(10)
+      .minDistance(TUNING.dragStartPt)
       .onStart(() => {
         drag.set(withTiming(1, { duration: 120 }));
         runOnJS(onHold)(card);
@@ -246,8 +261,12 @@ export const Card = memo(function Card({
       .onUpdate((event) => {
         dx.set(event.translationX);
         dy.set(event.translationY);
-        const lean = Math.max(-18, Math.min(18, event.velocityX * 0.014));
-        tilt.set(tilt.get() + (lean - tilt.get()) * 0.3);
+        const lean = Math.max(
+          -TUNING.leanMaxDeg,
+          Math.min(TUNING.leanMaxDeg, event.velocityX * TUNING.leanDegPerPtPerS),
+        );
+        tilt.set(tilt.get() + (lean - tilt.get()) * TUNING.leanFollow);
+        if (steadyDrag) tilt.set(withDelay(TUNING.leanHoldMs, withSpring(0, WOBBLE)));
         const over = y.get() + event.translationY < line;
         if (over !== out.get()) {
           out.set(over);
@@ -256,8 +275,9 @@ export const Card = memo(function Card({
         const lit = over && live.get() ? 1 : 0;
         if (lit !== hot.get()) hot.set(lit);
       })
-      .onEnd(() => {
-        const play = out.get() && live.get();
+      .onEnd((event, finished) => {
+        const over = finished && reaches(y.get() + dy.get(), event.velocityY, line, flick);
+        const play = over && live.get();
         drag.set(withTiming(0, { duration: 160 }));
         tilt.set(withSpring(0, WOBBLE));
         out.set(false);
@@ -269,7 +289,9 @@ export const Card = memo(function Card({
           dy.set(0);
           runOnJS(onDrop)(card);
         } else {
-          if (Math.hypot(dx.get(), dy.get()) < 20) runOnJS(onTap)(card);
+          if (over) runOnJS(onDrop)(card);
+          else if (finished && Math.hypot(dx.get(), dy.get()) < TUNING.dragTapPt)
+            runOnJS(onTap)(card);
           dx.set(withSpring(0, HAND));
           dy.set(withSpring(0, HAND));
           runOnJS(onHold)(null);
@@ -292,6 +314,8 @@ export const Card = memo(function Card({
     card,
     hand,
     line,
+    flick,
+    steadyDrag,
     hot,
     live,
     out,

@@ -53,7 +53,7 @@ type Props = {
   lost: number | null;
   revived: boolean;
   centre: { x: number; y: number };
-  onHurt: (seat: number) => void;
+  onHurt: (seat: number, left: number) => void;
 };
 
 export const MARKS = 46;
@@ -373,7 +373,7 @@ export const Seat = memo(function Seat({
           withTiming(0, { duration: 40 }),
         ),
       );
-      onHurt(seat);
+      onHurt(seat, shown - 1);
       setShown(shown - 1);
     }, wait);
     return () => clearTimeout(timer);

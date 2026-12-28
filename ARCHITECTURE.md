@@ -253,7 +253,11 @@ empty, because the window's buttons sit there and take the taps.
 The hand is one flat row inside the safe area. Hand cards are one size for every
 hand; a full hand overlaps, and the player drags a card out to see it. A hand
 card drags at any time and draws over everything on the table; a drop on the
-table plays it only on the viewer's turn. The server can play a card while a
+table plays it only on the viewer's turn. A dragged card keeps its place in the
+drawing order when others move, because reordering the cards ends the drag. A
+throw counts as a drop where its speed would take the card. A drop, or a second
+tap on the raised card, up to a quarter of a second before the turn plays as the
+turn starts. The server can play a card while a
 finger holds it: the last card plays itself, and the turn timer plays one. The
 card then loses its drag handler with no end event, so a card that leaves the
 hand clears its own drag state. A tap raises a hand card to the front, and the
@@ -336,6 +340,11 @@ a tilted view smooths it too but blurs the card art.
 `scale` also scales depth, and iOS draws a view scaled that way inside another
 one at a third of the resolution. Seats nest scales, so they use `zoom`, which
 scales width and height only.
+
+Shake and vibration follow what an event means to the viewer: least for a trick
+someone else takes, more for a wanted one, more again for one too many, most for
+the last life. The numbers behind this, dragging, and early plays are in
+`mobile/src/match/tuning.ts`, with a switch for each in the dev panel.
 
 Snapshots pass through a queue that plays them in order. A later snapshot never
 cuts off a running animation, and the choreography after a trick fits within

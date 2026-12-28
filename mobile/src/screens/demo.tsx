@@ -8,22 +8,26 @@ import { loadBot } from "../match/bot";
 import { createOffline } from "../match/offline";
 import { createSceneQueue, type Scene } from "../match/scene";
 import { Table } from "../match/table";
+import { FEEL, type Feel } from "../match/tuning";
 import { useBack } from "../ui/back";
 
 function Play({
   options,
   spectators,
   offline,
+  feel,
   onExit,
   onReady,
 }: {
   options: DemoOptions;
   spectators: number;
   offline: boolean;
+  feel: Feel;
   onExit: () => void;
   onReady: () => void;
 }) {
   const [scene, setScene] = useState<Scene | null>(null);
+  const [setup] = useState(options);
   const [{ queue, offline: match }] = useState(() => {
     const queue = createSceneQueue(setScene);
     return {
@@ -37,12 +41,12 @@ function Play({
   });
 
   useEffect(() => {
-    match.start(demoGame(options));
+    match.start(demoGame(setup));
     return () => {
       match.stop();
       queue.reset();
     };
-  }, [match, queue, options]);
+  }, [match, queue, setup]);
 
   const shown = useMemo(
     () => scene && { ...scene, game: { ...scene.game, spectatorCount: spectators } },
@@ -55,6 +59,7 @@ function Play({
       scene={shown}
       connection={offline ? "reconnecting" : ""}
       rematch="Play again"
+      feel={feel}
       onReady={onReady}
       onBid={match.bid}
       onPlay={match.play}
@@ -63,7 +68,7 @@ function Play({
       onRematch={() => {
         match.stop();
         queue.reset();
-        match.start(demoGame(options));
+        match.start(demoGame(setup));
       }}
     />
   );
@@ -71,7 +76,7 @@ function Play({
 
 export function Demo({ onExit, onReady }: { onExit: () => void; onReady: () => void }) {
   const [options, setOptions] = useState<DemoOptions>({});
-  const { spectators = 0, offline = false, ...round } = options;
+  const { spectators = 0, offline = false, feel = FEEL, ...round } = options;
   useBack(onExit);
   return (
     <>
@@ -80,6 +85,7 @@ export function Demo({ onExit, onReady }: { onExit: () => void; onReady: () => v
         options={round}
         spectators={spectators}
         offline={offline}
+        feel={feel}
         onExit={onExit}
         onReady={onReady}
       />

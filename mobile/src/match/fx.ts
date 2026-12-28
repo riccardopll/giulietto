@@ -7,6 +7,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import { clock } from "../clock";
+import { TUNING } from "./tuning";
 
 const SEATS = 6;
 const SHARDS = 8;
@@ -89,8 +90,8 @@ export function createFx() {
       slot.p.set(0);
       slot.p.set(withTiming(1, { duration: 720, easing: Easing.linear }));
     },
-    shake(power = 1) {
-      const step = { duration: 42 };
+    shake(power: number) {
+      const step = { duration: TUNING.shakeStepMs };
       values.shakeX.set(
         withSequence(
           withTiming(7 * power, step),
