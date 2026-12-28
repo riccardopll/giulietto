@@ -138,7 +138,7 @@ test("leaves a lobby even when the request fails but keeps a match", async () =>
   expect(notify).not.toHaveBeenCalled();
 
   request.mockResolvedValueOnce(Response.json(match()));
-  await session.act({ action: "join" }, "ABCDEFGH");
+  await session.open("ABCDEFGH");
   request.mockRejectedValueOnce(new TypeError("Offline"));
   expect(await session.act({ action: "leave" })).toBe(false);
   expect(session.getState().game?.phase).toBe("bidding");
@@ -165,7 +165,7 @@ test("goes home when the server closes the seat, but not for its own leave", asy
 
   notify.mockClear();
   request.mockResolvedValueOnce(Response.json(match()));
-  await session.act({ action: "join" }, "ABCDEFGH");
+  await session.open("ABCDEFGH");
   const socket = sync();
   let leave!: (response: Response) => void;
   request.mockReturnValueOnce(new Promise((resolve) => (leave = resolve)));
@@ -208,4 +208,47 @@ test("keeps the name the table gives the player", async () => {
   await open().act({ action: "create" });
   expect(session.getState().name).toBe("bot_2");
   expect(remember).toHaveBeenCalledWith("name", "bot_2");
+});
+
+test("opens an invite from the home screen, a lobby and a finished match", async () => {
+  open();
+  for (const [code, change] of [
+    ["LOBBYAAA", {}],
+    ["FINISHED", { phase: "finished", winner: "p0" }],
+    ["LOBBYBBB", {}],
+  ] as const) {
+    request.mockResolvedValueOnce(Response.json(match({ phase: "lobby", ...change, code })));
+    await session.open(code);
+    expect(session.getState().game?.code).toBe(code);
+    expect(remember).toHaveBeenLastCalledWith("room", code);
+  }
+  expect(request).toHaveBeenCalledTimes(3);
+  await session.open("LOBBYBBB");
+  await session.open("");
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
+test("keeps a live match when an invite opens, unless the player is out", async () => {
+  request.mockResolvedValueOnce(Response.json(match()));
+  await open().open("ABCDEFGH");
+  await session.open("OTHERONE");
+  expect(session.getState().game?.code).toBe("ABCDEFGH");
+  expect(notify).toHaveBeenCalledWith("game-error", "finishFirst");
+
+  const out = match({ revision: 1 });
+  out.players[0].lives = 0;
+  sync(out);
+  request.mockResolvedValueOnce(Response.json(lobby({ code: "OTHERONE" })));
+  await session.open("OTHERONE");
+  expect(session.getState().game?.code).toBe("OTHERONE");
+});
+
+test("an invite opened while the app rejoins a table waits its turn", async () => {
+  open("ABCDEFGH");
+  const started = session.start();
+  request.mockResolvedValueOnce(Response.json(lobby({ code: "OTHERONE" })));
+  await session.open("OTHERONE");
+  expect(request).toHaveBeenCalledOnce();
+  await started;
+  await vi.waitFor(() => expect(session.getState().game?.code).toBe("OTHERONE"));
 });

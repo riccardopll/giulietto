@@ -218,11 +218,11 @@ closes a waiting bubble; when it runs out, the move the coach asks for plays
 itself. An invite link opened meanwhile takes over. The first visit to the Play
 screen points at the button with a tooltip, once.
 
-The app has no field for a lobby code and shows none. Invite links open the
-website until the app has a paid Apple team for universal links; until then, the
-home screen offers to join when the clipboard holds a link.
-`mobile/modules/link-detector` asks iOS for that without reading the text, which
-would show the paste prompt; the app reads it only after the tap.
+The app has no field for a lobby code and shows none. An invite link opens the
+app when it is installed and the website otherwise. The phone trusts the app
+because of the files in `public/.well-known`, which name only the production app:
+the dev app never opens links. A link takes the player out of a lobby or a
+finished match, but not out of a live one they can still win.
 
 The turn timer counts from the moment a snapshot arrived, not from the moment
 the queue shows it. When the queue is more than `CATCH_UP_MS` behind, it drops

@@ -2,7 +2,7 @@ import { GameConnection, type Host } from "../../../src/client/game-connection";
 import { GameRequestError, requestGame } from "../../../src/client/game-request";
 import { isTableCommand, type EntryCommand, type TableCommand } from "../../../src/shared/commands";
 import type { EmoteId } from "../../../src/shared/emotes";
-import type { GameView } from "../../../src/shared/game";
+import { findPlayer, type GameView } from "../../../src/shared/game";
 
 type SessionState = {
   name: string;
@@ -23,7 +23,12 @@ type SessionDeps = {
   dismiss: (id: string) => void;
 };
 
-const TRIPS = ["create", "match", "join", "start", "leave"];
+const TRIPS = ["create", "match", "start", "leave"];
+function competing(game: GameView) {
+  if (game.phase === "lobby" || game.phase === "finished") return false;
+  return !!findPlayer(game, game.you)?.lives;
+}
+
 const LIVE = ["", "connecting", "reconnecting"];
 
 export class Session {
@@ -36,6 +41,7 @@ export class Session {
   private pending = 0;
   private trips = 0;
   private leaving = false;
+  private invite = "";
 
   constructor(private deps: SessionDeps) {
     this.state = {
@@ -73,6 +79,10 @@ export class Session {
   private release() {
     this.pending--;
     this.set({ busy: this.pending > 0 });
+    if (this.pending) return;
+    const code = this.invite;
+    this.invite = "";
+    void this.open(code);
   }
 
   private async travel<T>(run: () => Promise<T>) {
@@ -174,13 +184,21 @@ export class Session {
     }
   }
 
-  async act(input: EntryCommand | TableCommand, code = "") {
+  async open(code: string) {
+    const { game } = this.state;
+    if (this.pending) this.invite = code || this.invite;
+    else if (!code || code === game?.code) return;
+    else if (game && competing(game)) this.deps.notify("game-error", "finishFirst");
+    else await this.moveTo(code);
+  }
+
+  async act(input: EntryCommand | TableCommand) {
     if (this.pending && input.action !== "leave") return false;
-    const send = () => this.send(input, code);
+    const send = () => this.send(input);
     return TRIPS.includes(input.action) ? this.travel(send) : send();
   }
 
-  private async send(input: EntryCommand | TableCommand, code: string) {
+  private async send(input: EntryCommand | TableCommand) {
     const leave = input.action === "leave";
     this.hold();
     this.leaving = leave;
@@ -191,9 +209,9 @@ export class Session {
       if (game && this.transport && !leave && isTableCommand(input)) {
         next = await this.transport.command(input);
       } else {
-        const command = { name: this.state.name || "Guest", code: game?.code || code, ...input };
+        const command = { name: this.state.name || "Guest", code: game?.code, ...input };
         const payload = JSON.stringify(command);
-        if (input.action === "join" || this.attempt?.payload !== payload)
+        if (this.attempt?.payload !== payload)
           this.attempt = { payload, commandId: crypto.randomUUID() };
         next = await this.request({ ...command, commandId: this.attempt.commandId });
         this.attempt = null;

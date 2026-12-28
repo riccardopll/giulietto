@@ -1,6 +1,6 @@
 import { Canvas, Circle, Path } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Share, StyleSheet, View } from "react-native";
 import Animated, { LinearTransition, useAnimatedStyle } from "react-native-reanimated";
 import type { LobbyOption } from "../../../src/shared/commands";
 import {
@@ -14,6 +14,7 @@ import {
   type GameView,
 } from "../../../src/shared/game";
 import { slow } from "../clock";
+import { INVITE_URL } from "../config";
 import { glyphs, sprites } from "../match/sprites";
 import { secondsUntil } from "../match/timer";
 import { session } from "../session/store";
@@ -23,7 +24,6 @@ import { useBack } from "../ui/back";
 import { Badge } from "../ui/badge";
 import { box } from "../ui/box";
 import { Button, CornerButton, Spinner } from "../ui/button";
-import { shareInvite } from "../ui/clipboard";
 import { Header } from "../ui/header";
 import type { Metrics } from "../ui/metrics";
 import { dropIn, fadeIn, popIn, popOut, riseIn } from "../ui/motion";
@@ -574,7 +574,9 @@ export function Lobby({
             icon={glyphs.share}
             color={seatColors[2]}
             height={buttonSize.medium * m.s}
-            onPress={() => void shareInvite(game.code)}
+            onPress={() =>
+              void Share.share({ message: `${INVITE_URL}${game.code}` }).catch(() => {})
+            }
           />
         )}
         {online && !connection ? (
