@@ -16,7 +16,7 @@ import type { Geometry, SeatSpot } from "./layout";
 const WIDTH = 176;
 const HEIGHT = 56;
 const BESIDE = 27;
-const ABOVE = 18;
+const ABOVE = 26;
 const LIFT = 5;
 
 function appear() {

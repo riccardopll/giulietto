@@ -394,8 +394,8 @@ function offline() {
     canvas.drawCircle(50, 48, 46, fill(ink));
     canvas.drawCircle(50, 48, 38, fill(colors.white));
     wifi(canvas, 68, 0.42, ink);
-    canvas.drawLine(28, 24, 72, 74, line(colors.white, 15));
-    canvas.drawLine(28, 24, 72, 74, line(colors.warn, 8));
+    canvas.drawLine(31, 27, 69, 70, line(colors.white, 15));
+    canvas.drawLine(31, 27, 69, 70, line(colors.warn, 8));
   });
 }
 
