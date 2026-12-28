@@ -154,8 +154,10 @@ because iOS sometimes blurs the top of a scroll view and React Native turns that
 only for a flipped one.
 
 The lobby is the table before the match. The server stores each seat, so every player
-keeps their neighbours and colours in the match. Rules live in a bar below the ring and
-in its sheet, so a new rule never crowds the ring.
+keeps their neighbours and colours in the match. Rules live in a bar below the ring and in
+its sheet, so a new rule never crowds the ring. The lobby marks players from the website,
+which the server knows by the `Origin` header: browsers send it with every POST and the app
+never does.
 
 ### How to play
 

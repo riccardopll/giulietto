@@ -10,6 +10,7 @@ import {
   type SkPath,
 } from "@shopify/react-native-skia";
 import { colors, fade, ink, seatColors } from "../theme";
+import { WAVES } from "./waves";
 
 const HEART =
   "M50 90 C22 68 6 50 6 31 C6 15 18 6 30 6 C40 6 47 12 50 21 C53 12 60 6 70 6 C82 6 94 15 94 31 C94 50 78 68 50 90 Z";
@@ -377,16 +378,32 @@ function flag() {
   });
 }
 
+function wifi(canvas: SkCanvas, y: number, scale: number, color: string, rim = 0) {
+  canvas.save();
+  canvas.translate(50, y);
+  canvas.scale(scale, scale);
+  if (rim)
+    for (const wave of WAVES) canvas.drawPath(path(wave.path), line(ink, wave.width + rim * 2));
+  for (const wave of WAVES) canvas.drawPath(path(wave.path), line(color, wave.width));
+  canvas.restore();
+}
+
 function offline() {
   return icon((canvas) => {
     canvas.drawCircle(50, 54, 46, fill(ink));
     canvas.drawCircle(50, 48, 46, fill(ink));
     canvas.drawCircle(50, 48, 38, fill(colors.white));
-    const waves = path("M27 42 Q50 22 73 42 M36 55 Q50 43 64 55");
-    canvas.drawPath(waves, line(ink, 8));
-    canvas.drawCircle(50, 68, 6, fill(ink));
+    wifi(canvas, 68, 0.42, ink);
     canvas.drawLine(28, 24, 72, 74, line(colors.white, 15));
     canvas.drawLine(28, 24, 72, 74, line(colors.warn, 8));
+  });
+}
+
+function unplugged() {
+  return icon((canvas) => {
+    wifi(canvas, 82, 0.66, colors.paper, 7);
+    canvas.drawLine(18, 14, 82, 88, line(ink, 19));
+    canvas.drawLine(18, 14, 82, 88, line(colors.warn, 10));
   });
 }
 
@@ -470,6 +487,7 @@ export const sprites = {
   robot: robot(),
   flag: flag(),
   offline: offline(),
+  unplugged: unplugged(),
   eye: eye(),
   shade: shade(),
   spark: spark(seatColors[0]),

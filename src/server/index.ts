@@ -68,7 +68,10 @@ export default {
             headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
           });
         body = command(value);
-        if (isEntryCommand(body)) Object.assign(body, await ensureProfile(env.DB, id, body.name));
+        if (isEntryCommand(body))
+          Object.assign(body, await ensureProfile(env.DB, id, body.name), {
+            web: req.headers.has("origin"),
+          });
       }
       const headers = new Headers({ "x-player-id": id });
       let response;

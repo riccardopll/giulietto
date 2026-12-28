@@ -49,6 +49,7 @@ function newGame(code: string, id: string, value: unknown) {
   const input = command(value);
   if (input.action !== "create" && input.action !== "match") throw new GameError("invalidRequest");
   const host = makePlayer(id, displayName(input.name), Date.now());
+  host.web = input.web;
   if (input.avatar) host.avatar = input.avatar;
   return makeGame(code, host, input.action === "match");
 }

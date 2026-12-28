@@ -155,7 +155,7 @@ export const it: Messages = {
       goodGame: "Bella partita!",
       goodLuck: "Buona fortuna!",
       thanks: "Grazie!",
-      oops: "Ops!",
+      oops: "Perso",
       wow: "Wow!",
       chicken: "pollo",
       perso: "Perso",

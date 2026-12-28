@@ -242,6 +242,7 @@ test("normalizes accepted commands and drops unknown fields", () => {
     action: "join",
     name: "bot_2",
     avatar: "king-cups",
+    web: false,
     matchmaking: false,
     resume: false,
     commandId,

@@ -33,15 +33,17 @@ function integer(value: unknown, code: ErrorCode) {
 function fields(input: Record<string, unknown>): EntryCommand | TableCommand {
   const name = typeof input.name === "string" ? input.name : undefined;
   const avatar = isAvatar(input.avatar) ? input.avatar : undefined;
+  const web = input.web === true;
   switch (input.action) {
     case "create":
     case "match":
-      return { action: input.action, name, avatar };
+      return { action: input.action, name, avatar, web };
     case "join":
       return {
         action: "join",
         name,
         avatar,
+        web,
         matchmaking: input.matchmaking === true,
         resume: input.resume === true,
       };
@@ -146,6 +148,7 @@ export function apply(game: Game, id: string, input: Command, now: number) {
   if (input.action === "join") {
     join(game, id, displayName(input.name), now, input);
     const seated = findPlayer(game, id);
+    if (seated) seated.web = input.web;
     if (seated && input.avatar) seated.avatar = input.avatar;
     if (seated && game.phase === "lobby") seated.name = displayName(input.name);
     return;
