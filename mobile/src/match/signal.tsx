@@ -13,8 +13,8 @@ import { box } from "../ui/box";
 import { WAVES } from "./waves";
 
 const WAIT_MS = 600;
-const SIZE = 180;
-const SCALE = 0.6;
+const SIZE = 144;
+const SCALE = 0.48;
 const LOOP = 1.3;
 const STEP = 0.17;
 const HOLD = 1.07;
