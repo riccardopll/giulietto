@@ -13,6 +13,8 @@ export const RIM = Array.from({ length: 16 }, (_, index) => ({
   y: Math.sin((index * Math.PI) / 8),
 }));
 
+const LOWER = RIM.slice(0, 9);
+
 export function Txt({
   size,
   color = colors.white,
@@ -38,6 +40,8 @@ export function Txt({
 
 export function raise(depth: number) {
   return {
+    paddingBottom: depth,
+    marginBottom: -depth,
     textShadowColor: ink,
     textShadowOffset: { width: 0, height: depth },
     textShadowRadius: 0.01,
@@ -82,8 +86,9 @@ export function Outlined({
   return (
     <View style={{ paddingHorizontal: rim, paddingTop: rim, paddingBottom: rim + drop }}>
       <View style={[styles.under, { left: rim, right: rim, top: rim }]}>
-        {copy("drop", 0, rim + drop, ink)}
         {RIM.map((at, index) => copy(index, at.x * rim, at.y * rim, ink))}
+        {drop > 0 &&
+          LOWER.map((at, index) => copy(`drop${index}`, at.x * rim, at.y * rim + drop, ink))}
       </View>
       {copy("face", 0, 0, color)}
     </View>
