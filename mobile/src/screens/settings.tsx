@@ -1,9 +1,8 @@
-import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
 import { useMemo, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
-import { SITE_URL } from "../config";
+import { SITE_URL, VERSION } from "../config";
 import { glyphs } from "../match/sprites";
 import { deleteData, useStats } from "../session/store";
 import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
@@ -275,7 +274,7 @@ export function Settings({
               onPress={() => setOpen("delete")}
             />
             <Txt size={textSize.caption * m.s} color={colors.lilac} center>
-              {`${t.settings.version} ${nativeApplicationVersion} (${nativeBuildVersion})`}
+              {`${t.settings.version} ${VERSION}`}
             </Txt>
           </Animated.View>
         </Page>

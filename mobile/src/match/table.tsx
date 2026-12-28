@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
@@ -24,6 +24,7 @@ import { TimeBar } from "./drain";
 import { Finale, type Standing } from "./finale";
 import { createFx } from "./fx";
 import { Hud, Spectating } from "./hud";
+import { stillWanted, trickFor, type Early } from "./intent";
 import { canBid, canPlay, cardSize, geometry, handRise, placeCards, type Touch } from "./layout";
 import type { Lesson } from "./lesson";
 import { Prediction } from "./prediction";
@@ -33,10 +34,16 @@ import { popIn, popOut } from "./pop";
 import { sprites } from "./sprites";
 import { useStable } from "./stable";
 import { countdown } from "./timer";
+import { FEEL, TUNING, type Feel } from "./tuning";
 
 const IDLE: Touch = { pending: null, ace: false, held: null, out: false };
 const URGENT_MS = 5000;
 const SLIDE = { duration: 500, easing: Easing.inOut(Easing.cubic) };
+const TRICK = {
+  other: { power: TUNING.shakeTrickOther, buzz: null },
+  wanted: { power: TUNING.shakeTrickWanted, buzz: Haptics.NotificationFeedbackType.Success },
+  extra: { power: TUNING.shakeTrickExtra, buzz: Haptics.NotificationFeedbackType.Warning },
+};
 type Outcome = void | Promise<boolean>;
 
 function Chunk({
@@ -83,6 +90,10 @@ function Chunk({
   );
 }
 
+function lostBy(game: Scene["game"]) {
+  return game.results.find((result) => result.id === game.you)?.lost;
+}
+
 function chairsOf(game: Scene["game"], seats: string[]) {
   const places = seats.map((id) => findPlayer(game, id)!.seat);
   return places.map((seat) => (seat - places[0] + SEATS) % SEATS).join("");
@@ -94,6 +105,7 @@ export function Table({
   rematch = t.results.rematch,
   invite,
   coach,
+  feel = FEEL,
   onBid,
   onPlay,
   onLeave,
@@ -106,6 +118,7 @@ export function Table({
   rematch?: string;
   invite?: { by: string; until: number };
   coach?: { lesson: Lesson | null; onNext: () => void };
+  feel?: Feel;
   onBid: (bid: number) => Outcome;
   onPlay: (card: number, mode?: "high" | "low") => Outcome;
   onLeave: () => void;
@@ -147,14 +160,23 @@ export function Table({
   const [opening] = useState(round);
   const early = round === opening ? DECK_MS - FIRST_DECK_MS : 0;
   const at = `${round}:${game.revision}`;
-  const [raw, setRaw] = useState({ at, ...IDLE });
-  const touch = raw.at === at ? raw : IDLE;
+  const [raw, setRaw] = useState({ round, at, ...IDLE });
+  const current = (saved: typeof raw): Touch => {
+    if (saved.at === at) return saved;
+    const holds =
+      feel.steadyDrag &&
+      saved.round === round &&
+      saved.held !== null &&
+      me?.hand.includes(saved.held);
+    return holds ? { ...IDLE, held: saved.held, out: saved.out } : IDLE;
+  };
+  const touch = current(raw);
   const update = (patch: Partial<Touch>) =>
-    setRaw((before) => ({ ...(before.at === at ? before : IDLE), ...patch, at }));
+    setRaw((before) => ({ ...current(before), ...patch, round, at }));
 
   const settle = (outcome: Outcome) => {
     void Promise.resolve(outcome).then((sent) => {
-      if (sent === false) setRaw({ at: "", ...IDLE });
+      if (sent === false) setRaw({ round: "", at: "", ...IDLE });
     });
   };
   const forced =
@@ -177,6 +199,7 @@ export function Table({
   const paused = stage === "result" && game.phase === "results" && game.deadline > 0;
   const size = cardSize(g);
   const arrived = scene.at;
+  const trick = trickFor(game);
 
   useEffect(() => {
     fx.turn.forEach((lamp, seat) => {
@@ -212,16 +235,32 @@ export function Table({
   useEffect(() => {
     if (stage === "won" && winnerSeat >= 0) {
       fx.crown(winnerSeat);
-      fx.shake(1);
-      if (winnerSeat === mine) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const { power, buzz } = TRICK[feel.stakes ? trick : winnerSeat === mine ? "wanted" : "other"];
+      fx.shake(feel.stakes ? power : TUNING.shakeTrickPlain);
+      if (buzz) Haptics.notificationAsync(buzz);
+      else
+        Haptics.impactAsync(
+          feel.stakes ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium,
+        );
     }
     if (stage === "sweep" && winnerSeat >= 0) {
       const timer = setTimeout(() => fx.poke(winnerSeat), 380);
       return () => clearTimeout(timer);
     }
-  }, [stage, round, game.revision, winnerSeat, mine, fx]);
+  }, [stage, round, game.revision, winnerSeat, trick, mine, feel.stakes, fx]);
 
+  const kept = stage === "result" && !game.tie && lostBy(game) === 0;
+  useEffect(() => {
+    if (kept && feel.stakes) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [kept, feel.stakes]);
+
+  const launch = feel.landing
+    ? Haptics.ImpactFeedbackStyle.Light
+    : Haptics.ImpactFeedbackStyle.Medium;
+  const ahead = useRef<Early | null>(null);
+  const wait = useStable((card: number) => {
+    ahead.current = feel.earlyPlay ? { round, card, at: Date.now() } : null;
+  });
   const play = (card: number | null) => {
     if (!playable) return;
     setChoice(null);
@@ -231,7 +270,7 @@ export function Table({
       return;
     }
     update({ pending: { card }, held: null, out: false });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(launch);
     settle(onPlay(card));
   };
   const onTap = useStable((card: number | null) => {
@@ -244,22 +283,44 @@ export function Table({
       return;
     }
     Haptics.selectionAsync();
+    ahead.current = null;
+    if (picked === card && me?.hand.includes(card)) wait(card);
     setChoice(picked === card ? null : { round, card, played: played(card) });
   });
-  const onDrop = useStable(play);
+  const onDrop = useStable((card: number | null) => {
+    if (playable && allowed(card)) play(card);
+    else if (card !== null) wait(card);
+  });
+  const onTurn = useStable(() => {
+    const move = ahead.current;
+    ahead.current = null;
+    if (!move || !stillWanted(move, round, Date.now())) return;
+    if (me?.hand.includes(move.card) && allowed(move.card)) play(move.card);
+  });
+  useEffect(() => {
+    if (playable) onTurn();
+  }, [playable, onTurn]);
+  const onLand = useStable((seat: number) => {
+    if (feel.landing && seat === mine) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  });
   const onHold = useStable((card: number | null) => update({ held: card, out: false }));
   const onOut = useStable((out: boolean) => {
     update({ out });
     if (playable) Haptics.selectionAsync();
   });
-  const onHurt = useStable((seat: number) => {
+  const onHurt = useStable((seat: number, left: number) => {
     if (seat !== mine) return;
-    fx.shake(0.8);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    const heavy = left > 0 ? TUNING.shakeHurt : TUNING.shakeLastLife;
+    fx.shake(feel.stakes ? heavy : TUNING.shakeHurtPlain);
+    Haptics.notificationAsync(
+      feel.stakes && left === 0
+        ? Haptics.NotificationFeedbackType.Error
+        : Haptics.NotificationFeedbackType.Warning,
+    );
   });
   const pick = (mode: "high" | "low") => {
     update({ ace: false, pending: { card: 31, mode } });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(launch);
     settle(onPlay(31, mode));
   };
   const bid = useStable(onBid);
@@ -383,10 +444,12 @@ export function Table({
                   peek={item.seat !== mine && ["hand", "play", "peek"].includes(item.pose.kind)}
                   ready={hand && playable && allowed(item.card)}
                   line={g.floor - 226 * g.u - handRise(game, g)}
+                  feel={feel}
                   onTap={onTap}
                   onDrop={onDrop}
                   onHold={onHold}
                   onOut={onOut}
+                  onLand={onLand}
                 />
               );
             })}

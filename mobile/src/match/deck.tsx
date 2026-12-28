@@ -14,6 +14,7 @@ import { useStable } from "./stable";
 import { Card } from "./card";
 import type { Fx } from "./fx";
 import { cardSize, type Geometry, type Pose } from "./layout";
+import { FEEL } from "./tuning";
 
 const TOP = 224;
 const SIDE = 16;
@@ -72,6 +73,8 @@ function Shown({
       onDrop={ignore}
       onHold={ignore}
       onOut={ignore}
+      onLand={ignore}
+      feel={FEEL}
     />
   );
 }

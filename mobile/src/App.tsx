@@ -37,7 +37,7 @@ import { PAGES, TabBar, type Page } from "./ui/tab-bar";
 import { Toaster } from "./ui/toaster";
 
 const dev: typeof import("./screens/demo") | null =
-  process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? require("./screens/demo") : null;
+  (process.env.EXPO_PUBLIC_VARIANT || "dev") === "dev" ? require("./screens/demo") : null;
 
 const PAINT_MS = 50;
 const WAIT_MS = 400;

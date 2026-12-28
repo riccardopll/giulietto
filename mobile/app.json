@@ -1,19 +1,14 @@
 {
   "expo": {
-    "name": "Giulietto",
     "slug": "giulietto",
     "owner": "riccardopll",
-    "scheme": "giulietto",
-    "version": "1.0.0",
     "platforms": ["ios", "android"],
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#150a3d",
     "ios": {
-      "icon": "./assets/giulietto.icon",
       "supportsTablet": false,
-      "bundleIdentifier": "online.giulietto.app",
+      "appleTeamId": "U9W4R826S3",
       "config": { "usesNonExemptEncryption": false },
       "infoPlist": {
         "CFBundleLocalizations": ["en", "it"],
@@ -43,17 +38,11 @@
       }
     },
     "android": {
-      "package": "online.giulietto.app",
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ],
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/android-front.png",
-        "backgroundImage": "./assets/android-back.png",
-        "monochromeImage": "./assets/android-mono.png"
-      }
+      ]
     },
     "plugins": [
       "expo-font",

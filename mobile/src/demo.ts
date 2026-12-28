@@ -1,4 +1,5 @@
 import { randomUUID } from "expo-crypto";
+import type { Feel } from "./match/tuning";
 import { deal, findPlayer, makeGame, makePlayer, TRICK_PAUSE_MS } from "../../src/shared/game";
 
 const NAMES = ["Romeo", "Giulietta", "Mercuzio", "Tebaldo", "Benvolio", "Paride"];
@@ -13,6 +14,7 @@ export type DemoOptions = {
   offline?: boolean;
   tie?: boolean;
   lastLife?: boolean;
+  feel?: Feel;
 };
 
 export function demoGame(options: DemoOptions) {

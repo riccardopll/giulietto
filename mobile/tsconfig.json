@@ -5,5 +5,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["index.ts", "src"]
+  "include": ["app.config.ts", "index.ts", "src"]
 }

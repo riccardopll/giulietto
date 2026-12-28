@@ -22,10 +22,18 @@ import { DEFAULT_STARTING_LIVES } from "../../src/shared/game";
 import { DEFAULT_PLAYERS, type DemoOptions } from "./demo";
 import { popIn, popOut } from "./match/pop";
 import { useStable } from "./match/stable";
+import { FEEL, type Feel } from "./match/tuning";
 import { colors, font, ink, seatColors } from "./theme";
 
 const SNAP = { duration: 420, dampingRatio: 0.7 };
 const SAMPLE = 500;
+const FEELS: [keyof Feel, string][] = [
+  ["steadyDrag", "Drag"],
+  ["earlyPlay", "Early"],
+  ["flick", "Flick"],
+  ["landing", "Landing"],
+  ["stakes", "Stakes"],
+];
 
 function Row({
   label,
@@ -94,7 +102,7 @@ function Toggle({
         style={[
           styles.chip,
           {
-            width: 69 * u,
+            width: 62 * u,
             height: 32 * u,
             borderRadius: 16 * u,
             backgroundColor: on ? seatColors[0] : colors.lilac,
@@ -276,6 +284,7 @@ export function DevTools({
   const { width, height, top, u, size, low } = useFrame();
   const [open, setOpen] = useState(false);
   const [fps, setFps] = useState(false);
+  const feel = options.feel ?? FEEL;
   const [dock, setDock] = useState<Dock>(() => resting ?? { right: true, y: low });
   const sheet = Math.min(332 * u, width - 16 * u);
   const reach = size / 2 + 12 * u;
@@ -323,25 +332,40 @@ export function DevTools({
               u={u}
               onPick={(spectators) => onChange({ ...options, spectators })}
             />
-            <Toggle
-              label="Offline"
-              on={options.offline ?? false}
-              u={u}
-              onFlip={() => onChange({ ...options, offline: !options.offline })}
-            />
-            <Toggle
-              label="Tie"
-              on={options.tie ?? false}
-              u={u}
-              onFlip={() => onChange({ ...options, tie: !options.tie })}
-            />
-            <Toggle
-              label="Last life"
-              on={options.lastLife ?? false}
-              u={u}
-              onFlip={() => onChange({ ...options, lastLife: !options.lastLife })}
-            />
-            <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
+            <View style={styles.columns}>
+              <View style={{ gap: 9 * u }}>
+                <Toggle
+                  label="Offline"
+                  on={options.offline ?? false}
+                  u={u}
+                  onFlip={() => onChange({ ...options, offline: !options.offline })}
+                />
+                <Toggle
+                  label="Tie"
+                  on={options.tie ?? false}
+                  u={u}
+                  onFlip={() => onChange({ ...options, tie: !options.tie })}
+                />
+                <Toggle
+                  label="Last life"
+                  on={options.lastLife ?? false}
+                  u={u}
+                  onFlip={() => onChange({ ...options, lastLife: !options.lastLife })}
+                />
+                <Toggle label="FPS" on={fps} u={u} onFlip={() => setFps((before) => !before)} />
+              </View>
+              <View style={{ gap: 9 * u }}>
+                {FEELS.map(([key, label]) => (
+                  <Toggle
+                    key={key}
+                    label={label}
+                    on={feel[key]}
+                    u={u}
+                    onFlip={() => onChange({ ...options, feel: { ...feel, [key]: !feel[key] } })}
+                  />
+                ))}
+              </View>
+            </View>
           </View>
         </Animated.View>
       )}
@@ -360,6 +384,7 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, height: "100%", backgroundColor: ink },
   sheet: { backgroundColor: colors.paper, borderWidth: 4, borderColor: ink },
   row: { flexDirection: "row", alignItems: "center" },
+  columns: { flexDirection: "row", justifyContent: "space-between" },
   label: { fontFamily: font, color: ink },
   chip: { alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: ink },
   face: {

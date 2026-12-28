@@ -3,6 +3,7 @@
   "ignorePatterns": [
     "dist/**",
     ".cloudflare/**",
+    "GAME_FEEL.md",
     "mobile/package-lock.json",
     "package-lock.json",
     "public/**",
