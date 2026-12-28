@@ -10,10 +10,6 @@ const english = {
   close: "Close",
   namePlaceholder: "Your name",
   tabs: { play: "Play", profile: "Profile" },
-  home: {
-    joinCopied: "Join from link",
-    noInvite: "No invite link found. Copy it and try again.",
-  },
   profile: { won: "1st", second: "2nd", other: "3rd+" },
   settings: {
     title: "Settings",
@@ -102,6 +98,7 @@ const english = {
     tableNotFound: "Table not found or expired. Ask for a new invite link.",
     otherTab: "You're connected on another device.",
     deleteFailed: "Could not delete your data. Try again.",
+    finishFirst: "Finish this match before joining another table.",
   },
 };
 
@@ -111,10 +108,6 @@ const italian: typeof english = {
   close: "Chiudi",
   namePlaceholder: "Il tuo nome",
   tabs: { play: "Gioca", profile: "Profilo" },
-  home: {
-    joinCopied: "Entra dal link",
-    noInvite: "Nessun link d'invito trovato. Copialo di nuovo.",
-  },
   profile: { won: "1º", second: "2º", other: "3º+" },
   settings: {
     title: "Impostazioni",
@@ -202,6 +195,7 @@ const italian: typeof english = {
     tableNotFound: "Tavolo non trovato o scaduto. Chiedi un nuovo link d'invito.",
     otherTab: "Sei già connesso da un altro dispositivo.",
     deleteFailed: "Impossibile eliminare i tuoi dati. Riprova.",
+    finishFirst: "Finisci questa partita prima di entrare in un altro tavolo.",
   },
 };
 
@@ -219,7 +213,7 @@ function build(web: Messages, app: typeof english) {
     namePlaceholder: app.namePlaceholder,
     cards: web.cards,
     tabs: { ...app.tabs, leaderboard: web.leaderboard.title },
-    home: { ...web.home, ...app.home },
+    home: web.home,
     profile: {
       ...web.profile,
       ...app.profile,

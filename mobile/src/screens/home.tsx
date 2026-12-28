@@ -9,14 +9,12 @@ import { buttonSize, ink, seatColors, textSize } from "../theme";
 import { box } from "../ui/box";
 import { Bubble } from "../ui/bubble";
 import { Button, CornerButton } from "../ui/button";
-import { pasteInvite, useCopiedLink } from "../ui/clipboard";
 import { Logo } from "../ui/logo";
 import type { Metrics } from "../ui/metrics";
-import { popIn, popOut, riseIn } from "../ui/motion";
+import { popIn, riseIn } from "../ui/motion";
 import { barSpace, RISE } from "../ui/tab-bar";
 import { Tap } from "../ui/tap";
 import { Txt } from "../ui/text";
-import { toast } from "../ui/toast";
 import { Wheel } from "../ui/wheel";
 
 const HERO = 521;
@@ -34,15 +32,8 @@ export function Home({
   const actions = 180 * m.s;
   const hero = m.height - m.top - foot - actions;
   const u = Math.min(m.width / 402, hero / HERO);
-  const [copied, dismiss] = useCopiedLink();
   const [tip] = useState(() => !recall("tutorial"));
   useEffect(() => () => remember("tutorial", "seen"), []);
-  const joinCopied = async () => {
-    const code = await pasteInvite().catch(() => "");
-    dismiss();
-    if (code) void session.act({ action: "join" }, code);
-    else toast.show(t.home.noInvite, { id: "game-error" });
-  };
 
   return (
     <View style={box.grow}>
@@ -53,21 +44,6 @@ export function Home({
         <Logo width={392 * u} intro={intro} />
       </View>
       <View style={[box.abs, { left: m.left, right: m.left, bottom: foot, gap: 14 * m.s }]}>
-        {copied && (
-          <Animated.View
-            entering={popIn(intro ? 560 : 0)}
-            exiting={popOut()}
-            style={[styles.copied, { bottom: actions + 10 * m.s }]}
-          >
-            <Button
-              label={t.home.joinCopied}
-              icon={glyphs.link}
-              color={seatColors[3]}
-              height={buttonSize.small * m.s}
-              onPress={() => void joinCopied()}
-            />
-          </Animated.View>
-        )}
         <Animated.View entering={intro ? riseIn(420) : undefined}>
           <Button
             label={t.home.playOnline}
@@ -117,5 +93,4 @@ export function Home({
 const styles = StyleSheet.create({
   hero: { position: "absolute", left: 0, right: 0 },
   logo: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  copied: { position: "absolute", alignSelf: "center" },
 });

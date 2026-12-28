@@ -452,10 +452,6 @@ export const glyphs = {
   minus: lines("M20 50 H80", 17),
   close: lines(CROSS, 17),
   share: lines("M50 60 V14 M31 32 L50 13 L69 32 M22 50 V84 H78 V50", 13),
-  link: lines(
-    "M44 56 C34 46 36 38 42 32 L54 20 C62 12 72 12 80 20 C88 28 88 38 80 46 L72 54 M56 44 C66 54 64 62 58 68 L46 80 C38 88 28 88 20 80 C12 72 12 62 20 54 L28 46",
-    12,
-  ),
   pencil: lines("M66 18 L82 34 L38 78 L16 84 L22 62 Z M56 28 L72 44", 11),
   help: lines("M32 36 C32 10 70 12 68 36 C67 50 50 50 50 64 M50 84 V84.1", 14),
   globe: lines(

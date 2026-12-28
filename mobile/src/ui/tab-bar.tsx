@@ -15,7 +15,7 @@ import { colors, ink } from "../theme";
 import { box } from "./box";
 import type { Metrics } from "./metrics";
 import { dropUp } from "./motion";
-import { raise, Txt } from "./text";
+import { Outlined } from "./text";
 
 export type Page = "leaderboard" | "home" | "profile" | "settings";
 
@@ -68,10 +68,16 @@ function Tab({
         <Animated.View style={[styles.icon, pop]}>
           <Image source={{ uri: tab.icon }} style={{ width: size, height: size }} />
         </Animated.View>
-        <Animated.View style={[styles.label, { top: 41 * m.s }, show]}>
-          <Txt size={17 * m.s} center numberOfLines={1} style={raise(2 * m.s)}>
+        <Animated.View style={[styles.label, { top: 38 * m.s }, show]}>
+          <Outlined
+            size={18 * m.s}
+            color={colors.white}
+            rim={2.4 * m.s}
+            drop={1.6 * m.s}
+            style={styles.text}
+          >
             {t.tabs[tab.text]}
-          </Txt>
+          </Outlined>
         </Animated.View>
       </Pressable>
     </Animated.View>
@@ -157,4 +163,5 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: "row" },
   icon: { position: "absolute", left: 0, right: 0, top: 0, alignItems: "center" },
   label: { position: "absolute", left: 0, right: 0 },
+  text: { textTransform: "none" },
 });

@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "U9W4R826S3.online.giulietto.app"
+        ],
+        "components": [
+          {
+            "/": "/",
+            "?": {
+              "table": "*"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

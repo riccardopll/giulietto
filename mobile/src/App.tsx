@@ -58,11 +58,11 @@ function ScreenOn() {
   return null;
 }
 
-function Shell() {
+function Shell({ invite }: { invite: string }) {
   useLocale();
   const m = useMetrics();
   const { game, busy, travelling, connection } = useSession();
-  const [booting, setBooting] = useState(savedRoom !== "");
+  const [booting, setBooting] = useState(savedRoom !== "" || invite !== "");
   const [offline, setOffline] = useState<Offline>(null);
   const [page, setPage] = useState<Page>("home");
   const [came, setCame] = useState<Page | null>(null);
@@ -99,20 +99,18 @@ function Shell() {
   useEffect(() => afterPaint(() => setTimeout(SplashScreen.hide, PAINT_MS)), []);
 
   useEffect(() => {
-    void session.start().finally(() => setBooting(false));
-    const join = (url?: string | null) => {
-      const code = inviteCode(url);
-      if (code && !session.getState().game) void session.act({ action: "join" }, code);
-    };
-    Linking.getInitialURL()
-      .then(join)
-      .catch(() => {});
-    const listener = Linking.addEventListener("url", ({ url }) => join(url));
+    void session
+      .start()
+      .then(() => session.open(invite))
+      .finally(() => setBooting(false));
+    const listener = Linking.addEventListener("url", ({ url }) => {
+      void session.open(inviteCode(url));
+    });
     return () => {
       listener.remove();
       session.stop();
     };
-  }, []);
+  }, [invite]);
 
   useEffect(() => {
     if (kind === "menu") void stats.load();
@@ -212,13 +210,22 @@ function Shell() {
 
 export function App() {
   const [fonts] = useFonts({ LilitaOne_400Regular });
+  const [invite, setInvite] = useState<string>();
+  useEffect(() => {
+    Linking.getInitialURL().then(
+      (url) => setInvite(inviteCode(url)),
+      () => setInvite(""),
+    );
+  }, []);
   useClock();
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ReducedMotionConfig mode={ReduceMotion.Never} />
         <StatusBar style="light" />
-        <View style={styles.root}>{fonts && <Shell />}</View>
+        <View style={styles.root}>
+          {fonts && invite !== undefined && <Shell invite={invite} />}
+        </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
