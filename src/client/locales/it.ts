@@ -151,6 +151,12 @@ export const it: Messages = {
   emotes: {
     menu: "Emote",
     names: {
+      wellPlayed: "Bella giocata!",
+      goodGame: "Bella partita!",
+      goodLuck: "Buona fortuna!",
+      thanks: "Grazie!",
+      oops: "Ops!",
+      wow: "Wow!",
       chicken: "pollo",
       perso: "Perso",
       goblin: "goblin",

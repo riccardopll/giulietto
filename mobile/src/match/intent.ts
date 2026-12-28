@@ -4,9 +4,9 @@ import { TUNING } from "./tuning";
 export type Early = { round: string; card: number; at: number };
 export type Trick = "other" | "wanted" | "extra";
 
-export function reaches(y: number, speedY: number, line: number, flick: boolean) {
+export function reaches(y: number, speedY: number, line: number) {
   "worklet";
-  return y + (flick ? (speedY * TUNING.flickReachMs) / 1000 : 0) < line;
+  return y + (speedY * TUNING.flickReachMs) / 1000 < line;
 }
 
 export function stillWanted(early: Early | null, round: string, now: number) {

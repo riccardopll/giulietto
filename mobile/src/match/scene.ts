@@ -32,8 +32,6 @@ function steps(before: GameView | null, after: GameView, stage: Stage): Step[] {
   const fresh = !before || before.matchId !== after.matchId || before.round !== after.round;
   if (after.phase === "bidding" && fresh)
     return [step("deal", dealMs(after) + (before ? 0 : FIRST_WAIT_MS)), step("table", 0)];
-  if (!fresh && before.revision === after.revision && before.phase === after.phase)
-    return [step(stage, 0)];
   const scored = !fresh && before.phase === "trick";
   if (after.phase === "results") return [step("result", scored ? RESULT_MS : 0)];
   if (after.phase === "finished")
@@ -43,7 +41,7 @@ function steps(before: GameView | null, after: GameView, stage: Stage): Step[] {
     return [step("table", LAND_MS), step("won", WON_MS), step("sweep", SWEEP_MS)];
   if (events.some((event) => event.type === "play")) return [step("table", PLAY_MS)];
   if (events.some((event) => event.type === "prediction")) return [step("table", BID_MS)];
-  return [step("table", 0)];
+  return [step(after.phase === before?.phase ? stage : "table", 0)];
 }
 
 export function createSceneQueue(show: (scene: Scene) => void) {

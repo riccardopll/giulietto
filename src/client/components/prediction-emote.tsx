@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { EMOTE_DURATION_MS } from "../../shared/emotes";
 import { t } from "../i18n";
 import { Bubble } from "./bubble";
 
@@ -15,6 +14,7 @@ const digits = [
 
 const depth = { x: 1.5, y: 4 };
 const layers = [1, 0.75, 0.5, 0.25];
+const SHOW_MS = 1560;
 
 export function PredictionEmote({ bid, name }: { bid: number | null; name: string }) {
   const id = useId();
@@ -25,14 +25,14 @@ export function PredictionEmote({ bid, name }: { bid: number | null; name: strin
     previous.current = bid;
     if (!changed) return;
     setVisible(true);
-    const timer = setTimeout(() => setVisible(false), EMOTE_DURATION_MS);
+    const timer = setTimeout(() => setVisible(false), SHOW_MS);
     return () => clearTimeout(timer);
   }, [bid]);
   if (!visible || bid === null) return null;
   const digit = digits[bid];
   const offset = (step: number) => `translate(${depth.x * step} ${depth.y * step})`;
   return (
-    <Bubble label={t.match.predicts(name, bid)}>
+    <Bubble label={t.match.predicts(name, bid)} ms={SHOW_MS}>
       <svg
         className="absolute bottom-1 left-1/2 h-[50px] w-12 origin-bottom -translate-x-1/2 overflow-visible animate-[digit-pop_.55s_cubic-bezier(.2,.8,.2,1)_both]"
         viewBox="0 0 48 56"

@@ -14,11 +14,10 @@ test("keeps an early play for a moment, in the same round only", () => {
 test("a throw reaches the table before the finger does, and a pull back cancels it", () => {
   const line = 600;
   const speed = (100 / TUNING.flickReachMs) * 1000;
-  expect(reaches(690, -speed, line, true)).toBe(true);
-  expect(reaches(710, -speed, line, true)).toBe(false);
-  expect(reaches(690, -speed, line, false)).toBe(false);
-  expect(reaches(590, 0, line, true)).toBe(true);
-  expect(reaches(590, speed, line, true)).toBe(false);
+  expect(reaches(690, -speed, line)).toBe(true);
+  expect(reaches(710, -speed, line)).toBe(false);
+  expect(reaches(590, 0, line)).toBe(true);
+  expect(reaches(590, speed, line)).toBe(false);
 });
 
 test("tells a wanted trick from one too many", () => {

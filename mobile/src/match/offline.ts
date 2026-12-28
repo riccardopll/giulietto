@@ -1,3 +1,4 @@
+import { sendEmote, type EmoteId } from "../../../src/shared/emotes";
 import {
   AUTO_PLAY_MS,
   ROUND_PAUSE_MS,
@@ -88,6 +89,13 @@ export function createOffline({
     },
     play(card: number, mode: "high" | "low" = "high") {
       act((next) => play(next, you, card, mode, Date.now()));
+    },
+    emote(id: EmoteId, player = you) {
+      try {
+        game = structuredClone(game);
+        sendEmote(game, player, id, Date.now());
+        emit(view(game, you));
+      } catch {}
     },
     stop() {
       clearTimeout(timer);

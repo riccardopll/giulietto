@@ -2,7 +2,7 @@ import { isAvatar } from "../shared/avatars";
 import type { Command, EntryCommand, TableCommand } from "../shared/commands";
 import { isOffensive } from "./offensive-names";
 import { chatText, sendChat } from "../shared/chat";
-import { EMOTE_IDS, sendEmote } from "../shared/emotes";
+import { EMOTES, sendEmote } from "../shared/emotes";
 import { GameError, type ErrorCode } from "../shared/game-error";
 import { inviteRematch } from "../shared/rematch";
 import {
@@ -82,7 +82,7 @@ function fields(input: Record<string, unknown>): EntryCommand | TableCommand {
         mode: input.mode === "high" || input.mode === "low" ? input.mode : undefined,
       };
     case "emote": {
-      const emote = EMOTE_IDS.find((id) => id === input.emote);
+      const emote = EMOTES.find((id) => id === input.emote);
       if (!emote) throw new GameError("invalidRequest");
       return { action: "emote", emote };
     }

@@ -19,7 +19,7 @@ import type { Pose, Spawn } from "./layout";
 import { DEAL_FLY_MS } from "./scene";
 import { popIn } from "./pop";
 import { sprites } from "./sprites";
-import { TUNING, type Feel } from "./tuning";
+import { TUNING } from "./tuning";
 import { box } from "../ui/box";
 import { cardShape, cardStyles } from "../ui/card-face";
 
@@ -45,8 +45,8 @@ type Props = {
   hand: boolean;
   peek: boolean;
   ready: boolean;
+  hidden?: boolean;
   line: number;
-  feel: Feel;
   onTap: (card: number | null) => void;
   onDrop: (card: number | null) => void;
   onHold: (card: number | null) => void;
@@ -81,8 +81,8 @@ function same(before: Props, after: Props) {
     before.hand === after.hand &&
     before.peek === after.peek &&
     before.ready === after.ready &&
+    before.hidden === after.hidden &&
     before.line === after.line &&
-    before.feel === after.feel &&
     before.onTap === after.onTap &&
     before.onDrop === after.onDrop &&
     before.onHold === after.onHold &&
@@ -120,8 +120,8 @@ export const Card = memo(function Card({
   hand,
   peek,
   ready,
+  hidden = false,
   line,
-  feel,
   onTap,
   onDrop,
   onHold,
@@ -240,7 +240,6 @@ export const Card = memo(function Card({
   }, [ready, live]);
 
   const hot = fx.hot;
-  const { flick, steadyDrag } = feel;
   useEffect(() => {
     if (hand) return;
     drag.set(withTiming(0, { duration: 160 }));
@@ -266,7 +265,7 @@ export const Card = memo(function Card({
           Math.min(TUNING.leanMaxDeg, event.velocityX * TUNING.leanDegPerPtPerS),
         );
         tilt.set(tilt.get() + (lean - tilt.get()) * TUNING.leanFollow);
-        if (steadyDrag) tilt.set(withDelay(TUNING.leanHoldMs, withSpring(0, WOBBLE)));
+        tilt.set(withDelay(TUNING.leanHoldMs, withSpring(0, WOBBLE)));
         const over = y.get() + event.translationY < line;
         if (over !== out.get()) {
           out.set(over);
@@ -276,7 +275,7 @@ export const Card = memo(function Card({
         if (lit !== hot.get()) hot.set(lit);
       })
       .onEnd((event, finished) => {
-        const over = finished && reaches(y.get() + dy.get(), event.velocityY, line, flick);
+        const over = finished && reaches(y.get() + dy.get(), event.velocityY, line);
         const play = over && live.get();
         drag.set(withTiming(0, { duration: 160 }));
         tilt.set(withSpring(0, WOBBLE));
@@ -314,8 +313,6 @@ export const Card = memo(function Card({
     card,
     hand,
     line,
-    flick,
-    steadyDrag,
     hot,
     live,
     out,
@@ -333,12 +330,16 @@ export const Card = memo(function Card({
   ]);
 
   const outer = useAnimatedStyle(() => {
+    const away = hand ? fx.menu.value : 0;
     const raise = Math.max(lift.value, arc.value, drag.value, press.value * 0.7);
     return {
-      opacity: fade.value,
+      opacity: fade.value * (1 - away),
       transform: [
         { translateX: x.value + dx.value },
-        { translateY: y.value + dy.value - arc.value * 22 - press.value * 12 },
+        {
+          translateY:
+            y.value + dy.value - arc.value * 22 - press.value * 12 + away * TUNING.menuShiftPt,
+        },
         { scale: scale.value * born.value * (1 + 0.1 * raise) },
       ],
     };
@@ -380,7 +381,7 @@ export const Card = memo(function Card({
     <GestureDetector gesture={gesture}>
       <Animated.View
         style={[box.abs, frame, { zIndex: pose.z }, outer]}
-        pointerEvents={hand || peek ? "box-none" : "none"}
+        pointerEvents={(hand || peek) && !hidden ? "box-none" : "none"}
       >
         <Animated.View
           style={[styles.fill, styles.shade, { borderRadius: radius }, shadow]}

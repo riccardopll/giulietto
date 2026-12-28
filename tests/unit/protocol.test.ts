@@ -80,7 +80,7 @@ test.each(["bidding", "playing", "trick", "results", "finished"] as const)(
     }
     const emote = { action: "emote", emote: "chicken", commandId: crypto.randomUUID() } as const;
     const chat = { action: "chat", text: "hi", commandId: crypto.randomUUID() } as const;
-    if (["bidding", "playing", "trick"].includes(phase)) {
+    if (phase !== "finished") {
       apply(game, "watcher", emote, 400);
       expect(game.spectators?.[0].emote).toEqual({ id: "chicken", sentAt: 400 });
     } else {

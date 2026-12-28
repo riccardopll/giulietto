@@ -351,7 +351,7 @@ scales width and height only.
 Shake and vibration follow what an event means to the viewer: least for a trick
 someone else takes, more for a wanted one, more again for one too many, most for
 the last life. The numbers behind this, dragging, and early plays are in
-`mobile/src/match/tuning.ts`, with a switch for each in the dev panel.
+`mobile/src/match/tuning.ts`.
 
 Snapshots pass through a queue that plays them in order. A later snapshot never
 cuts off a running animation, and the choreography after a trick fits within
@@ -359,13 +359,22 @@ cuts off a running animation, and the choreography after a trick fits within
 
 ## Emotes
 
-Keep thick outlines and readable silhouettes at the displayed size. Drawn
-emotes should lean on the palette of `public/emotes/chicken.webp` and
-`public/emotes/perso.webp`; imported artwork such as `public/emotes/goblin.webp`
-keeps its own colours.
+The app has six ready-made phrases and no pictures; the website has the same
+phrases and its older pictures. Both go through the same server, which knows how
+long each one lasts. A new phrase can replace the sender's last one after two
+seconds; a picture has to end first. In the app the menu always opens, and a
+phrase picked too early goes out when they are up. Phrases travel as ids,
+so every player reads them in their own language; the app has no free text. The
+app ignores the website's pictures, which must not ship in it. Any picture we
+add to the app must be our own art and suit the cards.
 
-Active motion lasts about 1.5 seconds: entrance, reaction, still hold. No
-continuous idle effects. Do not distort lettering.
-
-Show alternatives at the displayed size and get user review before replacing
-game assets.
+In the app the menu takes the place of the hand and the prediction keys, with no
+background, and leaves the turn bar in view. It stays mounted so it opens on
+touch down; the hand and the menu then swap with a short fade and shift. Phrases
+at the table fit on one line even when two players facing each other talk. The
+viewer has no avatar, so theirs sits inside the table and points at their part of the ring.
+Each bubble is one picture per phrase, language and side, drawn by
+`node scripts/draw-phrases.mjs`; run it after changing a phrase. It grows from the
+tip of its arrow.
+Emotes skip the queue of snapshots and never restart what the table is doing.
+Someone without a seat cannot send them from the app.

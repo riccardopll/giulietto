@@ -1,5 +1,5 @@
 import type { AvatarId } from "./avatars";
-import type { Emote } from "./emotes";
+import type { EmoteId } from "./emotes";
 
 export type EntryCommand =
   | { action: "create" | "match"; name?: string; avatar?: AvatarId }
@@ -19,7 +19,7 @@ export type TableCommand =
   | { action: "kick"; playerId: string }
   | { action: "bid"; bid: number }
   | { action: "play"; card: number; mode?: "high" | "low" }
-  | { action: "emote"; emote: Emote["id"] }
+  | { action: "emote"; emote: EmoteId }
   | { action: "chat"; text: string }
   | { action: "rematch" }
   | { action: "leave" };

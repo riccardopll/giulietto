@@ -109,7 +109,7 @@ test("shows the result before the winner when the match ends", () => {
   expect(shown.slice(-2)).toEqual(["finished:2:result:stale", "finished:2:finale:live"]);
 });
 
-test("keeps the stage when the same revision arrives again", () => {
+test("keeps the stage when an emote or the same revision arrives", () => {
   const { game, shown, send, resend } = record();
 
   send();
@@ -121,6 +121,8 @@ test("keeps the stage when the same revision arrives again", () => {
   send();
   play(game, "p1", 11, undefined, 100);
   send();
+  resend();
+  game.revision++;
   resend();
   vi.runAllTimers();
 
