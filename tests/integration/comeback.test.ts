@@ -50,7 +50,7 @@ test("a comeback reaches the knocked-out players who left and can be notified", 
   expect(JSON.parse(send.mock.calls[0][1]!.body as string)).toEqual([
     expect.objectContaining({
       to: push.token,
-      title: "Di nuovo in gioco!",
+      title: "Torna subito al tavolo",
       data: { table: code },
     }),
   ]);

@@ -1,8 +1,14 @@
 import type { Game, Push } from "../shared/game";
 
 const TEXT = {
-  en: { title: "Everyone's back!", body: "You have one life. Come and play it!" },
-  it: { title: "Di nuovo in gioco!", body: "Hai una vita. Torna a giocartela!" },
+  en: {
+    title: "Quick, back to the table",
+    body: "You're back with one life. Next round starts in seconds.",
+  },
+  it: {
+    title: "Torna subito al tavolo",
+    body: "Hai di nuovo una vita, il round parte tra pochi secondi.",
+  },
 };
 const TTL_SECONDS = 60;
 
