@@ -56,7 +56,8 @@ offensive names. Keep them minimal.
 
 ## Artwork
 
-`node scripts/draw-art.mjs` draws the cards, the app icons, and the phrases. Run it
+`node scripts/draw-art.mjs` draws the cards, the phrases, and the icons of the app
+and the website. Run it
 after changing an SVG in `art` or a phrase; never ship those SVGs and never edit what it draws. The licence of the cards, CC BY-SA 3.0, requires the credits in the app's
 settings.
 
