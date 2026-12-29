@@ -5,6 +5,7 @@ import { draw } from "./draw.mjs";
 const root = new URL("../", import.meta.url);
 const assets = new URL("mobile/assets/", root);
 const dev = new URL("dev/", assets);
+const site = new URL("public/", root);
 
 const stamp = (svg, shapes) =>
   svg.replace(/(<\/g>\s*)?<\/svg>\s*$/, (end) => `${shapes.join("")}${end}`);
@@ -55,4 +56,7 @@ for (const [name, plain, marked] of pictures) {
   await draw(page, plain, new URL(`${name}.png`, assets), 1024, 1024, "image/png");
   await draw(page, marked, new URL(`${name}.png`, dev), 1024, 1024, "image/png");
 }
+const rounded = icon.replace("<svg", '<svg clip-path="inset(0 round 22%)"');
+await draw(page, icon, new URL("apple-touch-icon.png", site), 180, 180, "image/png");
+await draw(page, rounded, new URL("favicon.png", site), 96, 96, "image/png");
 await browser.close();
