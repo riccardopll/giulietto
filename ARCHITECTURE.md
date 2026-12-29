@@ -51,6 +51,13 @@ The queue remembers one table, because the next one opens only when that one sto
 taking players. A player who loses the connection gives up the seat after a few
 seconds, or at the start of the match, so nobody is matched with someone who left.
 
+When everyone runs out of lives at once, everyone comes back, but most of those who were
+out have closed the app. The app gives each table the phone's push address, and the table
+notifies its players through Expo. The address lives and dies with the table and never
+reaches the other players. Someone who is out and leaves keeps the seat only with an
+address, because a player who cannot be called back would make the others wait. The app
+hides notifications while it is open, so the server need not know who is looking.
+
 Apple requires the privacy and support pages, the delete button, and a filter for
 offensive names. Keep them minimal.
 

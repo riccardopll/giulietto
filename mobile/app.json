@@ -46,6 +46,7 @@
     },
     "plugins": [
       "expo-font",
+      ["expo-notifications", { "icon": "./assets/android-mono.png", "color": "#2a1378" }],
       ["expo-secure-store", { "faceIDPermission": false }],
       [
         "expo-splash-screen",

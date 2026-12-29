@@ -1,5 +1,6 @@
 import type { AvatarId } from "./avatars";
 import type { EmoteId } from "./emotes";
+import type { Push } from "./game";
 
 export type EntryCommand =
   | { action: "create" | "match"; name?: string; avatar?: AvatarId; web?: boolean }
@@ -23,6 +24,7 @@ export type TableCommand =
   | { action: "emote"; emote: EmoteId }
   | { action: "chat"; text: string }
   | { action: "rematch" }
+  | { action: "notify"; push: Push }
   | { action: "leave" };
 export type Command = (EntryCommand | TableCommand) & { commandId: string; code?: string };
 

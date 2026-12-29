@@ -24,6 +24,7 @@ import { Profile } from "./screens/profile";
 import { Settings } from "./screens/settings";
 import { Tutorial } from "./screens/tutorial";
 import { inviteCode } from "./session/invite";
+import { startNotifications, tappedTable } from "./session/notifications";
 import { savedRoom, session, stats, useSession } from "./session/store";
 import { useLocale } from "./strings";
 import { colors } from "./theme";
@@ -111,6 +112,8 @@ function Shell({ invite }: { invite: string }) {
       session.stop();
     };
   }, [invite]);
+
+  useEffect(startNotifications, []);
 
   useEffect(() => {
     if (kind === "menu") void stats.load();
@@ -213,8 +216,8 @@ export function App() {
   const [invite, setInvite] = useState<string>();
   useEffect(() => {
     Linking.getInitialURL().then(
-      (url) => setInvite(inviteCode(url)),
-      () => setInvite(""),
+      (url) => setInvite(inviteCode(url) || tappedTable()),
+      () => setInvite(tappedTable()),
     );
   }, []);
   useClock();

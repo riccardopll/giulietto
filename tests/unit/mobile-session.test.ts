@@ -15,6 +15,7 @@ let session: Session;
 function open(room = "") {
   session = new Session({
     token: () => "guest-token",
+    locale: () => "it",
     name: "bot_1",
     room,
     host: { base: "https://game.test", hidden: () => false, watch: () => () => {} },
@@ -251,4 +252,19 @@ test("an invite opened while the app rejoins a table waits its turn", async () =
   expect(request).toHaveBeenCalledOnce();
   await started;
   await vi.waitFor(() => expect(session.getState().game?.code).toBe("OTHERONE"));
+});
+
+test("gives every table the address for notifications, also when it arrives late", async () => {
+  const sent = (socket: Socket) => socket.send.mock.calls.map(([text]) => text).join();
+  await open("ABCDEFGH").start();
+  const first = sync();
+  expect(sent(first)).not.toContain("notify");
+  session.reachAt("ExponentPushToken[abc]");
+  session.reachAt("ExponentPushToken[abc]");
+  expect(sent(first).match(/notify/g)).toHaveLength(1);
+
+  request.mockResolvedValueOnce(Response.json(lobby({ code: "BCDEFGHJ" })));
+  await session.moveTo("BCDEFGHJ");
+  const push = { token: "ExponentPushToken[abc]", locale: "it" };
+  expect(sent(sync())).toContain(JSON.stringify({ action: "notify", push }).slice(0, -1));
 });

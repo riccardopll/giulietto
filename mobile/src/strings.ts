@@ -14,6 +14,9 @@ const english = {
   settings: {
     title: "Settings",
     language: "Language",
+    notifications: "Notifications",
+    on: "On",
+    off: "Off",
     credits: "Credits",
     support: "Support",
     privacy: "Privacy",
@@ -113,6 +116,9 @@ const italian: typeof english = {
   settings: {
     title: "Impostazioni",
     language: "Lingua",
+    notifications: "Notifiche",
+    on: "Attive",
+    off: "Disattivate",
     credits: "Crediti",
     support: "Assistenza",
     privacy: "Privacy",
@@ -263,6 +269,8 @@ let locale = detect();
 export let t = texts[locale];
 const listeners = new Set<() => void>();
 
+export const currentLocale = () => locale;
+
 export function setLocale(next: Locale) {
   locale = next;
   t = texts[next];
@@ -271,13 +279,10 @@ export function setLocale(next: Locale) {
 }
 
 export function useLocale() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => locale,
-  );
+  return useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }, currentLocale);
 }
 
 export function errorMessage(error: unknown) {

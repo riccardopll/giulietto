@@ -8,6 +8,7 @@ export type RoundStats = {
   exactPredictions: number;
   predictionError: number;
 };
+export type Push = { token: string; locale: "en" | "it" };
 export type Player = {
   avatar: AvatarId;
   id: string;
@@ -15,6 +16,7 @@ export type Player = {
   seat: number;
   bot?: boolean;
   web?: boolean;
+  push?: Push;
   lives: number;
   hand: number[];
   bid: number | null;
@@ -387,6 +389,7 @@ export function view(game: Game, id: string, connected?: ReadonlySet<string>) {
       active && game.phase === "playing" && game.order[game.turn] === id && me.hand.includes(31),
     players: game.players.map((player) => ({
       ...player,
+      push: undefined,
       connected: player.bot || (connected?.has(player.id) ?? true),
       hand: player.hand.map((card) =>
         active && ((!blind && player.id === id) || (blind && player.id !== id)) ? card : null,
