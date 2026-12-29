@@ -20,6 +20,7 @@ import {
 } from "../shared/game";
 import { historyStatements } from "./match-history";
 import { deletionStatements } from "./player-deletion";
+import { announceComeback } from "./push";
 import { eventStatements, gameEvents, type EventSource, type GameEvent } from "./game-events";
 import { apply, command, displayName, failure, lobbyCode } from "./protocol";
 
@@ -199,6 +200,7 @@ export class GameTable extends DurableObject<Env> {
     });
     await this.schedule(room);
     this.broadcast(game);
+    if (game.tie && !before.game.tie) this.ctx.waitUntil(announceComeback(game));
     return room;
   }
   private async advance(room: Room) {

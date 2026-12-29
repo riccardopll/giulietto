@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
 import { SITE_URL, VERSION } from "../config";
 import { glyphs } from "../match/sprites";
+import { openNotificationSettings, useNotificationsAllowed } from "../session/notifications";
 import { deleteData, useStats } from "../session/store";
 import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
 import { colors, ink, seatColors, surface, textSize } from "../theme";
@@ -218,6 +219,7 @@ export function Settings({
   onTutorial: () => void;
 }) {
   const locale = useLocale();
+  const allowed = useNotificationsAllowed();
   const [open, setOpen] = useState<"language" | "credits" | "delete" | null>(null);
   const close = () => setOpen(null);
   const swipe = useMemo(
@@ -248,6 +250,13 @@ export function Settings({
               value={current.name}
               flag={current.flag}
               onPress={() => setOpen("language")}
+            />
+            <Row
+              m={m}
+              icon={glyphs.bell}
+              label={t.settings.notifications}
+              value={allowed ? t.settings.on : t.settings.off}
+              onPress={openNotificationSettings}
             />
             <Row m={m} icon={glyphs.help} label={t.tutorial.title} onPress={onTutorial} />
             <Row

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { API_URL } from "../config";
-import { errorMessage } from "../strings";
+import { currentLocale, errorMessage } from "../strings";
 import { toast } from "../ui/toast";
 import { host } from "./host";
 import { newToken, remember, restore } from "./identity";
@@ -18,6 +18,7 @@ export const savedRoom = identity.room;
 
 export const session = new Session({
   token: () => token,
+  locale: currentLocale,
   name: identity.name,
   room: identity.room,
   host,

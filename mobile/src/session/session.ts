@@ -2,7 +2,7 @@ import { GameConnection, type Host } from "../../../src/client/game-connection";
 import { GameRequestError, requestGame } from "../../../src/client/game-request";
 import { isTableCommand, type EntryCommand, type TableCommand } from "../../../src/shared/commands";
 import type { EmoteId } from "../../../src/shared/emotes";
-import { findPlayer, type GameView } from "../../../src/shared/game";
+import { findPlayer, type GameView, type Push } from "../../../src/shared/game";
 
 type SessionState = {
   name: string;
@@ -15,6 +15,7 @@ type SessionState = {
 
 type SessionDeps = {
   token: () => string;
+  locale: () => Push["locale"];
   name: string;
   room: string;
   host: Host;
@@ -42,6 +43,7 @@ export class Session {
   private trips = 0;
   private leaving = false;
   private invite = "";
+  private address = "";
 
   constructor(private deps: SessionDeps) {
     this.state = {
@@ -141,6 +143,19 @@ export class Session {
       },
       this.deps.host,
     );
+    this.giveAddress();
+  }
+
+  private giveAddress() {
+    if (!this.address) return;
+    const push = { token: this.address, locale: this.deps.locale() };
+    this.transport?.command({ action: "notify", push }).catch(() => {});
+  }
+
+  reachAt(address: string) {
+    if (address === this.address) return;
+    this.address = address;
+    this.giveAddress();
   }
 
   private drop() {

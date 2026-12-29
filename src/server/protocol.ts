@@ -1,6 +1,7 @@
 import { isAvatar } from "../shared/avatars";
 import type { Command, EntryCommand, TableCommand } from "../shared/commands";
 import { isOffensive } from "./offensive-names";
+import { parsePush } from "./push";
 import { chatText, sendChat } from "../shared/chat";
 import { EMOTES, sendEmote } from "../shared/emotes";
 import { GameError, type ErrorCode } from "../shared/game-error";
@@ -87,6 +88,11 @@ function fields(input: Record<string, unknown>): EntryCommand | TableCommand {
       const emote = EMOTES.find((id) => id === input.emote);
       if (!emote) throw new GameError("invalidRequest");
       return { action: "emote", emote };
+    }
+    case "notify": {
+      const push = parsePush(input.push);
+      if (!push) throw new GameError("invalidRequest");
+      return { action: "notify", push };
     }
     case "chat":
       return { action: "chat", text: chatText(input.text) };
@@ -211,7 +217,8 @@ export function apply(game: Game, id: string, input: Command, now: number) {
   } else if (input.action === "leave" && game.phase === "lobby") {
     game.players = game.players.filter((member) => member.id !== id);
     gather(game, now);
-  } else if (input.action === "leave") forfeit(game, id, now);
+  } else if (input.action === "notify") player.push = input.push;
+  else if (input.action === "leave" && (player.lives || !player.push)) forfeit(game, id, now);
 }
 export function displayName(value: unknown) {
   const name = typeof value === "string" ? value.trim().slice(0, 20) : "Guest";
