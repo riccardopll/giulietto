@@ -12,6 +12,7 @@ export const slow = makeMutable(0);
 const SLOW_STEP = 0.03;
 const BEAT = 2.4;
 const PRESS = 1.5;
+const SWEEP = 1.1;
 
 function nudge(time: number) {
   "worklet";
@@ -21,12 +22,27 @@ function nudge(time: number) {
   return Math.sin(at * Math.PI * 4) * Math.exp(-at * 3);
 }
 
-export function useNudge(delay: number) {
+function sweep(time: number) {
+  "worklet";
+  return time < 0 ? 0 : Math.min(1, (time % BEAT) / SWEEP);
+}
+
+function useBorn(delay: number) {
   const born = useSharedValue(Infinity);
   useEffect(() => {
     born.set(clock.get() + delay);
   }, [born, delay]);
+  return born;
+}
+
+export function useNudge(delay: number) {
+  const born = useBorn(delay);
   return useDerivedValue(() => nudge(clock.value - born.value));
+}
+
+export function useSweep(delay: number) {
+  const born = useBorn(delay);
+  return useDerivedValue(() => sweep(clock.value - born.value));
 }
 
 export function useClock() {
