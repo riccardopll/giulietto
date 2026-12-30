@@ -3,7 +3,7 @@ export type Provider = (typeof providers)[number];
 
 export const clerkKeys = {
   test: "pk_test_cXVpZXQtbWFsbGFyZC0xMjgzLmNsZXJrLmFjY291bnRzLmRldiQ",
-  live: "",
+  live: "pk_live_Y2xlcmsuZ2l1bGlldHRvLm9ubGluZSQ",
 };
 
 export const logos: Record<Provider, { size: number; shapes: { d: string; color: string }[] }> = {
