@@ -13,6 +13,9 @@ const english = {
   profile: { won: "1st", second: "2nd", other: "3rd+" },
   settings: {
     title: "Settings",
+    game: "Game",
+    about: "Info",
+    account: "Account",
     language: "Language",
     notifications: "Notifications",
     on: "On",
@@ -115,6 +118,9 @@ const italian: typeof english = {
   profile: { won: "1º", second: "2º", other: "3º+" },
   settings: {
     title: "Impostazioni",
+    game: "Gioco",
+    about: "Info",
+    account: "Account",
     language: "Lingua",
     notifications: "Notifiche",
     on: "Attive",
@@ -229,7 +235,7 @@ function build(web: Messages, app: typeof english) {
       seconds: (value: string) => `${value} s`,
     },
     login: web.login,
-    settings: { ...app.settings, logOut: web.login.logOut },
+    settings: app.settings,
     credits: app.credits,
     emotes: web.emotes.names,
     tutorial: app.tutorial,

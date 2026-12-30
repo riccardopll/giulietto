@@ -53,7 +53,9 @@ export const it: Messages = {
     loading: "Caricamento statistiche…",
   },
   login: {
-    why: "Accedi per ritrovare le tue statistiche ovunque.",
+    title: "Accedi",
+    hint: "Accedi per non perdere le statistiche",
+    why: "Ritrova le tue statistiche su ogni dispositivo.",
     apple: "Continua con Apple",
     google: "Continua con Google",
     busy: "Accesso in corso…",

@@ -55,7 +55,9 @@ export const en = {
     loading: "Loading stats…",
   },
   login: {
-    why: "Log in to find your stats on every device.",
+    title: "Log in",
+    hint: "Log in to keep your stats",
+    why: "Find your stats on every device.",
     apple: "Continue with Apple",
     google: "Continue with Google",
     busy: "Logging in…",

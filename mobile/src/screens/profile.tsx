@@ -11,7 +11,7 @@ import { box } from "../ui/box";
 import { CornerButton } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
-import { LoginPanel } from "../ui/login-panel";
+import { LoginSheet } from "../ui/login-sheet";
 import { NameSheet } from "../ui/name-sheet";
 import { Page } from "../ui/page";
 import { Panel } from "../ui/panel";
@@ -25,6 +25,7 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
   const { name } = useSession();
   const { data, error, saving } = useStats();
   const [editing, setEditing] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
 
   const save = async (next: string) => {
     try {
@@ -101,7 +102,28 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
             </Animated.View>
             {!data.loggedIn && (
               <Animated.View entering={riseIn(200)}>
-                <LoginPanel m={m} />
+                <Tap onPress={() => setLoggingIn(true)}>
+                  <Panel
+                    color={colors.tile}
+                    {...surface("row", m.s)}
+                    inner={[
+                      box.row,
+                      { minHeight: 48 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s },
+                    ]}
+                  >
+                    <Image
+                      source={{ uri: glyphs.enter }}
+                      style={{ width: 22 * m.s, height: 22 * m.s, tintColor: colors.white }}
+                    />
+                    <Txt size={textSize.note * m.s} style={box.grow}>
+                      {t.login.hint}
+                    </Txt>
+                    <Image
+                      source={{ uri: glyphs.next }}
+                      style={{ width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] }}
+                    />
+                  </Panel>
+                </Tap>
               </Animated.View>
             )}
           </>
@@ -120,6 +142,7 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
           onClose={() => setEditing(false)}
         />
       )}
+      {loggingIn && <LoginSheet m={m} onClose={() => setLoggingIn(false)} />}
     </View>
   );
 }

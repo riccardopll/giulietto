@@ -11,7 +11,7 @@ import { PageHeading } from "@ui/page-heading";
 import { NameChangeInput } from "@ui/name-change-input";
 import { ActionDialog } from "@ui/action-dialog";
 import { Leaderboard, statIcons } from "./leaderboard";
-import { LoginPanel } from "./login-panel";
+import { LoginPrompt } from "./login-prompt";
 import { logOut } from "../player-session";
 import { cn } from "../utils";
 
@@ -214,7 +214,7 @@ export function PlayerPages({
               {t.login.logOut}
             </Button>
           ) : (
-            (data || finishing) && <LoginPanel finishing={finishing} />
+            (data || finishing) && <LoginPrompt finishing={finishing} />
           )}
           {editing && (
             <ProfileEditor
