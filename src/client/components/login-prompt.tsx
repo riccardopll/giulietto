@@ -24,7 +24,7 @@ export function LoginPrompt({ finishing }: { finishing: boolean }) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !leaving && setOpen(next)}>
       <Dialog.Trigger asChild>
-        <Button variant="outline" size="lg" className="mt-6 w-full" disabled={finishing}>
+        <Button variant="outline" size="lg" className="w-full" disabled={finishing}>
           <LogIn />
           {finishing ? t.login.busy : t.login.hint}
         </Button>

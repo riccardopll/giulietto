@@ -91,6 +91,11 @@ export function PlayerPages({
       />
       {page === "profile" ? (
         <>
+          {!data?.loggedIn && (
+            <div className={cn("mb-6", !data && !finishing && "invisible")}>
+              <LoginPrompt finishing={finishing} />
+            </div>
+          )}
           <div className="flex flex-col items-center">
             <Button
               variant="ghost"
@@ -209,12 +214,10 @@ export function PlayerPages({
               {t.profile.loading}
             </p>
           )}
-          {data?.loggedIn ? (
+          {data?.loggedIn && (
             <Button variant="muted" className="mt-6 w-full" onClick={logOut}>
               {t.login.logOut}
             </Button>
-          ) : (
-            (data || finishing) && <LoginPrompt finishing={finishing} />
           )}
           {editing && (
             <ProfileEditor

@@ -92,16 +92,8 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
         </Animated.View>
         {data ? (
           <>
-            <Animated.View entering={riseIn(80)}>
-              <Panel {...surface("card", m.s)} inner={{ padding: 16 * m.s }}>
-                <Finishes m={m} stats={data.player} />
-              </Panel>
-            </Animated.View>
-            <Animated.View entering={riseIn(140)}>
-              <Highlights m={m} stats={data.player} />
-            </Animated.View>
             {!data.loggedIn && (
-              <Animated.View entering={riseIn(200)}>
+              <Animated.View entering={riseIn(80)}>
                 <Tap onPress={() => setLoggingIn(true)}>
                   <Panel
                     color={colors.tile}
@@ -126,6 +118,14 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
                 </Tap>
               </Animated.View>
             )}
+            <Animated.View entering={riseIn(140)}>
+              <Panel {...surface("card", m.s)} inner={{ padding: 16 * m.s }}>
+                <Finishes m={m} stats={data.player} />
+              </Panel>
+            </Animated.View>
+            <Animated.View entering={riseIn(200)}>
+              <Highlights m={m} stats={data.player} />
+            </Animated.View>
           </>
         ) : error ? (
           <Failed m={m} message={t.profile.failed} />
