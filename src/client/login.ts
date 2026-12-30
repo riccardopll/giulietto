@@ -31,9 +31,14 @@ export async function startLogin() {
 export async function finishLogin(token: string, name: string) {
   try {
     const clerk = await load();
-    const refused = clerk.client?.signIn.firstFactorVerification.error;
-    if (refused?.code === "oauth_access_denied") return false;
-    if (!clerk.session) await clerk.handleRedirectCallback({}, STAY);
+    const { signIn, signUp } = clerk.client!;
+    const { status, error } = signIn.firstFactorVerification;
+    if (error?.code === "oauth_access_denied") return false;
+    if (!clerk.session) {
+      const { createdSessionId } =
+        status === "transferable" ? await signUp.create({ transfer: true }) : signIn;
+      if (createdSessionId) await clerk.setActive({ session: createdSessionId });
+    }
     const proof = await clerk.session?.getToken();
     if (!proof) throw new Error("No session");
     const response = await fetch("/api/login", {
@@ -43,7 +48,7 @@ export async function finishLogin(token: string, name: string) {
     });
     if (!response.ok) throw new Error(`Login answered ${response.status}`);
     const next = ((await response.json()) as { token: string | null }).token;
-    await clerk.signOut(STAY);
+    await clerk.signOut(STAY).catch(() => {});
     saveLogin(true);
     if (next) switchPlayer(next, PROFILE);
     else location.replace(PROFILE);

@@ -82,7 +82,8 @@ export function PlayerPages({
   onBack: () => void;
 }) {
   const [editing, setEditing] = useState<"name" | "avatar" | null>(null);
-  const [loggedIn] = useState(isLoggedIn);
+  const [remembered] = useState(isLoggedIn);
+  const loggedIn = data?.loggedIn ?? remembered;
   const stats = data?.player;
   return (
     <main key={page} className="mx-auto w-full max-w-md animate-[page-in_.2s_ease-out] pb-8">

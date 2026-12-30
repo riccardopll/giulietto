@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogIn } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { appleLogo } from "../../shared/login";
@@ -11,6 +11,11 @@ import { Button } from "@ui/button";
 export function LoginPrompt({ finishing }: { finishing: boolean }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const onShow = () => setLeaving(false);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   async function go() {
     toast.dismiss("login-error");
     setLeaving(true);

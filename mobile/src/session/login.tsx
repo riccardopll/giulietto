@@ -42,7 +42,7 @@ function Flow({ onDone, onStop }: LoginProps) {
       if (!session) return onStop();
       await clerk.setActive({ session });
       await logIn((await clerk.session!.getToken())!);
-      await clerk.signOut();
+      await clerk.signOut().catch(() => {});
       onDone();
     } catch (error) {
       if (__DEV__) console.warn(error);

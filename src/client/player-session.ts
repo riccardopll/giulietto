@@ -51,7 +51,7 @@ export function switchPlayer(token: string, page: string) {
   writeCookie(tokenKey, token);
   savePlayerName("");
   storeRoom(null);
-  location.assign(page);
+  location.replace(page);
 }
 
 export function isLoggedIn() {

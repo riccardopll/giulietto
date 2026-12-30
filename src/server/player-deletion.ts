@@ -18,7 +18,7 @@ export function deletionStatements(db: D1Database) {
     renameInEvents("round_scored", "$.results"),
     `UPDATE match_results SET display_name=${NAME} WHERE player_id IN ${DUE}`,
     `DELETE FROM player_stats WHERE player_id IN ${DUE}`,
-    `UPDATE players SET display_name=${NAME},avatar=NULL,created_at=0,last_seen_at=0,deleting=0
+    `UPDATE players SET display_name=${NAME},avatar=NULL,account=NULL,created_at=0,last_seen_at=0,deleting=0
       WHERE id IN ${DUE}`,
   ].map((sql) => db.prepare(sql));
 }

@@ -41,6 +41,8 @@ answers with a token for that player, and the device replaces its own with it. T
 guest stays as it was: nothing links or merges the two. That token is the player ID
 signed with the Clerk key, so changing the key turns those devices into new guests until
 they log in again. Logging out gives the device a new token.
+The website finishes Apple's answer itself, because Clerk's `handleRedirectCallback` leaves
+the page after a first login, before the server is asked.
 
 The finished table opens rematch lobbies itself, with a code derived from the
 command ID, so one invite exists per table and retries reuse the same lobby. The

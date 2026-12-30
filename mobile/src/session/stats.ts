@@ -118,7 +118,9 @@ export class Stats {
       body: JSON.stringify({ token, name }),
     });
     if (!response.ok) throw new GameError("loginFailed");
-    return ((await response.json()) as { token: string | null }).token;
+    const { token: next } = (await response.json()) as { token: string | null };
+    this.setLogin(true);
+    return next;
   }
 
   clear(loggedIn: boolean) {
