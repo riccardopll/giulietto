@@ -1,5 +1,5 @@
-export const providers = ["apple", "google"] as const;
-export type Provider = (typeof providers)[number];
+export type Provider = "apple" | "google";
+export const providers: Provider[] = ["apple"];
 
 export const clerkKeys = {
   test: "pk_test_cXVpZXQtbWFsbGFyZC0xMjgzLmNsZXJrLmFjY291bnRzLmRldiQ",
