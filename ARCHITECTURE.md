@@ -37,11 +37,9 @@ due, so a missed one is picked up by the next.
 
 Logging in is optional. Clerk only proves once who someone is; the device keeps its own
 token, because free Clerk logins end after 7 days. The first player who logs in becomes the
-account. Any other device that logs in points to that player with `players.owner`, and its
-totals are added to theirs. Matches keep the old ID: both players may sit in the same one,
-and a running table would write the old ID again. Totals of a match that ends later go to
-the owner. Logging out gives the device a new token, so it starts as a new guest. Deleting
-an account frees all its devices.
+account. Any other device that logs in switches to that player through `players.owner`, and
+its guest keeps its own stats: nothing is merged. Logging out gives the device a new token,
+so it starts as a new guest. Deleting an account also deletes the guests that point to it.
 
 The finished table opens rematch lobbies itself, with a code derived from the
 command ID, so one invite exists per table and retries reuse the same lobby. The

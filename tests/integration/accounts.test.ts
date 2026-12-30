@@ -91,7 +91,7 @@ test("the first login keeps the player and their stats", async () => {
   });
 });
 
-test("a second device joins the account, adds its stats, and counts its unfinished match", async () => {
+test("a second device switches to the account and its guest keeps its own stats", async () => {
   const [phone, browser, rival] = [guest(1), guest(2), guest(3)];
   await finish("one", phone, rival);
   await finish("two", rival, browser);
@@ -104,13 +104,12 @@ test("a second device joins the account, adds its stats, and counts its unfinish
   for (const each of both)
     expect(each).toMatchObject({
       loggedIn: true,
-      player: { matches: 3, wins: 1, secondPlaces: 2 },
+      player: { matches: 1, wins: 1 },
       profile: { name: phone.name },
     });
-  expect(both[0].leaders.map(({ name, you }) => ({ name, you }))).toEqual([
-    { name: rival.name, you: false },
-    { name: phone.name, you: true },
-  ]);
+  expect(both[0].leaders).toContainEqual(
+    expect.objectContaining({ name: browser.name, matches: 2, you: false }),
+  );
 });
 
 test("a device that never played can log in", async () => {
