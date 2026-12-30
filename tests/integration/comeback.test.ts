@@ -32,6 +32,9 @@ test("a comeback reaches the knocked-out players who left and can be notified", 
   });
   for (const player of [reachable, silent])
     expect((await api.post(player, { action: "leave", code })).status).toBe(200);
+  const send = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => Response.json({ data: [{ status: "ok" }] }));
   await edit((game) => {
     for (const player of game.players) {
       player.hand = [];
@@ -41,10 +44,6 @@ test("a comeback reaches the knocked-out players who left and can be notified", 
     game.lastWinner = game.order[0];
     game.deadline = Date.now() - 1;
   });
-
-  const send = vi
-    .spyOn(globalThis, "fetch")
-    .mockImplementation(async () => Response.json({ data: [{ status: "ok" }] }));
   await runDurableObjectAlarm(room);
   await expect.poll(() => send.mock.calls.length).toBe(1);
   expect(JSON.parse(send.mock.calls[0][1]!.body as string)).toEqual([
