@@ -10,7 +10,7 @@ import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
 import { colors, ink, seatColors, surface, textSize } from "../theme";
 import { box } from "../ui/box";
 import { CornerButton } from "../ui/button";
-import { LoginSheet } from "../ui/login-sheet";
+import { canLogIn, LoginSheet } from "../ui/login-sheet";
 import type { Metrics } from "../ui/metrics";
 import { riseIn } from "../ui/motion";
 import { Page } from "../ui/page";
@@ -292,7 +292,7 @@ export function Settings({
               />
             </Group>
             <Group m={m} title={t.settings.account}>
-              {loggedIn ? (
+              {loggedIn && (
                 <Row
                   m={m}
                   icon={glyphs.exit}
@@ -302,7 +302,8 @@ export function Settings({
                     onBack();
                   }}
                 />
-              ) : (
+              )}
+              {!loggedIn && canLogIn && (
                 <Row
                   m={m}
                   icon={glyphs.enter}

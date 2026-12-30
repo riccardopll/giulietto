@@ -11,6 +11,7 @@ import { PageHeading } from "@ui/page-heading";
 import { NameChangeInput } from "@ui/name-change-input";
 import { ActionDialog } from "@ui/action-dialog";
 import { Leaderboard, statIcons } from "./leaderboard";
+import { providers } from "../../shared/login";
 import { LoginPrompt } from "./login-prompt";
 import { isLoggedIn, logOut } from "../player-session";
 import { cn } from "../utils";
@@ -92,7 +93,7 @@ export function PlayerPages({
       />
       {page === "profile" ? (
         <>
-          {!loggedIn && <LoginPrompt finishing={finishing} />}
+          {!loggedIn && providers.web.length > 0 && <LoginPrompt finishing={finishing} />}
           <div className="flex flex-col items-center">
             <Button
               variant="ghost"

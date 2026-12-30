@@ -1,5 +1,9 @@
 export type Provider = "apple" | "google";
-export const providers: Provider[] = ["apple"];
+export const providers: Record<"web" | "ios" | "android", Provider[]> = {
+  web: [],
+  ios: ["apple"],
+  android: [],
+};
 
 export const clerkKeys = {
   test: "pk_test_cXVpZXQtbWFsbGFyZC0xMjgzLmNsZXJrLmFjY291bnRzLmRldiQ",

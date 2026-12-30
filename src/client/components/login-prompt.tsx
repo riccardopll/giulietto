@@ -36,7 +36,7 @@ export function LoginPrompt({ finishing }: { finishing: boolean }) {
             {leaving ? t.login.busy : t.login.with}
           </Dialog.Title>
           <div className="grid gap-3">
-            {providers.map((provider) => (
+            {providers.web.map((provider) => (
               <Button
                 key={provider}
                 variant="brand"

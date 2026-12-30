@@ -35,8 +35,9 @@ renames them there. It waits for the end of a match they joined, because a
 running match would write their name again. Every finished match clears whoever is
 due, so a missed one is picked up by the next.
 
-Logging in is optional, and with Apple only until the Google key exists. Clerk only
-proves once who someone is, because free Clerk logins end after 7 days. The first login
+Logging in is optional. Until the Google key exists only the iPhone app offers it, with
+Apple: there Apple needs no Services ID or key, which the website and Android would. Clerk
+only proves once who someone is, because free Clerk logins end after 7 days. The first login
 links the player on that device to the Apple account. On any other device the server
 answers with a token for that player, and the device replaces its own with it. The old
 guest stays as it was: nothing links or merges the two. That token is the player ID

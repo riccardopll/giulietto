@@ -111,6 +111,5 @@ test("the profile does not move while a logged-in player's stats load", async ({
   const before = await avatar.boundingBox();
   release();
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log in to keep your stats" })).toHaveCount(0);
   expect(await avatar.boundingBox()).toEqual(before);
 });

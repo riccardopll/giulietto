@@ -16,7 +16,8 @@ import { Tap } from "./tap";
 import { toast } from "./toast";
 
 const Login = lazy(() => import("../session/login"));
-const ORDER = Platform.OS === "ios" ? providers : providers.toReversed();
+const PROVIDERS = providers[Platform.OS === "ios" ? "ios" : "android"];
+export const canLogIn = PROVIDERS.length > 0;
 
 export function LoginSheet({ m, onClose }: { m: Metrics; onClose: () => void }) {
   const [provider, setProvider] = useState<Provider | null>(null);
@@ -33,7 +34,7 @@ export function LoginSheet({ m, onClose }: { m: Metrics; onClose: () => void }) 
         if (!provider) onClose();
       }}
     >
-      {ORDER.map((each) =>
+      {PROVIDERS.map((each) =>
         each === "apple" && Platform.OS === "ios" ? (
           <View key={each} pointerEvents={provider ? "none" : "auto"}>
             <AppleAuthenticationButton
