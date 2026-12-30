@@ -107,7 +107,7 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
                       source={{ uri: glyphs.enter }}
                       style={{ width: 22 * m.s, height: 22 * m.s, tintColor: colors.white }}
                     />
-                    <Txt size={textSize.note * m.s} style={box.grow}>
+                    <Txt size={textSize.label * m.s} style={box.grow}>
                       {t.login.hint}
                     </Txt>
                     <Image
