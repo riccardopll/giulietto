@@ -2,7 +2,7 @@
   "name": "giulietto",
   "version": "1.0.0",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "postinstall": "cn build --content \"src/client/**/*.{ts,tsx}\" --css src/client/globals.css -o src/client/cn-tables.ts --quiet",
