@@ -19,8 +19,7 @@ export function LoginSheet({ m, onClose }: { m: Metrics; onClose: () => void }) 
   return (
     <Sheet
       m={m}
-      title={t.login.title}
-      message={provider ? t.login.busy : t.login.why}
+      title={provider ? t.login.busy : t.login.with}
       onClose={() => {
         if (!provider) onClose();
       }}

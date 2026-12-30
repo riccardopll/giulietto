@@ -31,13 +31,10 @@ export function LoginPrompt({ finishing }: { finishing: boolean }) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className={overlayClass} />
-        <Dialog.Content className={contentClass}>
-          <div className="flex flex-col gap-2 text-center">
-            <Dialog.Title className="text-lg font-semibold">{t.login.title}</Dialog.Title>
-            <Dialog.Description className="text-sm text-muted-foreground">
-              {leaving ? t.login.busy : t.login.why}
-            </Dialog.Description>
-          </div>
+        <Dialog.Content className={contentClass} aria-describedby={undefined}>
+          <Dialog.Title className="text-center text-lg font-semibold">
+            {leaving ? t.login.busy : t.login.with}
+          </Dialog.Title>
           <div className="grid gap-3">
             {providers.map((provider) => (
               <Button

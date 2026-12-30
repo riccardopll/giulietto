@@ -57,7 +57,7 @@ export const en = {
   login: {
     title: "Log in",
     hint: "Log in to keep your stats",
-    why: "Find your stats on every device.",
+    with: "Log in with",
     apple: "Continue with Apple",
     google: "Continue with Google",
     busy: "Logging in…",
