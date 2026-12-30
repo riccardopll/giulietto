@@ -1,5 +1,6 @@
 import { GameError } from "../shared/game-error";
 import { clerkKeys, type Provider } from "../shared/login";
+import { switchPlayer } from "./player-session";
 
 const RETURN = "/?page=login";
 const STAY = async () => {};
@@ -30,7 +31,7 @@ export async function finishLogin(token: string, name: string) {
   try {
     const clerk = await load();
     const refused = clerk.client?.signIn.firstFactorVerification.error;
-    if (refused?.code === "oauth_access_denied") return;
+    if (refused?.code === "oauth_access_denied") return false;
     if (!clerk.session) await clerk.handleRedirectCallback({}, STAY);
     const proof = await clerk.session?.getToken();
     if (!proof) throw new Error("No session");
@@ -40,7 +41,10 @@ export async function finishLogin(token: string, name: string) {
       body: JSON.stringify({ token: proof, name: name || "Guest" }),
     });
     if (!response.ok) throw new Error(`Login answered ${response.status}`);
+    const next = ((await response.json()) as { token: string | null }).token;
     await clerk.signOut(STAY);
+    if (next) switchPlayer(next, "/?page=profile");
+    return !!next;
   } catch (error) {
     console.error(error);
     throw new GameError("loginFailed");

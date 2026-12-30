@@ -35,11 +35,12 @@ renames them there. It waits for the end of a match they joined, because a
 running match would write their name again. Every finished match clears whoever is
 due, so a missed one is picked up by the next.
 
-Logging in is optional. Clerk only proves once who someone is; the device keeps its own
-token, because free Clerk logins end after 7 days. The first player who logs in becomes the
-account. Any other device that logs in switches to that player through `players.owner`, and
-its guest keeps its own stats: nothing is merged. Logging out gives the device a new token,
-so it starts as a new guest. Deleting an account also deletes the guests that point to it.
+Logging in is optional. Clerk only proves once who someone is, because free Clerk logins
+end after 7 days. The first login links the player on that device to the Apple or Google
+account. On any other device the server answers with a token for that player, and the device
+replaces its own with it. The old guest stays as it was: nothing links or merges the two.
+That token is the player ID signed with the Clerk key, so changing the key turns those
+devices into new guests until they log in again. Logging out gives the device a new token.
 
 The finished table opens rematch lobbies itself, with a code derived from the
 command ID, so one invite exists per table and retries reuse the same lobby. The

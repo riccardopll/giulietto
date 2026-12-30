@@ -26,15 +26,14 @@ export function remember(key: keyof typeof KEYS, value: string) {
 }
 
 export function newToken() {
-  const token = Array.from(getRandomValues(new Uint8Array(32)), (byte) =>
+  return Array.from(getRandomValues(new Uint8Array(32)), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
-  remember("token", token);
-  return token;
 }
 
 export function restore() {
   const saved = recall("token");
-  const token = /^[0-9a-f-]{36,80}$/i.test(saved) ? saved : newToken();
+  const token = /^[0-9a-f-]{36,129}$/i.test(saved) ? saved : newToken();
+  remember("token", token);
   return { token, name: recall("name").trim().slice(0, 20), room: recall("room") };
 }

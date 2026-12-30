@@ -42,17 +42,13 @@ export default {
           ? protocols[1]
           : ""
         : req.headers.get("x-player-token");
-      if (!token || !/^[0-9a-f-]{36,80}$/i.test(token)) throw new GameError("noSession");
+      if (!token || !/^[0-9a-f-]{36,129}$/i.test(token)) throw new GameError("noSession");
       if (
         !(await env.REQUEST_LIMIT.limit({ key: req.headers.get("cf-connecting-ip") || token }))
           .success
       )
         return rejection("rateLimited", 429);
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-      const device = Array.from(new Uint8Array(digest), (byte) =>
-        byte.toString(16).padStart(2, "0"),
-      ).join("");
-      const id = await playerOf(env.DB, device);
+      const id = await playerOf(env, token);
       if (stats)
         return Response.json(await playerStats(env.DB, id), {
           headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
@@ -71,10 +67,11 @@ export default {
         } catch {
           throw new GameError("invalidRequest");
         }
-        if (login) {
-          await logIn(env, id, value);
-          return new Response(null, { status: 204 });
-        }
+        if (login)
+          return Response.json(
+            { token: await logIn(env, id, value) },
+            { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
+          );
         if (profile)
           return Response.json(await saveProfile(env.DB, id, value), {
             headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },

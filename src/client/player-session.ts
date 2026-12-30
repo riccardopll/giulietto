@@ -46,16 +46,20 @@ function newToken() {
   ).join("");
 }
 
-export function logOut() {
-  writeCookie(tokenKey, newToken());
+export function switchPlayer(token: string, page: string) {
+  writeCookie(tokenKey, token);
   savePlayerName("");
   storeRoom(null);
-  location.assign("/");
+  location.assign(page);
+}
+
+export function logOut() {
+  switchPlayer(newToken(), "/");
 }
 
 export function restorePlayer() {
   const savedToken = readCookie(tokenKey);
-  const token = savedToken && /^[0-9a-f-]{36,80}$/i.test(savedToken) ? savedToken : newToken();
+  const token = savedToken && /^[0-9a-f-]{36,129}$/i.test(savedToken) ? savedToken : newToken();
   const name = (readCookie(nameKey) ?? "").trim().slice(0, 20);
   writeCookie(tokenKey, token);
   savePlayerName(name);

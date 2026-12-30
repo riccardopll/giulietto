@@ -62,7 +62,7 @@ export default function App({ preview }: { preview?: PreviewSession }) {
   }, [locale]);
   const login = useEffectEvent(async () => {
     try {
-      await finishLogin(table.token, table.name);
+      if (await finishLogin(table.token, table.name)) return;
     } catch (error) {
       toast.show(errorMessage(error), { id: "login-error" });
     }

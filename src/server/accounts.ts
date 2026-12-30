@@ -4,26 +4,38 @@ import type { Env } from "./env";
 import { deletePlayer } from "./player-deletion";
 import { ensureProfile } from "./player-profile";
 
-export async function playerOf(db: D1Database, device: string) {
-  const owner = await db
-    .prepare("SELECT owner FROM players WHERE id=?")
-    .bind(device)
-    .first<string>("owner");
-  return owner ?? device;
+const HMAC = { name: "HMAC", hash: "SHA-256" };
+const encoder = new TextEncoder();
+
+const hex = (buffer: ArrayBuffer) =>
+  Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+const bytes = (text: string) => Uint8Array.from(text.match(/../g)!, (pair) => parseInt(pair, 16));
+
+const signingKey = (env: Env) =>
+  crypto.subtle.importKey("raw", encoder.encode(env.CLERK_SECRET_KEY), HMAC, false, [
+    "sign",
+    "verify",
+  ]);
+
+async function accountToken(env: Env, player: string) {
+  const signature = await crypto.subtle.sign(HMAC, await signingKey(env), encoder.encode(player));
+  return `${player}-${hex(signature)}`;
 }
 
-const accountOf = (db: D1Database, player: string) =>
-  db.prepare("SELECT account FROM players WHERE id=?").bind(player).first<string>("account");
-
-async function link(db: D1Database, player: string, account: string) {
-  const owner = await db
-    .prepare("SELECT id FROM players WHERE account=?")
-    .bind(account)
-    .first<string>("id");
-  if (owner === player) return;
-  if (await accountOf(db, player)) throw new GameError("invalidRequest");
-  const [column, value] = owner ? ["owner", owner] : ["account", account];
-  await db.prepare(`UPDATE players SET ${column}=? WHERE id=?`).bind(value, player).run();
+export async function playerOf(env: Env, token: string) {
+  const [, player, signature] = /^([0-9a-f]{64})-([0-9a-f]{64})$/.exec(token) ?? [];
+  if (
+    player &&
+    (await crypto.subtle.verify(
+      HMAC,
+      await signingKey(env),
+      bytes(signature),
+      encoder.encode(player),
+    ))
+  )
+    return player;
+  return hex(await crypto.subtle.digest("SHA-256", encoder.encode(token)));
 }
 
 export async function logIn(env: Env, player: string, value: unknown) {
@@ -33,12 +45,24 @@ export async function logIn(env: Env, player: string, value: unknown) {
     console.error("Login rejected", error);
     throw new GameError("loginFailed");
   });
+  const linked = await env.DB.prepare("SELECT id FROM players WHERE account=?")
+    .bind(sub)
+    .first<string>("id");
+  if (linked) return linked === player ? null : accountToken(env, linked);
   await ensureProfile(env.DB, player, name);
-  await link(env.DB, player, sub);
+  const { meta } = await env.DB.prepare(
+    "UPDATE players SET account=? WHERE id=? AND account IS NULL",
+  )
+    .bind(sub, player)
+    .run();
+  if (!meta.changes) throw new GameError("invalidRequest");
+  return null;
 }
 
 export async function forget(env: Env, player: string) {
-  const account = await accountOf(env.DB, player);
+  const account = await env.DB.prepare("SELECT account FROM players WHERE id=?")
+    .bind(player)
+    .first<string>("account");
   if (account)
     await createClerkClient({ secretKey: env.CLERK_SECRET_KEY })
       .users.deleteUser(account)

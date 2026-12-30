@@ -38,7 +38,8 @@ export const stats = new Stats({
 });
 
 export async function logIn(proof: string) {
-  await stats.logIn(proof, session.getState().name || "Guest");
+  const next = await stats.logIn(proof, session.getState().name || "Guest");
+  if (next) switchPlayer(next);
   await stats.load();
 }
 
@@ -47,11 +48,16 @@ export async function deleteData() {
   logOut();
 }
 
-export function logOut() {
+function switchPlayer(next: string) {
   stats.clear();
-  token = newToken();
+  token = next;
+  remember("token", next);
   remember("room", "");
   session.rename("");
+}
+
+export function logOut() {
+  switchPlayer(newToken());
   void stats.load();
 }
 

@@ -4,7 +4,7 @@ import type { StatsResponse } from "../../src/shared/player-stats";
 import { eventStatements, type GameEvent } from "../../src/server/game-events";
 import { historyStatements } from "../../src/server/match-history";
 import { gameFixture } from "../unit/helpers";
-import { guest, origin } from "./helpers";
+import { api, guest, origin } from "./helpers";
 
 type Guest = ReturnType<typeof guest>;
 
@@ -40,9 +40,12 @@ const call = (player: Guest, path: string, method = "GET", body?: object) =>
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 
-async function logIn(player: Guest, account: string) {
-  const token = await proof(account);
-  expect((await call(player, "login", "POST", { token, name: player.name })).status).toBe(204);
+async function logIn(player: Guest, account: string): Promise<Guest> {
+  const proven = await proof(account);
+  const response = await call(player, "login", "POST", { token: proven, name: player.name });
+  expect(response.status).toBe(200);
+  const { token } = (await response.json()) as { token: string | null };
+  return token ? { ...player, token } : player;
 }
 
 const stats = async (player: Guest) =>
@@ -91,32 +94,44 @@ test("the first login keeps the player and their stats", async () => {
   });
 });
 
-test("a second device switches to the account and its guest keeps its own stats", async () => {
+test("a second device becomes the linked player and its guest stays as it was", async () => {
   const [phone, browser, rival] = [guest(1), guest(2), guest(3)];
   await finish("one", phone, rival);
   await finish("two", rival, browser);
-  await logIn(phone, "user_1");
-  await logIn(browser, "user_1");
-  await logIn(browser, "user_1");
-  await finish("three", rival, browser);
+  expect(await logIn(phone, "user_1")).toEqual(phone);
+  const switched = await logIn(browser, "user_1");
+  expect(await logIn(switched, "user_1")).toEqual(switched);
 
-  const both = await Promise.all([phone, browser].map(stats));
-  for (const each of both)
+  for (const each of await Promise.all([phone, switched].map(stats)))
     expect(each).toMatchObject({
       loggedIn: true,
       player: { matches: 1, wins: 1 },
       profile: { name: phone.name },
     });
-  expect(both[0].leaders).toContainEqual(
-    expect.objectContaining({ name: browser.name, matches: 2, you: false }),
-  );
+  expect(await stats(browser)).toMatchObject({
+    loggedIn: false,
+    player: { matches: 1, wins: 0 },
+    profile: { name: browser.name },
+  });
 });
 
-test("a device that never played can log in", async () => {
+test("both devices sit at the table as the same player", async () => {
   const [phone, browser] = [guest(1), guest(2)];
   await logIn(phone, "user_1");
-  await logIn(browser, "user_1");
-  expect(await stats(browser)).toMatchObject({ loggedIn: true, profile: { name: phone.name } });
+  const switched = await logIn(browser, "user_1");
+  const { code, you } = await api.state(phone, { action: "create" });
+  expect((await api.state(switched, { action: "join", code })).you).toBe(you);
+});
+
+test("a token with a wrong signature does not reach the linked player", async () => {
+  const [phone, browser] = [guest(1), guest(2)];
+  await logIn(phone, "user_1");
+  const { token } = await logIn(browser, "user_1");
+  const forged = {
+    ...browser,
+    token: `${token.slice(0, -4)}${token.endsWith("0000") ? "1111" : "0000"}`,
+  };
+  expect((await stats(forged)).loggedIn).toBe(false);
 });
 
 test("a forged, expired, or missing token does not log in", async () => {
@@ -127,22 +142,21 @@ test("a forged, expired, or missing token does not log in", async () => {
   expect((await stats(player)).loggedIn).toBe(false);
 });
 
-test("deleting an account frees all its devices and removes the login", async () => {
+test("deleting the player removes the login from all devices", async () => {
   const [phone, browser, rival] = [guest(1), guest(2), guest(3)];
   await finish("one", phone, rival);
-  await finish("two", browser, rival);
   await logIn(phone, "user_1");
-  await logIn(browser, "user_1");
-  expect((await call(browser, "profile", "DELETE")).status).toBe(204);
-  for (const player of [phone, browser])
+  const switched = await logIn(browser, "user_1");
+  expect((await call(switched, "profile", "DELETE")).status).toBe(204);
+  for (const player of [phone, switched])
     expect(await stats(player)).toMatchObject({
       loggedIn: false,
       player: { matches: 0 },
       profile: { name: "" },
     });
   expect(
-    await env.DB.prepare("SELECT COUNT(*) AS n FROM match_results WHERE display_name IN (?,?)")
-      .bind(phone.name, browser.name)
+    await env.DB.prepare("SELECT COUNT(*) AS n FROM match_results WHERE display_name=?")
+      .bind(phone.name)
       .first("n"),
   ).toBe(0);
 
