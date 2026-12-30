@@ -127,7 +127,8 @@ none.
 A player is a random token in the device's secure store. The app loads Clerk only when the
 player taps a login button, so guests never contact it. Apple's own sheet opens on iOS;
 every other login uses the browser. The login buttons follow the brand rules of Apple and
-Google, so they do not use the game's style.
+Google, so they do not use the game's style. On iOS the Apple button is the system's own, in
+the phone's language. Apple allows its black button only on light backgrounds.
 `session.ts` and `stats.ts` import nothing native, so the root unit tests cover
 them. Saving a name sends the stored avatar back unchanged, because the app neither
 shows nor changes the web portraits.

@@ -39,8 +39,8 @@ export function LoginPrompt({ finishing }: { finishing: boolean }) {
             {providers.map((provider) => (
               <Button
                 key={provider}
-                variant="outline"
-                size="lg"
+                variant="brand"
+                size="brand"
                 disabled={leaving}
                 onClick={() => void go(provider)}
               >

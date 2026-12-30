@@ -4,6 +4,7 @@ import { cn } from "../../utils";
 const variants = {
   default: "bg-primary text-primary-foreground hover:bg-primary/90",
   outline: "border bg-card shadow-xs hover:bg-accent hover:text-accent-foreground",
+  brand: "border bg-white text-black shadow-xs hover:bg-white/90",
   ghost: "hover:bg-accent hover:text-accent-foreground",
   muted: "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
   accent: "font-semibold text-primary hover:bg-accent hover:text-accent-foreground",
@@ -12,6 +13,7 @@ const variants = {
 };
 const sizes = {
   default: "h-11 px-4 py-2 has-[>svg]:px-3",
+  brand: "h-12 rounded-xl px-5 text-xl",
   icon: "size-11 rounded-full",
   pill: "h-auto rounded-full p-1",
   lg: "h-auto min-h-12 rounded-xl px-5 py-3 text-base font-semibold whitespace-normal",
