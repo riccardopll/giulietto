@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LogIn } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { logos, providers, type Provider } from "../../shared/login";
+import { appleLogo } from "../../shared/login";
 import { errorMessage, t } from "../i18n";
 import { startLogin } from "../login";
 import { toast } from "../toast";
@@ -11,11 +11,11 @@ import { Button } from "@ui/button";
 export function LoginPrompt({ finishing }: { finishing: boolean }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  async function go(provider: Provider) {
+  async function go() {
     toast.dismiss("login-error");
     setLeaving(true);
     try {
-      await startLogin(provider);
+      await startLogin();
     } catch (error) {
       setLeaving(false);
       toast.show(errorMessage(error), { id: "login-error" });
@@ -36,26 +36,16 @@ export function LoginPrompt({ finishing }: { finishing: boolean }) {
             {leaving ? t.login.busy : t.login.with}
           </Dialog.Title>
           <div className="grid gap-3">
-            {providers.web.map((provider) => (
-              <Button
-                key={provider}
-                variant="brand"
-                size="brand"
-                disabled={leaving}
-                onClick={() => void go(provider)}
+            <Button variant="brand" size="brand" disabled={leaving} onClick={() => void go()}>
+              <svg
+                className="size-5"
+                viewBox={`0 0 ${appleLogo.size} ${appleLogo.size}`}
+                aria-hidden="true"
               >
-                <svg
-                  className="size-5"
-                  viewBox={`0 0 ${logos[provider].size} ${logos[provider].size}`}
-                  aria-hidden="true"
-                >
-                  {logos[provider].shapes.map(({ d, color }) => (
-                    <path key={color} d={d} fill={color} />
-                  ))}
-                </svg>
-                {t.login[provider]}
-              </Button>
-            ))}
+                <path d={appleLogo.path} />
+              </svg>
+              {t.login.apple}
+            </Button>
             <Dialog.Close asChild>
               <Button variant="muted" disabled={leaving}>
                 {t.cancel}

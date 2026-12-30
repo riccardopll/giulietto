@@ -57,7 +57,6 @@ export const it: Messages = {
     hint: "Accedi e salva le statistiche",
     with: "Accedi con",
     apple: "Continua con Apple",
-    google: "Continua con Google",
     busy: "Accesso in corso…",
     logOut: "Esci dall'account",
   },

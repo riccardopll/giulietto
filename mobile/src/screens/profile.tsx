@@ -10,7 +10,7 @@ import { box } from "../ui/box";
 import { CornerButton } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
-import { canLogIn, LoginSheet } from "../ui/login-sheet";
+import { LoginSheet } from "../ui/login-sheet";
 import { NameSheet } from "../ui/name-sheet";
 import { Page } from "../ui/page";
 import { Panel } from "../ui/panel";
@@ -45,7 +45,7 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
         right={<CornerButton s={m.s} icon={glyphs.gear} onPress={onSettings} />}
       >
         <Animated.View entering={popIn(40)} style={{ marginTop: 14 * m.s }}>
-          {loggedIn || !canLogIn ? (
+          {loggedIn ? (
             <PlayerCard {...card} />
           ) : (
             <GuestCard {...card} onLogIn={() => setLoggingIn(true)} />

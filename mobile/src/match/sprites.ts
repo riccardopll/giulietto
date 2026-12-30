@@ -9,7 +9,7 @@ import {
   type SkCanvas,
   type SkPath,
 } from "@shopify/react-native-skia";
-import { logos as brands, type Provider } from "../../../src/shared/login";
+import { appleLogo } from "../../../src/shared/login";
 import { colors, fade, ink, seatColors } from "../theme";
 import { WAVES } from "./waves";
 
@@ -445,11 +445,10 @@ function spark(color: string) {
   return icon((canvas) => chunky(canvas, path(SPARK), color, 11, 5));
 }
 
-function logo(provider: Provider) {
-  const { size, shapes } = brands[provider];
+function apple() {
   return sprite(144, 144, (canvas) => {
-    canvas.scale(144 / size, 144 / size);
-    for (const { d, color } of shapes) canvas.drawPath(path(d), fill(color));
+    canvas.scale(144 / appleLogo.size, 144 / appleLogo.size);
+    canvas.drawPath(path(appleLogo.path), fill(colors.black));
   });
 }
 
@@ -467,12 +466,8 @@ export const textures = {
   }),
 };
 
-export const logos = {
-  apple: logo("apple"),
-  google: logo("google"),
-};
-
 export const glyphs = {
+  apple: apple(),
   cards: cards(),
   trophy: trophy(),
   people: people(),

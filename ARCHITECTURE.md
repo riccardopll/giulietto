@@ -35,9 +35,7 @@ renames them there. It waits for the end of a match they joined, because a
 running match would write their name again. Every finished match clears whoever is
 due, so a missed one is picked up by the next.
 
-Logging in is optional. Until the Google key exists only the iPhone app offers it, with
-Apple: there Apple needs no Services ID or key, which the website and Android would. Clerk
-only proves once who someone is, because free Clerk logins end after 7 days. The first login
+Logging in is optional, and with Apple only. Clerk only proves once who someone is, because free Clerk logins end after 7 days. The first login
 links the player on that device to the Apple account. On any other device the server
 answers with a token for that player, and the device replaces its own with it. The old
 guest stays as it was: nothing links or merges the two. That token is the player ID
@@ -127,8 +125,8 @@ none.
 
 A player is a random token in the device's secure store. The app loads Clerk only when the
 player taps a login button, so guests never contact it. Apple's own sheet opens on iOS;
-every other login uses the browser. The login buttons follow the brand rules of Apple and
-Google, so they do not use the game's style. On iOS the Apple button is the system's own, in
+Android and the website log in on Apple's page. The login buttons follow Apple's brand
+rules, so they do not use the game's style. On iOS the Apple button is the system's own, in
 the phone's language. Apple allows its black button only on light backgrounds.
 `session.ts` and `stats.ts` import nothing native, so the root unit tests cover
 them. Saving a name sends the stored avatar back unchanged, because the app neither

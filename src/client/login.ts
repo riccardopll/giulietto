@@ -1,5 +1,5 @@
 import { GameError } from "../shared/game-error";
-import { clerkKeys, type Provider } from "../shared/login";
+import { clerkKeys } from "../shared/login";
 import { saveLogin, switchPlayer } from "./player-session";
 
 const RETURN = "/?page=login";
@@ -13,12 +13,12 @@ async function load() {
   return clerk;
 }
 
-export async function startLogin(provider: Provider) {
+export async function startLogin() {
   try {
     const clerk = await load();
     if (clerk.session) await clerk.signOut(STAY);
     await clerk.client!.signIn.authenticateWithRedirect({
-      strategy: `oauth_${provider}`,
+      strategy: "oauth_apple",
       redirectUrl: RETURN,
       redirectUrlComplete: RETURN,
     });

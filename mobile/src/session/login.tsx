@@ -4,11 +4,10 @@ import { randomUUID } from "expo-crypto";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { Platform } from "react-native";
 import { GameError } from "../../../src/shared/game-error";
-import type { Provider } from "../../../src/shared/login";
 import { CLERK_KEY } from "../config";
 import { logIn } from "./store";
 
-type LoginProps = { provider: Provider; onDone: () => void; onStop: (error?: unknown) => void };
+type LoginProps = { onDone: () => void; onStop: (error?: unknown) => void };
 type Clerk = ReturnType<typeof useClerk>;
 
 const LOAD_MS = 10000;
@@ -29,7 +28,7 @@ function cancelled(error: unknown) {
   return (error as { code?: string } | null)?.code === "ERR_REQUEST_CANCELED";
 }
 
-function Flow({ provider, onDone, onStop }: LoginProps) {
+function Flow({ onDone, onStop }: LoginProps) {
   const clerk = useClerk();
   const { startSSOFlow } = useSSO();
   const started = useRef(false);
@@ -37,9 +36,9 @@ function Flow({ provider, onDone, onStop }: LoginProps) {
     try {
       if (clerk.session) await clerk.signOut();
       const session =
-        provider === "apple" && Platform.OS === "ios"
+        Platform.OS === "ios"
           ? await appleSheet(clerk)
-          : (await startSSOFlow({ strategy: `oauth_${provider}` })).createdSessionId;
+          : (await startSSOFlow({ strategy: "oauth_apple" })).createdSessionId;
       if (!session) return onStop();
       await clerk.setActive({ session });
       await logIn((await clerk.session!.getToken())!);

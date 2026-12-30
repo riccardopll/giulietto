@@ -59,7 +59,6 @@ export const en = {
     hint: "Log in to keep your stats",
     with: "Log in with",
     apple: "Continue with Apple",
-    google: "Continue with Google",
     busy: "Logging in…",
     logOut: "Log out",
   },
