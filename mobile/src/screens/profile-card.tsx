@@ -91,7 +91,7 @@ export function GuestCard({ onLogIn, ...card }: CardProps & { onLogIn: () => voi
         </Txt>
         <Image
           source={{ uri: glyphs.next }}
-          style={{ width: 16 * m.s, height: 16 * m.s, tintColor: seatColors[0] }}
+          style={{ width: 16 * m.s, height: 16 * m.s, tintColor: colors.lilac }}
         />
       </Tap>
     </PlayerCard>
