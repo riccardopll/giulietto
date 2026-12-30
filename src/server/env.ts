@@ -6,4 +6,5 @@ export interface Env {
   ROOMS: DurableObjectNamespace<GameTable>;
   MATCHMAKER: DurableObjectNamespace<MatchQueue>;
   REQUEST_LIMIT: RateLimit;
+  CLERK_SECRET_KEY: string;
 }

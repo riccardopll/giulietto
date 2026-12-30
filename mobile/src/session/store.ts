@@ -35,13 +35,31 @@ export const stats = new Stats({
   profile(profile) {
     session.rename(profile.name);
   },
+  loggedIn: identity.loggedIn,
+  login: (loggedIn) => remember("login", loggedIn ? "yes" : ""),
 });
+
+export async function logIn(proof: string) {
+  const next = await stats.logIn(proof, session.getState().name || "Guest");
+  if (next) switchPlayer(next, true);
+  await stats.load();
+}
 
 export async function deleteData() {
   await stats.remove();
-  token = newToken();
+  logOut();
+}
+
+function switchPlayer(next: string, loggedIn: boolean) {
+  stats.clear(loggedIn);
+  token = next;
+  remember("token", next);
   remember("room", "");
   session.rename("");
+}
+
+export function logOut() {
+  switchPlayer(newToken(), false);
   void stats.load();
 }
 

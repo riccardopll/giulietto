@@ -9,6 +9,7 @@ import {
   type SkCanvas,
   type SkPath,
 } from "@shopify/react-native-skia";
+import { appleLogo } from "../../../src/shared/login";
 import { colors, fade, ink, seatColors } from "../theme";
 import { WAVES } from "./waves";
 
@@ -444,6 +445,13 @@ function spark(color: string) {
   return icon((canvas) => chunky(canvas, path(SPARK), color, 11, 5));
 }
 
+function apple() {
+  return sprite(144, 144, (canvas) => {
+    canvas.scale(144 / appleLogo.size, 144 / appleLogo.size);
+    canvas.drawPath(path(appleLogo.path), fill(colors.black));
+  });
+}
+
 export const MOTE = 64;
 
 export const textures = {
@@ -459,11 +467,14 @@ export const textures = {
 };
 
 export const glyphs = {
+  apple: apple(),
   cards: cards(),
   trophy: trophy(),
   people: people(),
   gear: gear(),
   back: lines("M60 20 L30 50 L60 80", 17),
+  next: lines("M40 20 L70 50 L40 80", 17),
+  enter: lines("M54 16 H80 V84 H54 M14 50 H58 M40 31 L59 50 L40 69", 13),
   exit: lines("M46 16 H20 V84 H46 M42 50 H86 M68 31 L87 50 L68 69", 13),
   plus: lines("M50 20 V80 M20 50 H80", 17),
   minus: lines("M20 50 H80", 17),

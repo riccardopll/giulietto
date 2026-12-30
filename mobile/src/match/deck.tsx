@@ -1,30 +1,46 @@
 import { Canvas, Group, LinearGradient, Path, vec } from "@shopify/react-native-skia";
 import * as Haptics from "expo-haptics";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import { cardFaces } from "../assets";
+import { useSweep } from "../clock";
 import { t } from "../strings";
-import { colors, ink, seatColors } from "../theme";
+import { colors, fade, ink, seatColors } from "../theme";
 import { box } from "../ui/box";
 import { CardFace } from "../ui/card-face";
-import { popOut as fadeAway, popIn as settle } from "../ui/motion";
+import { popOut as fadeAway, fadeIn, popIn as settle } from "../ui/motion";
 import { Txt } from "../ui/text";
 import { useStable } from "./stable";
 import { Card } from "./card";
 import type { Fx } from "./fx";
 import { cardSize, type Geometry, type Pose } from "./layout";
 
-const TOP = 224;
+const BELOW = 31;
+const CARDS = 78;
 const SIDE = 16;
 const GAP = 16;
 const TAIL = 4;
-const SCALE = { top: 302, height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
+const SCALE = { height: 50, body: 22, head: 40, point: 26, round: 3, rim: 3, drop: 3 };
 const SHADES = [colors.tile, colors.skyPink, seatColors[0]];
+const GLINT = [0, 0.6, 0].map((alpha) => fade(colors.white, alpha));
+const SHEEN = { width: 44, slant: 0.5, wait: 1.3 };
+const GROW = { delay: 100, duration: 620, easing: Easing.out(Easing.cubic) };
 const ignore = () => {};
 
 type Pile = { cards: number[]; name: string };
 type Spot = { x: number; y: number; width: number };
+
+function scaleTop(g: Geometry) {
+  return g.cy + g.radius + BELOW * g.u;
+}
 
 function Shown({
   g,
@@ -77,23 +93,64 @@ function Shown({
   );
 }
 
+function Sheen({ u, from, to }: { u: number; from: number; to: number }) {
+  const height = SCALE.body * u;
+  const slant = height * SHEEN.slant;
+  const band = SHEEN.width * u;
+  const width = band + slant;
+  const passed = useSweep(SHEEN.wait);
+  const move = useAnimatedStyle(() => ({
+    opacity: Math.sin(passed.value * Math.PI),
+    transform: [{ translateX: (to - from - width) * passed.value }],
+  }));
+  return (
+    <Animated.View
+      style={[
+        box.abs,
+        { left: from, top: ((SCALE.height - SCALE.body) / 2) * u, width, height },
+        move,
+      ]}
+    >
+      <Canvas style={styles.fill}>
+        <Path path={`M${slant} 0L${width} 0L${band} ${height}L0 ${height}Z`}>
+          <LinearGradient
+            start={vec(slant / 2, 0)}
+            end={vec(slant / 2 + band, 0)}
+            colors={GLINT}
+            transform={[{ skewX: -SHEEN.slant }]}
+          />
+        </Path>
+      </Canvas>
+    </Animated.View>
+  );
+}
+
 function Scale({ g }: { g: Geometry }) {
   const { u } = g;
   const height = SCALE.height * u;
   const edge = (SCALE.round + SCALE.rim) * u;
   const left = SIDE * u + edge;
   const right = g.width - SIDE * u - edge;
-  const neck = right - SCALE.point * u;
+  const point = SCALE.point * u;
+  const neck = right - point;
   const y = height / 2;
   const [body, head] = [SCALE.body, SCALE.head].map((tall) => (tall / 2 - SCALE.round) * u);
-  const path = `M${left} ${y - body}L${neck} ${y - body}L${neck} ${y - head}L${right} ${y}L${neck} ${y + head}L${neck} ${y + body}L${left} ${y + body}Z`;
+  const grown = useSharedValue(0);
+  useEffect(() => {
+    grown.set(withDelay(GROW.delay, withTiming(1, GROW)));
+  }, [grown]);
+  const path = useDerivedValue(() => {
+    const at = left + (neck - left) * grown.value;
+    return `M${left} ${y - body}L${at} ${y - body}L${at} ${y - head}L${at + point} ${y}L${at} ${y + head}L${at} ${y + body}L${left} ${y + body}Z`;
+  });
   const outline = { path, style: "stroke", strokeJoin: "round", color: ink } as const;
-  const label = { position: "absolute", top: 0, lineHeight: height } as const;
+  const label = { position: "absolute", top: 0 } as const;
+  const line = { lineHeight: height };
   return (
     <Animated.View
-      entering={settle(100)}
+      entering={fadeIn(GROW.delay)}
       pointerEvents="none"
-      style={[box.abs, { left: 0, right: 0, top: g.floor - SCALE.top * u, height }]}
+      style={[box.abs, { left: 0, right: 0, top: scaleTop(g), height }]}
     >
       <Canvas style={styles.fill}>
         <Path {...outline} strokeWidth={edge * 2} transform={[{ translateY: SCALE.drop * u }]} />
@@ -104,12 +161,17 @@ function Scale({ g }: { g: Geometry }) {
           <Path path={path} style="stroke" strokeJoin="round" strokeWidth={SCALE.round * 2 * u} />
         </Group>
       </Canvas>
-      <Txt size={14 * u} style={[label, { left: left + 7 * u }]}>
-        {t.tutorial.weakest}
-      </Txt>
-      <Txt size={14 * u} color={ink} style={[label, { right: g.width - neck + 1 * u }]}>
-        {t.tutorial.strongest}
-      </Txt>
+      <Sheen u={u} from={left} to={neck + point * 0.3} />
+      <Animated.View entering={settle(220)} style={[label, { left: left + 7 * u }]}>
+        <Txt size={14 * u} style={line}>
+          {t.tutorial.weakest}
+        </Txt>
+      </Animated.View>
+      <Animated.View entering={settle(620)} style={[label, { right: g.width - neck + 1 * u }]}>
+        <Txt size={14 * u} color={ink} style={line}>
+          {t.tutorial.strongest}
+        </Txt>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -124,7 +186,7 @@ function Row({ g, fx, piles }: { g: Geometry; fx: Fx; piles: Pile[] }) {
   const last = piles.length - 1;
   const gap = GAP * u;
   const width = (g.width - SIDE * 2 * u - gap * last) / piles.length;
-  const y = g.floor - TOP * u + width * 0.8;
+  const y = scaleTop(g) + CARDS * u + width * 0.8;
   const at = (order: number) => g.cx + (order - last / 2) * (width + gap);
   return (
     <>

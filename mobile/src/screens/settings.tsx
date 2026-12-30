@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
 import { SITE_URL, VERSION } from "../config";
 import { glyphs } from "../match/sprites";
 import { openNotificationSettings, useNotificationsAllowed } from "../session/notifications";
-import { deleteData, useStats } from "../session/store";
+import { deleteData, logOut, useStats } from "../session/store";
 import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
 import { colors, ink, seatColors, surface, textSize } from "../theme";
 import { box } from "../ui/box";
 import { CornerButton } from "../ui/button";
+import { LoginSheet } from "../ui/login-sheet";
 import type { Metrics } from "../ui/metrics";
 import { riseIn } from "../ui/motion";
 import { Page } from "../ui/page";
@@ -180,7 +181,7 @@ function Row({
       <Panel
         color={color}
         {...surface("row", m.s)}
-        inner={[box.row, { minHeight: 54 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s }]}
+        inner={[box.row, { minHeight: 48 * m.s, paddingHorizontal: 14 * m.s, gap: 10 * m.s }]}
       >
         <Image
           source={{ uri: icon }}
@@ -196,11 +197,22 @@ function Row({
           </Txt>
         )}
         <Image
-          source={{ uri: glyphs.back }}
-          style={[styles.forward, { width: 16 * m.s, height: 16 * m.s, tintColor: tone }]}
+          source={{ uri: glyphs.next }}
+          style={{ width: 16 * m.s, height: 16 * m.s, tintColor: tone }}
         />
       </Panel>
     </Tap>
+  );
+}
+
+function Group({ m, title, children }: { m: Metrics; title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 7 * m.s }}>
+      <Txt size={textSize.note * m.s} color={colors.lilac} style={{ paddingHorizontal: 6 * m.s }}>
+        {title}
+      </Txt>
+      {children}
+    </View>
   );
 }
 
@@ -220,7 +232,8 @@ export function Settings({
 }) {
   const locale = useLocale();
   const allowed = useNotificationsAllowed();
-  const [open, setOpen] = useState<"language" | "credits" | "delete" | null>(null);
+  const { loggedIn } = useStats();
+  const [open, setOpen] = useState<"language" | "credits" | "login" | "delete" | null>(null);
   const close = () => setOpen(null);
   const swipe = useMemo(
     () =>
@@ -242,46 +255,70 @@ export function Settings({
           title={t.settings.title}
           left={<CornerButton s={m.s} icon={glyphs.back} onPress={onBack} />}
         >
-          <Animated.View entering={riseIn(40)} style={{ marginTop: 8 * m.s, gap: 10 * m.s }}>
-            <Row
-              m={m}
-              icon={glyphs.globe}
-              label={t.settings.language}
-              value={current.name}
-              flag={current.flag}
-              onPress={() => setOpen("language")}
-            />
-            <Row
-              m={m}
-              icon={glyphs.bell}
-              label={t.settings.notifications}
-              value={allowed ? t.settings.on : t.settings.off}
-              onPress={openNotificationSettings}
-            />
-            <Row m={m} icon={glyphs.help} label={t.tutorial.title} onPress={onTutorial} />
-            <Row
-              m={m}
-              icon={glyphs.cards}
-              label={t.settings.credits}
-              onPress={() => setOpen("credits")}
-            />
-            {PAGES.map(({ page, icon }) => (
+          <Animated.View entering={riseIn(40)} style={{ gap: 16 * m.s }}>
+            <Group m={m} title={t.settings.game}>
               <Row
-                key={page}
                 m={m}
-                icon={icon}
-                label={t.settings[page]}
-                onPress={() => openPage(`${SITE_URL}/${page}${locale === "it" ? "#it" : ""}`)}
+                icon={glyphs.globe}
+                label={t.settings.language}
+                value={current.name}
+                flag={current.flag}
+                onPress={() => setOpen("language")}
               />
-            ))}
-            <Row
-              m={m}
-              icon={glyphs.bin}
-              color={colors.heart}
-              tone={colors.white}
-              label={t.settings.delete}
-              onPress={() => setOpen("delete")}
-            />
+              <Row
+                m={m}
+                icon={glyphs.bell}
+                label={t.settings.notifications}
+                value={allowed ? t.settings.on : t.settings.off}
+                onPress={openNotificationSettings}
+              />
+              <Row m={m} icon={glyphs.help} label={t.tutorial.title} onPress={onTutorial} />
+            </Group>
+            <Group m={m} title={t.settings.about}>
+              {PAGES.map(({ page, icon }) => (
+                <Row
+                  key={page}
+                  m={m}
+                  icon={icon}
+                  label={t.settings[page]}
+                  onPress={() => openPage(`${SITE_URL}/${page}${locale === "it" ? "#it" : ""}`)}
+                />
+              ))}
+              <Row
+                m={m}
+                icon={glyphs.cards}
+                label={t.settings.credits}
+                onPress={() => setOpen("credits")}
+              />
+            </Group>
+            <Group m={m} title={t.settings.account}>
+              {loggedIn ? (
+                <Row
+                  m={m}
+                  icon={glyphs.exit}
+                  label={t.login.logOut}
+                  onPress={() => {
+                    logOut();
+                    onBack();
+                  }}
+                />
+              ) : (
+                <Row
+                  m={m}
+                  icon={glyphs.enter}
+                  label={t.login.title}
+                  onPress={() => setOpen("login")}
+                />
+              )}
+              <Row
+                m={m}
+                icon={glyphs.bin}
+                color={colors.heart}
+                tone={colors.white}
+                label={t.settings.delete}
+                onPress={() => setOpen("delete")}
+              />
+            </Group>
             <Txt size={textSize.caption * m.s} color={colors.lilac} center>
               {`${t.settings.version} ${VERSION}`}
             </Txt>
@@ -289,6 +326,7 @@ export function Settings({
         </Page>
         {open === "language" && <Languages m={m} onClose={close} />}
         {open === "credits" && <Credits m={m} onClose={close} />}
+        {open === "login" && <LoginSheet m={m} onClose={close} />}
         {open === "delete" && <DeleteData m={m} onClose={close} onDeleted={onBack} />}
       </View>
     </GestureDetector>
@@ -297,7 +335,6 @@ export function Settings({
 
 const styles = StyleSheet.create({
   link: { textDecorationLine: "underline" },
-  forward: { transform: [{ scaleX: -1 }] },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   flipped: { transform: [{ scaleY: -1 }] },
 });

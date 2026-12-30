@@ -5,7 +5,7 @@ import { displayName } from "./protocol";
 
 async function readProfile(db: D1Database, id: string): Promise<Profile | null> {
   const row = await db
-    .prepare("SELECT display_name AS name, avatar FROM players WHERE id=?")
+    .prepare("SELECT display_name AS name, avatar FROM players WHERE id=? AND created_at>0")
     .bind(id)
     .first<{ name: string; avatar: string | null }>();
   return row
@@ -18,7 +18,9 @@ export async function ensureProfile(db: D1Database, id: string, name: unknown): 
   const now = Date.now();
   await db
     .prepare(
-      "INSERT INTO players(id,display_name,avatar,created_at,last_seen_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+      `INSERT INTO players(id,display_name,avatar,created_at,last_seen_at) VALUES(?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name,avatar=excluded.avatar,
+        created_at=excluded.created_at,last_seen_at=excluded.last_seen_at WHERE players.created_at=0`,
     )
     .bind(id, displayName(name), defaultAvatar(id), now, now)
     .run();
@@ -35,7 +37,8 @@ export async function saveProfile(db: D1Database, id: string, value: unknown): P
   const now = Date.now();
   await db
     .prepare(`INSERT INTO players(id,display_name,avatar,created_at,last_seen_at) VALUES(?,?,?,?,?)
-    ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name,avatar=excluded.avatar,last_seen_at=MAX(players.last_seen_at,excluded.last_seen_at)`)
+    ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name,avatar=excluded.avatar,
+      created_at=COALESCE(NULLIF(players.created_at,0),excluded.created_at),last_seen_at=MAX(players.last_seen_at,excluded.last_seen_at)`)
     .bind(id, profile.name, profile.avatar, now, now)
     .run();
   return profile;

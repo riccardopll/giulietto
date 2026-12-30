@@ -58,6 +58,7 @@ export type ErrorCode =
   | "invalidResponse"
   | "statsFailed"
   | "profileFailed"
+  | "loginFailed"
   | "deleteFailed";
 
 export class GameError extends Error {

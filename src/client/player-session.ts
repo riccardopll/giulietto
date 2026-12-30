@@ -2,6 +2,7 @@ import type { ErrorCode } from "../shared/game-error";
 
 const tokenKey = "giulietto-token";
 const nameKey = "giulietto-name";
+const loginKey = "giulietto-login";
 const maxAge = 60 * 60 * 24 * 365;
 
 export const cookieError: ErrorCode = "cookies";
@@ -40,14 +41,35 @@ export function storeRoom(code: string | null) {
   } catch {}
 }
 
+function newToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export function switchPlayer(token: string, page: string) {
+  writeCookie(tokenKey, token);
+  savePlayerName("");
+  storeRoom(null);
+  location.replace(page);
+}
+
+export function isLoggedIn() {
+  return !!readCookie(loginKey);
+}
+
+export function saveLogin(loggedIn: boolean) {
+  writeCookie(loginKey, loggedIn ? "1" : "");
+}
+
+export function logOut() {
+  saveLogin(false);
+  switchPlayer(newToken(), "/");
+}
+
 export function restorePlayer() {
   const savedToken = readCookie(tokenKey);
-  const token =
-    savedToken && /^[0-9a-f-]{36,80}$/i.test(savedToken)
-      ? savedToken
-      : Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
-          n.toString(16).padStart(2, "0"),
-        ).join("");
+  const token = savedToken && /^[0-9a-f-]{36,129}$/i.test(savedToken) ? savedToken : newToken();
   const name = (readCookie(nameKey) ?? "").trim().slice(0, 20);
   writeCookie(tokenKey, token);
   savePlayerName(name);

@@ -52,6 +52,14 @@ export const it: Messages = {
     averageTurn: "Tempo medio per turno",
     loading: "Caricamento statistiche…",
   },
+  login: {
+    title: "Accedi",
+    hint: "Accedi e salva le statistiche",
+    with: "Accedi con",
+    apple: "Continua con Apple",
+    busy: "Accesso in corso…",
+    logOut: "Esci dall'account",
+  },
   leaderboard: {
     title: "Classifica",
     loading: "Caricamento classifica…",
@@ -268,5 +276,6 @@ export const it: Messages = {
     statsFailed: "Impossibile caricare le statistiche.",
     nameOffensive: "Questo nome non è consentito. Scegline un altro.",
     profileFailed: "Impossibile salvare il profilo.",
+    loginFailed: "Accesso non riuscito. Riprova.",
   },
 };

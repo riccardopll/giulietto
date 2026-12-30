@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { GameError } from "../shared/game-error";
 import { t } from "./i18n";
+import { saveLogin } from "./player-session";
 import { toast } from "./toast";
 import type { Profile, StatsResponse } from "../shared/player-stats";
 export function usePlayerStats(
@@ -30,6 +31,7 @@ export function usePlayerStats(
       })
       .then((next) => {
         if (controller.signal.aborted || current !== version.current) return;
+        saveLogin(next.loggedIn);
         setData(next);
         setError(false);
         toast.dismiss("stats-error");

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { defaultAvatar } from "../shared/avatars";
 import { AceSelection } from "./components/ace-selection";
 import { Avatar } from "./components/avatar";
@@ -14,16 +14,22 @@ import { ActionDialog } from "@ui/action-dialog";
 import { Button } from "@ui/button";
 import { PageFooter } from "@ui/page-footer";
 import { Wordmark } from "./components/wordmark";
-import { t, useLocale } from "./i18n";
-import { Toaster } from "./toast";
+import { errorMessage, t, useLocale } from "./i18n";
+import { finishLogin } from "./login";
+import { toast, Toaster } from "./toast";
 import { useGameSession, type PreviewSession } from "./use-game-session";
 import { usePlayerStats } from "./use-player-stats";
 
-type Page = "home" | "profile" | "leaderboard" | "how-to-play";
+type Page = "home" | "login" | "profile" | "leaderboard" | "how-to-play";
 
 function readPage(): Page {
   const value = new URLSearchParams(location.search).get("page");
-  return value === "profile" || value === "leaderboard" || value === "how-to-play" ? value : "home";
+  return value === "login" ||
+    value === "profile" ||
+    value === "leaderboard" ||
+    value === "how-to-play"
+    ? value
+    : "home";
 }
 
 export default function App({ preview }: { preview?: PreviewSession }) {
@@ -33,7 +39,7 @@ export default function App({ preview }: { preview?: PreviewSession }) {
   const table = useGameSession(preview, () => setPage("home"));
   const { game, busy } = table;
   const chat = useChat(game);
-  const account = usePlayerStats(table.token, !game && !isPreview, (profile) =>
+  const account = usePlayerStats(table.token, !game && !isPreview && page !== "login", (profile) =>
     table.rename(profile.name),
   );
   const profile = {
@@ -54,6 +60,21 @@ export default function App({ preview }: { preview?: PreviewSession }) {
     document.documentElement.lang = locale;
     document.title = t.title;
   }, [locale]);
+  const login = useEffectEvent(async () => {
+    try {
+      if (await finishLogin(table.token, table.name)) return;
+    } catch (error) {
+      toast.show(errorMessage(error), { id: "login-error" });
+    }
+    history.replaceState(history.state, "", "/?page=profile");
+    setPage("profile");
+  });
+  const returned = useRef(false);
+  useEffect(() => {
+    if (page !== "login" || returned.current) return;
+    returned.current = true;
+    void login();
+  }, [page]);
   const syncPage = useEffectEvent(() => {
     if (!game) setPage(readPage());
   });
@@ -138,7 +159,8 @@ export default function App({ preview }: { preview?: PreviewSession }) {
             <HowToPlay onBack={() => navigate("home")} />
           ) : (
             <PlayerPages
-              page={page}
+              page={page === "leaderboard" ? page : "profile"}
+              finishing={page === "login"}
               data={account.data}
               profile={profile}
               error={account.error}

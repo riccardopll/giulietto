@@ -12,6 +12,7 @@ export const colors = {
   glow: "#8a5cff",
   lilac: "#b9a6ff",
   white: "#ffffff",
+  black: "#000000",
   paper: "#fffdf1",
   heart: "#ff3f7c",
   warn: "#ff3355",
