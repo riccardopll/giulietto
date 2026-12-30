@@ -3,6 +3,7 @@ import type { Profile, StatsResponse } from "../../../src/shared/player-stats";
 
 type StatsState = {
   data: StatsResponse | null;
+  loggedIn: boolean;
   error: boolean;
   loading: boolean;
   saving: boolean;
@@ -14,16 +15,21 @@ type StatsDeps = {
   notify: (id: string, error: unknown) => void;
   dismiss: (id: string) => void;
   profile: (profile: Profile) => void;
+  loggedIn: boolean;
+  login: (loggedIn: boolean) => void;
 };
 
 const TIMEOUT_MS = 10000;
 
 export class Stats {
-  private state: StatsState = { data: null, error: false, loading: false, saving: false };
+  private state: StatsState;
   private listeners = new Set<() => void>();
   private version = 0;
 
-  constructor(private deps: StatsDeps) {}
+  constructor(private deps: StatsDeps) {
+    const { loggedIn } = deps;
+    this.state = { data: null, loggedIn, error: false, loading: false, saving: false };
+  }
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -35,6 +41,11 @@ export class Stats {
   private set(patch: Partial<StatsState>) {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener();
+  }
+
+  private setLogin(loggedIn: boolean) {
+    this.set({ loggedIn });
+    this.deps.login(loggedIn);
   }
 
   private async fetch(path: string, init: RequestInit = {}) {
@@ -61,6 +72,7 @@ export class Stats {
       const data = (await response.json()) as StatsResponse;
       if (current !== this.version) return;
       this.set({ data, loading: false, error: false });
+      this.setLogin(data.loggedIn);
       if (data.profile.name) this.deps.profile(data.profile);
     } catch {
       if (current !== this.version) return;
@@ -109,9 +121,10 @@ export class Stats {
     return ((await response.json()) as { token: string | null }).token;
   }
 
-  clear() {
+  clear(loggedIn: boolean) {
     this.version++;
     this.set({ data: null });
+    this.setLogin(loggedIn);
   }
 
   async remove() {

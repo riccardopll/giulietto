@@ -232,7 +232,7 @@ export function Settings({
 }) {
   const locale = useLocale();
   const allowed = useNotificationsAllowed();
-  const { data } = useStats();
+  const { loggedIn } = useStats();
   const [open, setOpen] = useState<"language" | "credits" | "login" | "delete" | null>(null);
   const close = () => setOpen(null);
   const swipe = useMemo(
@@ -292,7 +292,7 @@ export function Settings({
               />
             </Group>
             <Group m={m} title={t.settings.account}>
-              {data?.loggedIn ? (
+              {loggedIn ? (
                 <Row
                   m={m}
                   icon={glyphs.exit}

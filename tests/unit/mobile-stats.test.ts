@@ -22,6 +22,7 @@ const data: StatsResponse = { player, profile: me, loggedIn: false, place: 2, le
 let request: ReturnType<typeof vi.fn<typeof fetch>>;
 let notify: ReturnType<typeof vi.fn<(id: string, error: unknown) => void>>;
 let profile: ReturnType<typeof vi.fn<(profile: Profile) => void>>;
+let login: ReturnType<typeof vi.fn<(loggedIn: boolean) => void>>;
 let stats: Stats;
 
 beforeEach(() => {
@@ -29,12 +30,15 @@ beforeEach(() => {
   vi.stubGlobal("fetch", request);
   notify = vi.fn();
   profile = vi.fn();
+  login = vi.fn();
   stats = new Stats({
     token: () => "guest-token",
     base: "https://game.test",
     notify,
     dismiss: vi.fn(),
     profile,
+    loggedIn: false,
+    login,
   });
 });
 
@@ -57,6 +61,17 @@ test("reports a failed load and recovers on the next one", async () => {
   await stats.load();
   expect(stats.getState().data).toEqual(data);
   expect(stats.getState().error).toBe(false);
+});
+
+test("remembers the login that the server reports and forgets it on logout", async () => {
+  request.mockResolvedValueOnce(Response.json({ ...data, loggedIn: true }));
+  await stats.load();
+  expect(stats.getState().loggedIn).toBe(true);
+  expect(login).toHaveBeenLastCalledWith(true);
+
+  stats.clear(false);
+  expect(stats.getState()).toMatchObject({ data: null, loggedIn: false });
+  expect(login).toHaveBeenLastCalledWith(false);
 });
 
 test("ignores a response that a later load has replaced", async () => {

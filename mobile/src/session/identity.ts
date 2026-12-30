@@ -5,6 +5,7 @@ const KEYS = {
   token: "giulietto-token",
   name: "giulietto-name",
   room: "giulietto-room",
+  login: "giulietto-login",
   locale: "giulietto-locale",
   tutorial: "giulietto-tutorial",
 };
@@ -35,5 +36,10 @@ export function restore() {
   const saved = recall("token");
   const token = /^[0-9a-f-]{36,129}$/i.test(saved) ? saved : newToken();
   remember("token", token);
-  return { token, name: recall("name").trim().slice(0, 20), room: recall("room") };
+  return {
+    token,
+    name: recall("name").trim().slice(0, 20),
+    room: recall("room"),
+    loggedIn: recall("login") !== "",
+  };
 }
