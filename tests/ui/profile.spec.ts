@@ -89,3 +89,28 @@ test("profile edits recover from failed saves and stats loads without shifting l
   });
   await expect(page.getByRole("dialog", { name: "Change name" })).toBeHidden();
 });
+
+test("the profile does not move while a logged-in player's stats load", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([{ name: "giulietto-login", value: "1", url: baseURL! }]);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/stats", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response, json: { ...(await response.json()), loggedIn: true } });
+  });
+  await page.goto("/?page=profile");
+  await page.getByRole("main").evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished));
+  });
+  const avatar = page.getByRole("button", { name: "Edit your avatar", exact: true });
+  const before = await avatar.boundingBox();
+  release();
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log in to keep your stats" })).toHaveCount(0);
+  expect(await avatar.boundingBox()).toEqual(before);
+});

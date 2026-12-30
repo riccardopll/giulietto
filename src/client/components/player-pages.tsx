@@ -12,7 +12,7 @@ import { NameChangeInput } from "@ui/name-change-input";
 import { ActionDialog } from "@ui/action-dialog";
 import { Leaderboard, statIcons } from "./leaderboard";
 import { LoginPrompt } from "./login-prompt";
-import { logOut } from "../player-session";
+import { isLoggedIn, logOut } from "../player-session";
 import { cn } from "../utils";
 
 function ProfileEditor({
@@ -82,6 +82,7 @@ export function PlayerPages({
   onBack: () => void;
 }) {
   const [editing, setEditing] = useState<"name" | "avatar" | null>(null);
+  const [loggedIn] = useState(isLoggedIn);
   const stats = data?.player;
   return (
     <main key={page} className="mx-auto w-full max-w-md animate-[page-in_.2s_ease-out] pb-8">
@@ -91,11 +92,7 @@ export function PlayerPages({
       />
       {page === "profile" ? (
         <>
-          {!data?.loggedIn && (
-            <div className={cn("mb-6", !data && !finishing && "invisible")}>
-              <LoginPrompt finishing={finishing} />
-            </div>
-          )}
+          {!loggedIn && <LoginPrompt finishing={finishing} />}
           <div className="flex flex-col items-center">
             <Button
               variant="ghost"
@@ -214,7 +211,7 @@ export function PlayerPages({
               {t.profile.loading}
             </p>
           )}
-          {data?.loggedIn && (
+          {data && loggedIn && (
             <Button variant="muted" className="mt-6 w-full" onClick={logOut}>
               {t.login.logOut}
             </Button>

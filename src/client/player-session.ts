@@ -2,6 +2,7 @@ import type { ErrorCode } from "../shared/game-error";
 
 const tokenKey = "giulietto-token";
 const nameKey = "giulietto-name";
+const loginKey = "giulietto-login";
 const maxAge = 60 * 60 * 24 * 365;
 
 export const cookieError: ErrorCode = "cookies";
@@ -53,7 +54,16 @@ export function switchPlayer(token: string, page: string) {
   location.assign(page);
 }
 
+export function isLoggedIn() {
+  return !!readCookie(loginKey);
+}
+
+export function saveLogin(loggedIn: boolean) {
+  writeCookie(loginKey, loggedIn ? "1" : "");
+}
+
 export function logOut() {
+  saveLogin(false);
   switchPlayer(newToken(), "/");
 }
 

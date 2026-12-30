@@ -1,8 +1,9 @@
 import { GameError } from "../shared/game-error";
 import { clerkKeys, type Provider } from "../shared/login";
-import { switchPlayer } from "./player-session";
+import { saveLogin, switchPlayer } from "./player-session";
 
 const RETURN = "/?page=login";
+const PROFILE = "/?page=profile";
 const STAY = async () => {};
 
 async function load() {
@@ -43,8 +44,10 @@ export async function finishLogin(token: string, name: string) {
     if (!response.ok) throw new Error(`Login answered ${response.status}`);
     const next = ((await response.json()) as { token: string | null }).token;
     await clerk.signOut(STAY);
-    if (next) switchPlayer(next, "/?page=profile");
-    return !!next;
+    saveLogin(true);
+    if (next) switchPlayer(next, PROFILE);
+    else location.replace(PROFILE);
+    return true;
   } catch (error) {
     console.error(error);
     throw new GameError("loginFailed");
