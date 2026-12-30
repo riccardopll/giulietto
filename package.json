@@ -27,6 +27,8 @@
     "test:integration": "vitest run --project integration"
   },
   "dependencies": {
+    "@clerk/backend": "3.41.0",
+    "@clerk/clerk-js": "6.50.6",
     "cn": "0.4.0",
     "lucide-react": "1.42.0",
     "radix-ui": "1.6.7",

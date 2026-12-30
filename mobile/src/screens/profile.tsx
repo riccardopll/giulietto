@@ -11,6 +11,7 @@ import { box } from "../ui/box";
 import { CornerButton } from "../ui/button";
 import type { Metrics } from "../ui/metrics";
 import { popIn, riseIn } from "../ui/motion";
+import { LoginPanel } from "../ui/login-panel";
 import { NameSheet } from "../ui/name-sheet";
 import { Page } from "../ui/page";
 import { Panel } from "../ui/panel";
@@ -98,6 +99,11 @@ export function Profile({ m, onSettings }: { m: Metrics; onSettings: () => void 
             <Animated.View entering={riseIn(140)}>
               <Highlights m={m} stats={data.player} />
             </Animated.View>
+            {!data.loggedIn && (
+              <Animated.View entering={riseIn(200)}>
+                <LoginPanel m={m} />
+              </Animated.View>
+            )}
           </>
         ) : error ? (
           <Failed m={m} message={t.profile.failed} />

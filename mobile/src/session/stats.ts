@@ -100,13 +100,24 @@ export class Stats {
     }
   }
 
+  async logIn(token: string, name: string) {
+    const response = await this.fetch("/api/login", {
+      method: "POST",
+      body: JSON.stringify({ token, name }),
+    });
+    if (!response.ok) throw new GameError("loginFailed");
+  }
+
+  clear() {
+    this.version++;
+    this.set({ data: null });
+  }
+
   async remove() {
     this.set({ saving: true });
     try {
       const response = await this.fetch("/api/profile", { method: "DELETE" });
       if (!response.ok) throw new GameError("deleteFailed");
-      this.version++;
-      this.set({ data: null });
     } catch {
       throw new GameError("deleteFailed");
     } finally {

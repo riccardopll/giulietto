@@ -37,8 +37,18 @@ export const stats = new Stats({
   },
 });
 
+export async function logIn(proof: string) {
+  await stats.logIn(proof, session.getState().name || "Guest");
+  await stats.load();
+}
+
 export async function deleteData() {
   await stats.remove();
+  logOut();
+}
+
+export function logOut() {
+  stats.clear();
   token = newToken();
   remember("room", "");
   session.rename("");

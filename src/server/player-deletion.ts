@@ -25,7 +25,9 @@ export function deletionStatements(db: D1Database) {
 
 export async function deletePlayer(db: D1Database, id: string) {
   await db.batch([
-    db.prepare("UPDATE players SET deleting=1 WHERE id=?").bind(id),
+    db
+      .prepare("UPDATE players SET deleting=1,account=NULL,owner=NULL WHERE id=? OR owner=?")
+      .bind(id, id),
     ...deletionStatements(db),
   ]);
 }

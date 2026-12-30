@@ -17,7 +17,7 @@ const leaders: Leader[] = [
   { ...player, name: "bot_2", avatar: "queen-cups", you: false },
   { ...player, ...me, you: true },
 ];
-const data: StatsResponse = { player, profile: me, place: 2, leaders };
+const data: StatsResponse = { player, profile: me, loggedIn: false, place: 2, leaders };
 
 let request: ReturnType<typeof vi.fn<typeof fetch>>;
 let notify: ReturnType<typeof vi.fn<(id: string, error: unknown) => void>>;

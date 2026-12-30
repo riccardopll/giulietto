@@ -5,7 +5,7 @@ import Animated, { runOnJS } from "react-native-reanimated";
 import { SITE_URL, VERSION } from "../config";
 import { glyphs } from "../match/sprites";
 import { openNotificationSettings, useNotificationsAllowed } from "../session/notifications";
-import { deleteData, useStats } from "../session/store";
+import { deleteData, logOut, useStats } from "../session/store";
 import { errorMessage, LANGUAGES, setLocale, t, useLocale } from "../strings";
 import { colors, ink, seatColors, surface, textSize } from "../theme";
 import { box } from "../ui/box";
@@ -220,6 +220,7 @@ export function Settings({
 }) {
   const locale = useLocale();
   const allowed = useNotificationsAllowed();
+  const { data } = useStats();
   const [open, setOpen] = useState<"language" | "credits" | "delete" | null>(null);
   const close = () => setOpen(null);
   const swipe = useMemo(
@@ -274,6 +275,17 @@ export function Settings({
                 onPress={() => openPage(`${SITE_URL}/${page}${locale === "it" ? "#it" : ""}`)}
               />
             ))}
+            {data?.loggedIn && (
+              <Row
+                m={m}
+                icon={glyphs.exit}
+                label={t.settings.logOut}
+                onPress={() => {
+                  logOut();
+                  onBack();
+                }}
+              />
+            )}
             <Row
               m={m}
               icon={glyphs.bin}

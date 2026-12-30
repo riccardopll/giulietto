@@ -78,14 +78,14 @@ export function historyStatements(db: D1Database, game: Game, eventCount: number
           db
             .prepare(`INSERT INTO player_stats(player_id,matches,wins,aces_of_coins_played,
             prediction_total,prediction_count,play_time_ms,timed_plays,prediction_time_ms,timed_predictions)
-            SELECT player_id,1,outcome='won',aces_of_coins_played,
+            SELECT COALESCE(p.owner,p.id),1,outcome='won',aces_of_coins_played,
               COALESCE(prediction_total,0),COALESCE(prediction_count,0),
               COALESCE(play_time_ms,0),COALESCE(timed_plays,0),
               COALESCE(prediction_time_ms,0),COALESCE(timed_predictions,0)
-            FROM match_results WHERE match_id=? AND outcome IN ('won','lost','forfeited')
+            FROM match_results r JOIN players p ON p.id=r.player_id AND p.is_bot=0
+            WHERE match_id=? AND outcome IN ('won','lost','forfeited')
               AND finalized_at IS NOT NULL AND ${uncounted}
-              AND EXISTS (SELECT 1 FROM matches m WHERE m.id=match_results.match_id AND m.has_bots=0)
-              AND EXISTS (SELECT 1 FROM players p WHERE p.id=match_results.player_id AND p.is_bot=0)
+              AND EXISTS (SELECT 1 FROM matches m WHERE m.id=r.match_id AND m.has_bots=0)
             ON CONFLICT(player_id) DO UPDATE SET
               matches=player_stats.matches+excluded.matches,
               wins=player_stats.wins+excluded.wins,

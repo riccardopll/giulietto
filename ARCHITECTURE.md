@@ -35,6 +35,14 @@ renames them there. It waits for the end of a match they joined, because a
 running match would write their name again. Every finished match clears whoever is
 due, so a missed one is picked up by the next.
 
+Logging in is optional. Clerk only proves once who someone is; the device keeps its own
+token, because free Clerk logins end after 7 days. The first player who logs in becomes the
+account. Any other device that logs in points to that player with `players.owner`, and its
+totals are added to theirs. Matches keep the old ID: both players may sit in the same one,
+and a running table would write the old ID again. Totals of a match that ends later go to
+the owner. Logging out gives the device a new token, so it starts as a new guest. Deleting
+an account frees all its devices.
+
 The finished table opens rematch lobbies itself, with a code derived from the
 command ID, so one invite exists per table and retries reuse the same lobby. The
 new lobby keeps the rules, the bots, and the seats. A rematch after an online match
@@ -116,7 +124,10 @@ none.
 
 ## App code
 
-A player is a random token in the device's secure store, separate from web players.
+A player is a random token in the device's secure store. The app loads Clerk only when the
+player taps a login button, so guests never contact it. Apple's own sheet opens on iOS;
+every other login uses the browser. The login buttons follow the brand rules of Apple and
+Google, so they do not use the game's style.
 `session.ts` and `stats.ts` import nothing native, so the root unit tests cover
 them. Saving a name sends the stored avatar back unchanged, because the app neither
 shows nor changes the web portraits.

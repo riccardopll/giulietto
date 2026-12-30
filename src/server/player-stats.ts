@@ -32,10 +32,10 @@ function stats(row?: Row): PlayerStats {
 }
 
 export async function playerStats(db: D1Database, id: string): Promise<StatsResponse> {
-  const [own, ranking, ahead] = await db.batch<Row & { place: number }>([
+  const [own, ranking, ahead] = await db.batch<Row & { place: number; account: string | null }>([
     db
-      .prepare(`SELECT ${columns} FROM players p
-      LEFT JOIN player_stats s ON s.player_id=p.id WHERE p.id=?`)
+      .prepare(`SELECT ${columns}, p.account FROM players p
+      LEFT JOIN player_stats s ON s.player_id=p.id WHERE p.id=? AND p.created_at>0`)
       .bind(id),
     db.prepare(`SELECT ${columns} FROM player_stats s
       JOIN players p ON p.id=s.player_id
@@ -61,6 +61,7 @@ export async function playerStats(db: D1Database, id: string): Promise<StatsResp
       name: row?.name ?? "",
       avatar: isAvatar(row?.avatar) ? row.avatar : defaultAvatar(id),
     },
+    loggedIn: !!row?.account,
     place: ahead.results[0]?.place ?? null,
     leaders: leaders(ranking.results),
   };

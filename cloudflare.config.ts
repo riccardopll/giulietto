@@ -22,6 +22,7 @@ export default defineConfig({
         namespace: "1001",
         simple: { limit: 120, period: 60 },
       }),
+      CLERK_SECRET_KEY: bindings.secret(),
       ASSETS: bindings.assets(),
     },
     exports: {

@@ -54,6 +54,13 @@ export const en = {
     averageTurn: "Average turn time",
     loading: "Loading stats…",
   },
+  login: {
+    why: "Log in to find your stats on every device.",
+    apple: "Continue with Apple",
+    google: "Continue with Google",
+    busy: "Logging in…",
+    logOut: "Log out",
+  },
   leaderboard: {
     title: "Leaderboard",
     loading: "Loading leaderboard…",
@@ -269,6 +276,7 @@ export const en = {
     statsFailed: "Could not load player stats.",
     nameOffensive: "This name isn't allowed. Choose another one.",
     profileFailed: "Could not save your profile.",
+    loginFailed: "Could not log you in. Please try again.",
   } satisfies Partial<Record<ErrorCode | "unknown", string>>,
 };
 

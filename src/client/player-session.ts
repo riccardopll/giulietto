@@ -40,14 +40,22 @@ export function storeRoom(code: string | null) {
   } catch {}
 }
 
+function newToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export function logOut() {
+  writeCookie(tokenKey, newToken());
+  savePlayerName("");
+  storeRoom(null);
+  location.assign("/");
+}
+
 export function restorePlayer() {
   const savedToken = readCookie(tokenKey);
-  const token =
-    savedToken && /^[0-9a-f-]{36,80}$/i.test(savedToken)
-      ? savedToken
-      : Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
-          n.toString(16).padStart(2, "0"),
-        ).join("");
+  const token = savedToken && /^[0-9a-f-]{36,80}$/i.test(savedToken) ? savedToken : newToken();
   const name = (readCookie(nameKey) ?? "").trim().slice(0, 20);
   writeCookie(tokenKey, token);
   savePlayerName(name);

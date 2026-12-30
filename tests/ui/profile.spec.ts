@@ -50,6 +50,7 @@ test("profile edits recover from failed saves and stats loads without shifting l
 
   const editName = page.getByRole("button", { name: "Change name", exact: true });
   const editAvatar = page.getByRole("button", { name: "Edit your avatar", exact: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
   const avatarBounds = await editAvatar.boundingBox();
   await page.route("**/api/stats", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.reload();

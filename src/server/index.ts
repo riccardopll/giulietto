@@ -1,5 +1,5 @@
 import { isEntryCommand } from "../shared/commands";
-import { deletePlayer } from "./player-deletion";
+import { forget, logIn, playerOf } from "./accounts";
 import { ensureProfile, saveProfile } from "./player-profile";
 import { playerStats } from "./player-stats";
 import type { Env } from "./env";
@@ -16,10 +16,17 @@ export default {
       if (!url.pathname.startsWith("/api/")) return serveSite(req, env);
       const profile = url.pathname === "/api/profile";
       const stats = url.pathname === "/api/stats";
+      const login = url.pathname === "/api/login";
       const socket = url.pathname === "/api/game/socket";
-      if (url.pathname !== "/api/game" && !socket && !stats && !profile)
+      if (url.pathname !== "/api/game" && !socket && !stats && !profile && !login)
         return rejection("invalidRequest", 404);
-      const methods = profile ? ["POST", "DELETE"] : socket || stats ? ["GET"] : ["GET", "POST"];
+      const methods = profile
+        ? ["POST", "DELETE"]
+        : login
+          ? ["POST"]
+          : socket || stats
+            ? ["GET"]
+            : ["GET", "POST"];
       if (!methods.includes(req.method))
         return new Response(null, { status: 405, headers: { Allow: methods.join(", ") } });
       if (req.headers.has("origin") && req.headers.get("origin") !== url.origin)
@@ -42,15 +49,16 @@ export default {
       )
         return rejection("rateLimited", 429);
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-      const id = Array.from(new Uint8Array(digest), (byte) =>
+      const device = Array.from(new Uint8Array(digest), (byte) =>
         byte.toString(16).padStart(2, "0"),
       ).join("");
+      const id = await playerOf(env.DB, device);
       if (stats)
         return Response.json(await playerStats(env.DB, id), {
           headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
         });
       if (req.method === "DELETE") {
-        await deletePlayer(env.DB, id);
+        await forget(env, id);
         return new Response(null, { status: 204 });
       }
       let body;
@@ -62,6 +70,10 @@ export default {
           value = JSON.parse(raw);
         } catch {
           throw new GameError("invalidRequest");
+        }
+        if (login) {
+          await logIn(env, id, value);
+          return new Response(null, { status: 204 });
         }
         if (profile)
           return Response.json(await saveProfile(env.DB, id, value), {
