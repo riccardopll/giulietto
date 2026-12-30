@@ -84,9 +84,9 @@ export function GuestCard({ onLogIn, ...card }: CardProps & { onLogIn: () => voi
       >
         <Image
           source={{ uri: glyphs.enter }}
-          style={{ width: 22 * m.s, height: 22 * m.s, tintColor: colors.white }}
+          style={{ width: 22 * m.s, height: 22 * m.s, tintColor: colors.lilac }}
         />
-        <Txt size={textSize.label * m.s} style={box.grow}>
+        <Txt size={textSize.label * m.s} color={colors.lilac} style={box.grow}>
           {t.login.hint}
         </Txt>
         <Image
